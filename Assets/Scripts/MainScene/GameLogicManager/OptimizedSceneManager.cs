@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -16,9 +16,13 @@ public class OptimizedSceneManager : MonoBehaviour
     [SerializeField] private List<string> subSceneNames = new List<string>();
 
     [Header("加载设置")]
-    [SerializeField] private float minLoadDelay = 0.5f; // 最小加载间隔
+    [SerializeField] private float minLoadDelay = 0.5f;
     [SerializeField] private bool showLoadingScreen = true;
     [SerializeField] private GameObject loadingScreenPrefab;
+
+    [Header("过渡设置")]
+    [SerializeField] private bool useSceneTransition = true;
+    [SerializeField] private float transitionFadeDuration = 0.4f;
 
     [Header("调试信息")]
     [SerializeField] private bool debugLogs = true;
@@ -35,7 +39,12 @@ public class OptimizedSceneManager : MonoBehaviour
     // 玩家状态保存
     private Vector3 savedPlayerPosition;
     private Quaternion savedPlayerRotation;
+    private Vector3 savedCameraPosition;
     private bool hasSavedPlayerState = false;
+
+    // 相机位置覆盖（用于从小游戏返回时恢复正确的相机位置）
+    private bool useOverrideCameraPosition = false;
+    private Vector3 overrideCameraPosition;
 
     #region 单例和初始化
 
@@ -121,6 +130,17 @@ public class OptimizedSceneManager : MonoBehaviour
     }
 
     /// <summary>
+    /// 设置相机覆盖位置（用于从小游戏返回时恢复正确的相机位置）
+    /// 在调用 LoadSubScene 之前设置此值
+    /// </summary>
+    public void SetOverrideCameraPosition(Vector3 position)
+    {
+        useOverrideCameraPosition = true;
+        overrideCameraPosition = position;
+        Debug.Log($"[OptimizedSceneManager] 已设置相机覆盖位置: {position}");
+    }
+
+    /// <summary>
     /// 返回主场景（卸载当前子场景）
     /// </summary>
     public void ReturnToMainScene()
@@ -183,6 +203,26 @@ public class OptimizedSceneManager : MonoBehaviour
 
         if (debugLogs) Debug.Log($"开始加载子场景: {sceneName}");
 
+        if (useSceneTransition && SceneTransitionManager.Instance != null)
+        {
+            if (debugLogs) Debug.Log($"使用过渡效果，淡出开始");
+            SceneTransitionManager.Instance.SetFadeDuration(transitionFadeDuration);
+            SceneTransitionManager.Instance.FadeOut(null);
+
+            while (SceneTransitionManager.Instance.IsFading)
+            {
+                yield return null;
+            }
+
+            if (debugLogs) Debug.Log($"淡出完成，开始加载场景");
+        }
+
+        yield return StartCoroutine(FinishLoadSubScene(sceneName));
+    }
+
+    private IEnumerator FinishLoadSubScene(string sceneName)
+    {
+
         // 1. 保存主场景玩家状态并禁用玩家控制
         SaveMainScenePlayerState();
 
@@ -231,6 +271,11 @@ public class OptimizedSceneManager : MonoBehaviour
 
         // 10. 触发事件
         OnSceneLoaded?.Invoke(sceneName);
+
+        if (useSceneTransition && SceneTransitionManager.Instance != null)
+        {
+            SceneTransitionManager.Instance.FadeIn();
+        }
     }
 
     /// <summary>
@@ -241,6 +286,28 @@ public class OptimizedSceneManager : MonoBehaviour
         isTransitioning = true;
 
         if (debugLogs) Debug.Log($"开始返回主场景，当前子场景: {currentSubScene}");
+
+        if (useSceneTransition && SceneTransitionManager.Instance != null)
+        {
+            if (debugLogs) Debug.Log($"使用过渡效果，淡出开始");
+            SceneTransitionManager.Instance.SetFadeDuration(transitionFadeDuration);
+            SceneTransitionManager.Instance.FadeOut(null);
+
+            while (SceneTransitionManager.Instance.IsFading)
+            {
+                yield return null;
+            }
+
+            if (debugLogs) Debug.Log($"淡出完成，开始返回主场景");
+        }
+
+        yield return StartCoroutine(FinishReturnToMain());
+    }
+
+    private IEnumerator FinishReturnToMain()
+    {
+        // 0. 提前启用主场景相机（防止无相机渲染）
+        EnableMainSceneCamera();
 
         // 1. 显示加载界面
         if (showLoadingScreen && loadingScreenPrefab != null)
@@ -263,26 +330,23 @@ public class OptimizedSceneManager : MonoBehaviour
             SceneManager.SetActiveScene(mainScene);
         }
 
-        // 5. 启用主场景的MainCamera
-        EnableMainSceneCamera();
-
-        // 6. 恢复主场景中的Player和CameraController状态
+        // 5. 恢复主场景中的Player和CameraController状态
         RestoreMainScenePlayerState();
 
-        // 6.5 恢复主场景的光照设置
+        // 5.5 恢复主场景的光照设置
         RestoreMainSceneLightingState();
 
-        // 7. 重置Time.timeScale（子场景可能将其设为0）
+        // 6. 重置Time.timeScale（子场景可能将其设为0）
         if (Time.timeScale != 1f)
         {
             Time.timeScale = 1f;
             if (debugLogs) Debug.Log("已重置Time.timeScale为1");
         }
 
-        // 8. 等待最小间隔
+        // 7. 等待最小间隔
         yield return new WaitForSeconds(minLoadDelay);
 
-        // 6. 隐藏加载界面
+        // 8. 隐藏加载界面
         HideLoadingScreen();
 
         isTransitioning = false;
@@ -291,6 +355,11 @@ public class OptimizedSceneManager : MonoBehaviour
 
         // 7. 触发事件
         OnReturnedToMain?.Invoke();
+
+        if (useSceneTransition && SceneTransitionManager.Instance != null)
+        {
+            SceneTransitionManager.Instance.FadeIn();
+        }
     }
 
     /// <summary>
@@ -630,13 +699,73 @@ public class OptimizedSceneManager : MonoBehaviour
 
                 // 禁用玩家控制
                 player.SetCanPlay(false);
-                
-                if (debugLogs) Debug.Log($"已保存玩家状态: 位置={savedPlayerPosition}, 旋转={savedPlayerRotation}");
+
+                // 保存相机世界位置（优先使用覆盖位置，否则使用当前相机位置）
+                if (useOverrideCameraPosition)
+                {
+                    savedCameraPosition = overrideCameraPosition;
+                    useOverrideCameraPosition = false; // 使用后重置
+                    Debug.Log($"[SaveMainScenePlayerState] 使用覆盖位置保存相机: {savedCameraPosition}");
+                }
+                else
+                {
+                    CameraController camCtrl = FindCameraControllerInScene(mainScene);
+                    if (camCtrl != null)
+                    {
+                        savedCameraPosition = camCtrl.transform.position;
+                        Debug.Log($"[SaveMainScenePlayerState] 已保存相机位置: {savedCameraPosition}");
+                    }
+                    else
+                    {
+                        savedCameraPosition = Vector3.zero;
+                        Debug.LogWarning("[SaveMainScenePlayerState] 未找到CameraController，相机位置设为原点");
+                    }
+                }
+
+                Debug.Log($"[SaveMainScenePlayerState] 已保存玩家状态: 位置={savedPlayerPosition}, 旋转={savedPlayerRotation}");
                 return;
             }
         }
 
         if (debugLogs) Debug.LogWarning("未在主场景中找到PlayerControl");
+    }
+
+    /// <summary>
+    /// 在指定场景中查找CameraController
+    /// </summary>
+    private CameraController FindCameraControllerInScene(Scene targetScene)
+    {
+        if (!targetScene.IsValid()) return null;
+
+        GameObject[] rootObjects = targetScene.GetRootGameObjects();
+        foreach (GameObject obj in rootObjects)
+        {
+            CameraController camCtrl = obj.GetComponentInChildren<CameraController>();
+            if (camCtrl != null)
+            {
+                return camCtrl;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// 在指定场景中查找PlayerControl
+    /// </summary>
+    private PlayerControl FindPlayerControlInScene(Scene targetScene)
+    {
+        if (!targetScene.IsValid()) return null;
+
+        GameObject[] rootObjects = targetScene.GetRootGameObjects();
+        foreach (GameObject obj in rootObjects)
+        {
+            PlayerControl player = obj.GetComponentInChildren<PlayerControl>();
+            if (player != null)
+            {
+                return player;
+            }
+        }
+        return null;
     }
 
     /// <summary>
@@ -692,19 +821,25 @@ public class OptimizedSceneManager : MonoBehaviour
         bool playerRestored = false;
         bool cameraRestored = false;
 
+        Debug.Log($"[RestoreMainScenePlayerState] 开始恢复, hasSavedPlayerState={hasSavedPlayerState}, savedPos={savedPlayerPosition}");
+
         foreach (GameObject obj in rootObjects)
         {
+            Debug.Log($"[RestoreMainScenePlayerState] 检查对象: {obj.name}");
+
             if (!playerRestored)
             {
                 PlayerControl player = obj.GetComponentInChildren<PlayerControl>();
                 if (player != null)
                 {
+                    Debug.Log($"[RestoreMainScenePlayerState] 找到PlayerControl: {player.name}, 当前Pos={player.transform.position}");
+
                     // 恢复玩家位置和旋转
                     if (hasSavedPlayerState)
                     {
                         player.transform.position = savedPlayerPosition;
                         player.transform.rotation = savedPlayerRotation;
-                        if (debugLogs) Debug.Log($"已恢复玩家位置: {savedPlayerPosition}");
+                        Debug.Log($"[RestoreMainScenePlayerState] 已恢复玩家位置: {savedPlayerPosition}");
                     }
 
                     player.gameObject.SetActive(true);
@@ -712,7 +847,7 @@ public class OptimizedSceneManager : MonoBehaviour
                     player.SetCanPlay(true);
                     player.RefreshCameraReference();
                     playerRestored = true;
-                    if (debugLogs) Debug.Log($"已恢复Player控制: {player.name}");
+                    Debug.Log($"[RestoreMainScenePlayerState] 已恢复Player控制: {player.name}");
                 }
             }
 
@@ -721,10 +856,28 @@ public class OptimizedSceneManager : MonoBehaviour
                 CameraController camCtrl = obj.GetComponentInChildren<CameraController>();
                 if (camCtrl != null)
                 {
+                    Debug.Log($"[RestoreMainScenePlayerState] 找到CameraController: {camCtrl.name}, 当前Pos={camCtrl.transform.position}, xRotation={camCtrl.xRotation}");
+
+                    // 先恢复玩家位置（如果需要）
+                    if (hasSavedPlayerState)
+                    {
+                        PlayerControl player = FindPlayerControlInScene(mainScene);
+                        if (player != null)
+                        {
+                            player.transform.position = savedPlayerPosition;
+                            player.transform.rotation = savedPlayerRotation;
+                            Debug.Log($"[RestoreMainScenePlayerState] 已恢复玩家位置: {savedPlayerPosition}");
+
+                            // 恢复相机到保存的世界位置
+                            camCtrl.transform.position = savedCameraPosition;
+                            Debug.Log($"[RestoreMainScenePlayerState] 已恢复相机位置: {savedCameraPosition}");
+                        }
+                    }
+
                     camCtrl.enabled = true;
                     camCtrl.ForceReset(true);
                     cameraRestored = true;
-                    if (debugLogs) Debug.Log($"已恢复CameraController: {camCtrl.name}");
+                    Debug.Log($"[RestoreMainScenePlayerState] 已调用ForceReset, 之后Pos={camCtrl.transform.position}, xRotation={camCtrl.xRotation}");
                 }
             }
 

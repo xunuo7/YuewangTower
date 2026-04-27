@@ -155,3 +155,162 @@ OptimizedSceneManager
 DialoguesModern  
     ├── OptimizedSceneManager.OnSceneLoaded  
     └── OptimizedSceneManager.OnReturnedToMain  
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│                           详细时序图                                     │
+├─────────────────────────────────────────────────────────────────────────┤
+│                                                                         │
+│  [游戏启动]                                                              │
+│       │                                                                 │
+│       ↓                                                                 │
+│  TimelineManager.Play("Cutscene_Intro")                                │
+│       │                                                                 │
+│       ├── 动画淡入 (0-1秒)                                              │
+│       ├── 显示标题 (1-3秒)                                              │
+│       └── 动画淡出 (3-5秒) → signal: OnIntroFinished                   │
+│               │                                                         │
+│               ↓                                                         │
+│       StoryProgressionManager.SetFlag("intro_played", true)           │
+│               │                                                         │
+│               ↓                                                         │
+│  ════════════════════════════════════════════════════════════════      │
+│  [自由探索阶段]                                                          │
+│  玩家可在场景中移动，与NPC交互                                           │
+│  ════════════════════════════════════════════════════════════════      │
+│               │                                                         │
+│               ↓                                                         │
+│  [玩家点击"越王楼"交互点]                                                │
+│               │                                                         │
+│               ↓                                                         │
+│  CheckFlag("yuScene_completed") ?                                      │
+│       │                                                                 │
+│       ├── false:                                                        │
+│       │       显示提示UI "请先完成御马游戏"                               │
+│       │       (YuScene未完成，阻止进入)                                  │
+│       │                                                                 │
+│       └── true:                                                         │
+│               进入越王楼场景                                             │
+│               SetFlag("inYueWangTower", true)                          │
+│                                                                         │
+│  ════════════════════════════════════════════════════════════════      │
+│  [越王楼内部]                                                            │
+│  玩家在越王楼中探索                                                      │
+│  ════════════════════════════════════════════════════════════════      │
+│               │                                                         │
+│               ↓                                                         │
+│  [玩家触发"离开越王楼"]                                                  │
+│               │                                                         │
+│               ↓                                                         │
+│  CheckFlag("yueWangTalked") ?                                          │
+│       │                                                                 │
+│       ├── false:                                                        │
+│       │       显示越王对话面板 (越王祈丰)                                │
+│       │               │                                                 │
+│       │               ↓                                                 │
+│       │       对话进行中...                                              │
+│       │               │                                                 │
+│       │               ↓                                                 │
+│       │       对话结束 → SetFlag("yueWangTalked", true)                │
+│       │               │                                                 │
+│       │               ↓                                                 │
+│       │       TimelineManager.Play("Cutscene_YueWang_Farewell")        │
+│       │               │                                                 │
+│       │               ├── 动画播放...                                    │
+│       │               └── signal: OnCutscene2Finished                  │
+│       │                       │                                         │
+│       │                       ↓                                         │
+│       │               RainManager.StartRain()                          │
+│       │               (随机算法生成下雨参数)                              │
+│       │                       │                                         │
+│       │                       ↓                                         │
+│       │               等待 5 秒                                          │
+│       │                       │                                         │
+│       │                       ↓                                         │
+│       │               TimelineManager.Play("Cutscene_Ending")           │
+│       │               (结束动画)                                         │
+│       │                                                                 │
+│       └── true:                                                         │
+│               正常离开越王楼                                             │
+│                                                                         │
+└─────────────────────────────────────────────────────────────────────────┘
+
+六、新增剧情流程管理系统
+
+Scripts/
+└── MainScene/
+    └── GameLogicManager/
+        ├── StoryProgressionManager.cs    # 剧情进度管理（Flag/Act/事件）
+        ├── TimelineManager.cs            # TimeLine过场动画管理
+        ├── CutsceneTrigger.cs            # 过场动画触发器
+        ├── InteractionGate.cs           # 交互门控（条件解锁）
+        ├── YueWangTowerInteraction.cs    # 越王楼交互逻辑
+        └── RainEffectController.cs       # 下雨效果控制器
+        └── YuSceneCompletionListener.cs  # YuScene完成监听
+
+新增脚本说明：
+
+1. StoryProgressionManager
+   - 统一的剧情进度管理
+   - 支持Flag布尔变量控制
+   - 支持Act章节推进
+   - 支持事件触发机制
+   - 条件检查（用于对话树分支）
+
+2. TimelineManager
+   - 管理所有Timeline播放
+   - 支持Timeline注册和查找
+   - 支持Action配置（在Timeline播放时执行操作）
+   - 支持中断和恢复
+
+3. CutsceneTrigger
+   - 过场动画触发器组件
+   - 支持多种触发类型（OnStart/OnTriggerEnter/手动等）
+   - 支持触发条件检查
+   - 支持触发后操作
+
+4. InteractionGate
+   - 交互门控组件
+   - 基于Flag条件控制交互是否可用
+   - 可配置成功/失败后的操作
+
+5. YueWangTowerInteraction
+   - 越王楼完整流程控制
+   - 与YuScene小游戏联动
+   - 越王对话触发
+   - 串联Timeline和下雨效果
+
+6. RainEffectController
+   - 下雨粒子效果控制
+   - 随机算法生成下雨参数
+   - 支持雷声音效
+   - 可配置持续时间和强度
+
+7. YuSceneCompletionListener
+   - 监听YuScene小游戏完成
+   - 自动设置剧情Flag
+   - 触发剧情事件通知
+
+剧情标志位说明：
+
+| 标志位 | 类型 | 说明 |
+|--------|------|------|
+| yuScene_completed | bool | YuScene小游戏是否完成 |
+| yueWangTalked | bool | 越王对话是否已触发 |
+| inYueWangTower | bool | 是否在越王楼内 |
+| intro_played | bool | 开场动画是否已播放 |
+| cutscene2_triggered | bool | 第二个过场动画是否已触发 |
+
+TimeLine配置说明：
+
+| Timeline ID | 用途 | 时长 |
+|-------------|------|------|
+| Cutscene_Intro | 开场动画 | 3-5秒 |
+| Cutscene_YueWang_Farewell | 越王告别过渡 | 待定 |
+| Cutscene_Ending | 结束动画 | 待定 |
+
+使用流程：
+1. 在场景中创建空GameObject，添加YueWangTowerInteraction组件
+2. 配置Timeline引用和对话文件
+3. 在YuScene场景中添加YuSceneCompletionListener
+4. 创建3个Timeline文件，配置动画轨道
+5. 运行游戏，流程将自动串联

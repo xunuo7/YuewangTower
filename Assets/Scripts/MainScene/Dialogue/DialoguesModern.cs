@@ -1,116 +1,133 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Xml;
 using TMPro;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 public class DialoguesModern : MonoBehaviour
 {
+    public static DialoguesModern Instance { get; private set; }
+
     [Header("角色显示")]
-    [SerializeField] private GameObject roleA;      // 角色A
-    [SerializeField] private GameObject roleB;      // 角色B
+    [SerializeField] private GameObject roleA;
+    [SerializeField] private GameObject roleB;
 
     [Header("文本")]
-    [SerializeField] private TMP_Text roleNameText; // 角色名文本
-    [SerializeField] private TMP_Text detailText;   // 对话内容文本
+    [SerializeField] private TMP_Text roleNameText;
+    [SerializeField] private TMP_Text detailText;
 
     [Header("打字机效果")]
-    [SerializeField] private float typewriterSpeed = 0.05f; // 打字效果速度
-
-    [Header("场景管理")]
-    [SerializeField] private string miniGameSceneName = "MiniGameScene"; // 小游戏场景名称
-    [SerializeField] private bool saveStateOnClose = true; // 关闭时是否保存状态
+    [SerializeField] private float typewriterSpeed = 0.05f;
 
     private List<DialogueEntry> dialogueEntries = new List<DialogueEntry>();
     private int currentIndex = 0;
-    private bool isTyping = false;                  // 是否正在打字
-    private Coroutine typingCoroutine;              // 打字协程
-    private bool isMiniGameLoading = false;         // 是否正在加载小游戏
-    private string currentNPCID = "";               // 当前NPC的ID
-    private NPCInteraction currentNPCInteraction;   // 当前NPC交互脚本
+    private bool isTyping = false;
+    private Coroutine typingCoroutine;
+    private string currentNPCID = "";
+    private NPCInteraction currentNPCInteraction;
 
-    // 用于记录对话条目的辅助类
-    private class DialogueEntry
+    private bool isDialogueActive = false;
+    public string currentDialogueFile = "dialogues";
+
+    public event Action OnDialogueStarted;
+    public event Action OnDialogueFinished;
+    public event Action<int, DialogueEntry> OnDialogueLineChanged;
+    public event Action<string> OnSpeakerChanged;
+
+    public bool IsDialogueActive => isDialogueActive;
+    public int CurrentLineIndex => currentIndex;
+    public int TotalLines => dialogueEntries.Count;
+
+    [Serializable]
+    public class DialogueEntry
     {
         public string roleName;
         public string content;
+        public bool gameComplete = false;
+    }
+
+    [Serializable]
+    private class DialogueData
+    {
+        public List<DialogueEntry> dialogues;
+    }
+
+    private void Awake()
+    {
+        if (Instance == null)
+        {
+            Instance = this;
+        }
     }
 
     void Start()
     {
         LoadDialogues();
         if (dialogueEntries.Count > 0)
+        {
             ShowDialogue(0);
-
-        // 订阅场景事件
-        SubscribeToSceneEvents();
-    }
-
-    void OnEnable()
-    {
-    }
-
-    private void SubscribeToSceneEvents()
-    {
-        if (OptimizedSceneManager.Instance != null)
-        {
-            OptimizedSceneManager.Instance.OnSceneLoaded += OnSceneLoaded;
-            OptimizedSceneManager.Instance.OnReturnedToMain += OnReturnedToMain;
         }
-    }
-
-    private void OnDestroy()
-    {
-        if (OptimizedSceneManager.Instance != null)
-        {
-            OptimizedSceneManager.Instance.OnSceneLoaded -= OnSceneLoaded;
-            OptimizedSceneManager.Instance.OnReturnedToMain -= OnReturnedToMain;
-        }
-    }
-
-    private void OnSceneLoaded(string sceneName)
-    {
-        if (sceneName == miniGameSceneName)
-        {
-            isMiniGameLoading = true;
-            gameObject.SetActive(false);
-        }
-    }
-
-    private void OnReturnedToMain()
-    {
-        isMiniGameLoading = false;
     }
 
     void Update()
     {
-        // 不使用键盘/鼠标快捷键，所有交互通过按钮完成
     }
 
     void LoadDialogues()
     {
-        // 使用TextAsset直接读取XML数据
-        TextAsset xmlFile = Resources.Load<TextAsset>("dialogues");
-        if (xmlFile == null)
+        LoadDialoguesFromFile(currentDialogueFile);
+    }
+
+    public void LoadDialoguesFromFile(string filename)
+    {
+        currentDialogueFile = filename;
+        TextAsset jsonFile = Resources.Load<TextAsset>(filename);
+        if (jsonFile == null)
         {
-            Debug.LogError("未找到对话文件: Assets/Resources/dialogues.xml");
+            Debug.LogError($"未找到对话文件: Assets/Resources/{filename}.json");
             return;
         }
 
-        XmlDocument doc = new XmlDocument();
-        doc.LoadXml(xmlFile.text);
-
-        XmlNodeList nodes = doc.SelectSingleNode("dialogues").ChildNodes;
-        foreach (XmlNode node in nodes)
+        DialogueData data = JsonUtility.FromJson<DialogueData>(jsonFile.text);
+        if (data == null || data.dialogues == null)
         {
-            XmlElement element = (XmlElement)node;
-            dialogueEntries.Add(new DialogueEntry
-            {
-                roleName = element.SelectSingleNode("role").InnerText,
-                content = element.SelectSingleNode("detail").InnerText
-            });
+            Debug.LogError($"对话文件格式错误: {filename}.json");
+            return;
         }
+
+        dialogueEntries.Clear();
+        bool gameCompleted = IsGameCompleted();
+        Debug.Log($"[DialoguesModern] LoadDialoguesFromFile: filename={filename}, gameCompleted={gameCompleted}");
+
+        foreach (var entry in data.dialogues)
+        {
+            if (entry.gameComplete == false || (entry.gameComplete == true && gameCompleted))
+            {
+                dialogueEntries.Add(entry);
+            }
+        }
+
+        Debug.Log($"[DialoguesModern] 加载完成: 共 {dialogueEntries.Count} 条对话");
+        currentIndex = 0;
+    }
+
+    private bool IsGameCompleted()
+    {
+        if (StoryProgressionManager.Instance != null)
+        {
+            return StoryProgressionManager.Instance.GetFlag(StoryFlagKeys.YU_SCENE_COMPLETED);
+        }
+        return PlayerPrefs.GetInt("HorseGameCompleted", 0) == 1;
+    }
+
+    public void SetGameCompleted()
+    {
+        if (StoryProgressionManager.Instance != null)
+        {
+            StoryProgressionManager.Instance.SetFlag(StoryFlagKeys.YU_SCENE_COMPLETED, true);
+        }
+        PlayerPrefs.SetInt("HorseGameCompleted", 1);
+        PlayerPrefs.Save();
     }
 
     void HandleInput()
@@ -125,44 +142,86 @@ public class DialoguesModern : MonoBehaviour
         if (isTyping)
         {
             StopCoroutine(typingCoroutine);
-            detailText.text = dialogueEntries[currentIndex].content;
+            if (detailText != null)
+            {
+                detailText.text = dialogueEntries[currentIndex].content;
+            }
             isTyping = false;
         }
         else
         {
             currentIndex++;
             if (currentIndex < dialogueEntries.Count)
+            {
                 ShowDialogue(currentIndex);
+            }
             else
-                ManualClose();
+            {
+                FinishDialogue();
+            }
         }
     }
 
     void ShowDialogue(int index)
     {
-        DialogueEntry entry = dialogueEntries[index];
+        if (index < 0 || index >= dialogueEntries.Count)
+        {
+            Debug.LogWarning($"[DialoguesModern] ShowDialogue 索引无效: index={index}, Count={dialogueEntries.Count}");
+            return;
+        }
 
-        // 切换角色显示
+        if (!isDialogueActive)
+        {
+            isDialogueActive = true;
+            OnDialogueStarted?.Invoke();
+        }
+
+        DialogueEntry entry = dialogueEntries[index];
+        Debug.Log($"[DialoguesModern] ShowDialogue({index}): roleName='{entry.roleName}', content='{entry.content}', gameComplete={entry.gameComplete}");
+
+        string previousRole = currentIndex > 0 ? dialogueEntries[currentIndex - 1].roleName : "";
+        if (previousRole != entry.roleName && !string.IsNullOrEmpty(previousRole))
+        {
+            OnSpeakerChanged?.Invoke(entry.roleName);
+        }
+
         bool isRoleA = entry.roleName == "A";
         if (roleA != null) roleA.SetActive(isRoleA);
         if (roleB != null) roleB.SetActive(!isRoleA);
 
-        // 设置角色名
         if (roleNameText != null)
             roleNameText.text = entry.roleName + ":";
+        else
+            Debug.LogWarning("[DialoguesModern] roleNameText 为空！");
 
-        // 打字机效果
         if (typingCoroutine != null)
             StopCoroutine(typingCoroutine);
         typingCoroutine = StartCoroutine(TypewriterEffect(entry.content));
+
+        OnDialogueLineChanged?.Invoke(currentIndex, entry);
+    }
+
+    private void FinishDialogue()
+    {
+        isDialogueActive = false;
+        OnDialogueFinished?.Invoke();
+        ManualClose();
     }
 
     // 打字机效果协程
     IEnumerator TypewriterEffect(string content)
     {
+        Debug.Log($"[DialoguesModern] TypewriterEffect 开始: content='{content}'");
         isTyping = true;
         if (detailText != null)
+        {
             detailText.text = "";
+            Debug.Log("[DialoguesModern] detailText 已清空");
+        }
+        else
+        {
+            Debug.LogWarning("[DialoguesModern] detailText 为空！");
+        }
 
         foreach (char c in content)
         {
@@ -170,6 +229,8 @@ public class DialoguesModern : MonoBehaviour
                 detailText.text += c;
             yield return new WaitForSeconds(typewriterSpeed);
         }
+
+        Debug.Log($"[DialoguesModern] TypewriterEffect 完成: 最终文本='{detailText?.text}'");
 
         isTyping = false;
     }
@@ -191,25 +252,12 @@ public class DialoguesModern : MonoBehaviour
     }
 
     /// <summary>
-    /// 加载小游戏 - 转发给 NPCInteraction 处理
-    /// </summary>
-    public void LoadMiniGame()
-    {
-        if (currentNPCInteraction != null)
-        {
-            currentNPCInteraction.OnMiniGameButtonClick();
-        }
-        else
-        {
-            Debug.LogWarning("currentNPCInteraction 为空，无法加载小游戏");
-        }
-    }
-
-    /// <summary>
     /// 手动关闭对话 - 转发给 NPCInteraction 处理
     /// </summary>
     public void ManualClose()
     {
+        isDialogueActive = false;
+
         if (currentNPCInteraction != null)
         {
             currentNPCInteraction.EndInteraction();
@@ -218,5 +266,56 @@ public class DialoguesModern : MonoBehaviour
         {
             Debug.LogWarning("currentNPCInteraction 为空，无法关闭对话");
         }
+    }
+
+    public void ShowDialoguePanel()
+    {
+        gameObject.SetActive(true);
+    }
+
+    public void HideDialoguePanel()
+    {
+        gameObject.SetActive(false);
+    }
+
+    public void ResetDialogue()
+    {
+        currentIndex = 0;
+        isTyping = false;
+        isDialogueActive = false;
+
+        if (typingCoroutine != null)
+        {
+            StopCoroutine(typingCoroutine);
+            typingCoroutine = null;
+        }
+
+        if (dialogueEntries.Count > 0)
+        {
+            ShowDialogue(0);
+        }
+    }
+
+    public void ResetToLine(int index)
+    {
+        if (index >= 0 && index < dialogueEntries.Count)
+        {
+            currentIndex = index;
+            ShowDialogue(index);
+        }
+    }
+
+    public DialogueEntry GetCurrentEntry()
+    {
+        if (currentIndex >= 0 && currentIndex < dialogueEntries.Count)
+        {
+            return dialogueEntries[currentIndex];
+        }
+        return null;
+    }
+
+    public string GetDialogueFile()
+    {
+        return currentDialogueFile;
     }
 }

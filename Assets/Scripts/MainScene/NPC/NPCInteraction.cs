@@ -11,6 +11,10 @@ public class NPCInteraction : MonoBehaviour
     public float targetDistance = 3.0f;
     public float clickCooldown = 0.5f;
 
+    [Header("对话桥接器（可选）")]
+    [SerializeField] private MonoBehaviour dialogueBridgeComponent;
+    private NPCDialogueStoryBridge dialogueBridge;
+
     [Header("场景设置")]
     [SerializeField] private string miniGameSceneName = "MiniGameScene"; // 小游戏场景名称
 
@@ -40,6 +44,17 @@ public class NPCInteraction : MonoBehaviour
         if (string.IsNullOrEmpty(npcID))
         {
             npcID = $"npc_{gameObject.name}_{GetInstanceID()}";
+        }
+
+        // 初始化对话桥接器引用
+        if (dialogueBridgeComponent != null)
+        {
+            dialogueBridge = dialogueBridgeComponent as NPCDialogueStoryBridge;
+        }
+        else
+        {
+            // 尝试从自身获取
+            dialogueBridge = GetComponent<NPCDialogueStoryBridge>();
         }
 
         // 订阅场景事件
@@ -170,8 +185,13 @@ public class NPCInteraction : MonoBehaviour
         // 移动摄像机
         yield return StartCoroutine(MoveCamera(targetPos, lookAtPos));
 
-        // 显示对话UI
-        if (dialoguesModern != null)
+        // 通过对话桥接器触发对话（支持Flag分支）
+        if (dialogueBridge != null)
+        {
+            dialogueBridge.TriggerDialogue();
+        }
+        // 如果没有桥接器，使用直接方式
+        else if (dialoguesModern != null)
         {
             dialoguesModern.SetNPCID(npcID);
             dialoguesModern.SetNPCInteraction(this);
@@ -197,6 +217,12 @@ public class NPCInteraction : MonoBehaviour
         if (dialoguesModern != null && dialoguesModern.gameObject.activeSelf)
         {
             dialoguesModern.gameObject.SetActive(false);
+        }
+
+        // 重置对话桥接器的触发状态（允许下次重新触发）
+        if (dialogueBridge != null)
+        {
+            dialogueBridge.ResetTrigger();
         }
 
         if (!isInteracting)
@@ -231,6 +257,12 @@ public class NPCInteraction : MonoBehaviour
 
     private IEnumerator MoveCamera(Vector3 targetPosition, Vector3 lookAtPosition)
     {
+        if (mainCamera == null)
+        {
+            Debug.LogError("[NPCInteraction] mainCamera 为空，无法移动相机");
+            yield break;
+        }
+
         float duration = 1.0f;
         float elapsedTime = 0f;
         Vector3 startPosition = mainCamera.transform.position;
@@ -266,10 +298,11 @@ public class NPCInteraction : MonoBehaviour
             dialoguesModern.gameObject.SetActive(false);
         }
 
-        // 保存NPC会话状态
-        if (NPCGameStateManager.Instance != null)
+        // 直接使用 originalCamPosition（点击NPC后、相机移动前保存的位置）
+        // 来设置 OptimizedSceneManager 的保存数据
+        if (OptimizedSceneManager.Instance != null)
         {
-            NPCGameStateManager.Instance.SaveNPCSession(npcID, null, "dialogues_modern");
+            OptimizedSceneManager.Instance.SetOverrideCameraPosition(originalCamPosition);
         }
 
         // 加载小游戏场景

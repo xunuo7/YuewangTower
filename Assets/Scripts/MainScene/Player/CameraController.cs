@@ -58,6 +58,8 @@ public class CameraController : MonoBehaviour
     /// <summary>
     /// 强制重置相机控制
     /// </summary>
+    /// <param name="enabledState">是否启用相机控制</param>
+    /// <param name="resetPlayerBody">是否强制重新查找playerBody</param>
     public void ForceReset(bool enabledState, bool resetPlayerBody = true)
     {
         Debug.Log("=== CameraController.ForceReset 被调用 ===");
@@ -77,8 +79,9 @@ public class CameraController : MonoBehaviour
         Debug.Log("相机旋转已重置");
 
         // 4. 重新查找playerBody引用（在主场景中查找PlayerControl组件）
-        if (resetPlayerBody && (playerBody == null || playerBody.gameObject == null))
+        if (resetPlayerBody)
         {
+            Debug.Log("强制重新查找playerBody引用");
             FindPlayerInMainScene();
         }
 
@@ -92,15 +95,15 @@ public class CameraController : MonoBehaviour
     {
         string mainSceneName = "MainScene";
         Scene mainScene = SceneManager.GetSceneByName(mainSceneName);
-        
+
         if (!mainScene.IsValid())
         {
             Debug.LogWarning("主场景无效，尝试使用Tag查找");
-            GameObject player = GameObject.FindGameObjectWithTag("Player");
+            GameObject player = FindPlayerInScene(mainScene);
             if (player != null)
             {
                 playerBody = player.transform;
-                Debug.Log($"已重新设置playerBody引用（Tag方式）: {player.name}");
+                Debug.Log($"已重新设置playerBody引用: {player.name}");
             }
             return;
         }
@@ -117,12 +120,51 @@ public class CameraController : MonoBehaviour
             }
         }
 
-        Debug.LogWarning("在主场景中未找到PlayerControl，尝试使用Tag查找");
-        GameObject playerByTag = GameObject.FindGameObjectWithTag("Player");
+        Debug.LogWarning("在主场景中未找到PlayerControl，尝试在主场景中使用Tag查找");
+        GameObject playerByTag = FindPlayerInScene(mainScene);
         if (playerByTag != null)
         {
             playerBody = playerByTag.transform;
             Debug.Log($"已重新设置playerBody引用（Tag方式）: {playerByTag.name}");
         }
+    }
+
+    /// <summary>
+    /// 在指定场景中查找Player对象
+    /// </summary>
+    private GameObject FindPlayerInScene(Scene targetScene)
+    {
+        if (!targetScene.IsValid()) return null;
+
+        GameObject[] rootObjects = targetScene.GetRootGameObjects();
+        foreach (GameObject obj in rootObjects)
+        {
+            if (obj.CompareTag("Player"))
+            {
+                return obj;
+            }
+
+            GameObject child = FindChildByTag(obj.transform, "Player");
+            if (child != null) return child;
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// 在子对象中递归查找带指定Tag的对象
+    /// </summary>
+    private GameObject FindChildByTag(Transform parent, string tag)
+    {
+        foreach (Transform child in parent)
+        {
+            if (child.CompareTag(tag))
+            {
+                return child.gameObject;
+            }
+
+            GameObject result = FindChildByTag(child, tag);
+            if (result != null) return result;
+        }
+        return null;
     }
 }

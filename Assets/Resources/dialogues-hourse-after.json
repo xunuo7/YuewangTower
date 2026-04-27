@@ -1,0 +1,7 @@
+{
+    "dialogues": [
+        { "roleName": "马场主人", "content": "恭喜公子御马成功！越王楼已为公子敞开大门！", "gameComplete": true },
+        { "roleName": "我", "content": "多谢，我这就进去参观。", "gameComplete": true },
+        { "roleName": "马场主人", "content": "公子请便，越王楼内珍藏无数，望公子细细品味。", "gameComplete": true }
+    ]
+}

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<dialogues>
+    <dialogue>
+        <role>马场主人</role>
+        <detail>这位公子，欢迎来到越王楼！</detail>
+    </dialogue>
+    <dialogue>
+        <role>玩家</role>
+        <detail>这里好壮观啊</detail>
+    </dialogue>
+    <dialogue>
+        <role>马场主人</role>
+        <detail>是啊公子，不过正值越王祈丰之时，奉越王令，公子若想参观，需要赢下御马游戏才能进入越王楼</detail>
+    </dialogue>
+</dialogues>

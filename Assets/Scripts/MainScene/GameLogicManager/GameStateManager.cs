@@ -328,10 +328,7 @@ public class NPCGameStateManager : MonoBehaviour
         }
 
         // 3. 恢复玩家控制
-        if (PlayerControl.iscanplay != null)
-        {
-            PlayerControl.iscanplay = true;
-        }
+        PlayerControl.iscanplay = true;
 
         PlayerControl playerControl = FindObjectOfType<PlayerControl>();
         if (playerControl != null)

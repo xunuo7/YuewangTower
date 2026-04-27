@@ -1,0 +1,8 @@
+{
+    "dialogues": [
+        { "roleName": "马场主人", "content": "这位公子，欢迎来到越王楼！", "gameComplete": false },
+        { "roleName": "我", "content": "这里好宏伟啊。", "gameComplete": false },
+        { "roleName": "马场主人", "content": "是啊公子，不过正值越王祈丰之时，奉越王令，公子若想参观越王楼，需先赢下御马游戏。", "gameComplete": false },
+        { "roleName": "我", "content": "好的，我这就去！", "gameComplete": false }
+    ]
+}
