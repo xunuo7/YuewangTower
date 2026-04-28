@@ -1209,7 +1209,7 @@ PrefabInstance:
     - target: {fileID: 8792694562991487832, guid: a89c37a67972cf44cb447297f4c1b69d, type: 3}
       propertyPath: m_fontAsset
       value: 
-      objectReference: {fileID: 11400000, guid: 515af17b04c3e214cabce1bde6878ebf, type: 2}
+      objectReference: {fileID: 11400000, guid: 5a958d61b24d4bc43acfb15f558682b0, type: 2}
     - target: {fileID: 8792694562991487832, guid: a89c37a67972cf44cb447297f4c1b69d, type: 3}
       propertyPath: m_hasFontAssetChanged
       value: 1
@@ -1941,7 +1941,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3262286606266148864, guid: 498e9b1f4ce8bd84687b011248242aa5, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 15
+      value: 5
       objectReference: {fileID: 0}
     - target: {fileID: 3262286606266148864, guid: 498e9b1f4ce8bd84687b011248242aa5, type: 3}
       propertyPath: m_LocalRotation.w
