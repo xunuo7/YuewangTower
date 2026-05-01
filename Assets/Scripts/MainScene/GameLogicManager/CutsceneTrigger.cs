@@ -124,39 +124,26 @@ public class CutsceneTrigger : MonoBehaviour
             return;
         }
 
-        if (TimelineManager.Instance == null)
+        if (VideoManager.Instance == null)
         {
-            Debug.LogWarning("[CutsceneTrigger] TimelineManager未找到");
+            Debug.LogWarning("[CutsceneTrigger] VideoManager未找到");
             return;
         }
 
         hasTriggered = true;
         isWaitingForCutscene = true;
 
-        TimelineManager.OnTimelineFinished += OnTimelineFinished;
+        VideoManager.Instance.Play(cutsceneId, OnVideoFinished);
 
-        bool success = TimelineManager.Instance.Play(cutsceneId);
-
-        if (success)
-        {
-            OnCutsceneStarted?.Invoke();
-            Debug.Log($"[CutsceneTrigger] 触发过场动画: {cutsceneId}");
-        }
-        else
-        {
-            hasTriggered = false;
-            isWaitingForCutscene = false;
-            OnTriggerFailed?.Invoke();
-            Debug.LogWarning($"[CutsceneTrigger] 无法播放Timeline: {cutsceneId}");
-        }
+        OnCutsceneStarted?.Invoke();
+        Debug.Log($"[CutsceneTrigger] 触发视频: {cutsceneId}");
     }
 
-    private void OnTimelineFinished(string timelineId)
+    private void OnVideoFinished()
     {
-        if (timelineId == cutsceneId && isWaitingForCutscene)
+        if (isWaitingForCutscene)
         {
             isWaitingForCutscene = false;
-            TimelineManager.OnTimelineFinished -= OnTimelineFinished;
 
             OnCutsceneFinished?.Invoke();
             ExecutePostTriggerActions();
@@ -166,7 +153,7 @@ public class CutsceneTrigger : MonoBehaviour
                 Destroy(gameObject);
             }
 
-            Debug.Log($"[CutsceneTrigger] 过场动画完成: {cutsceneId}");
+            Debug.Log($"[CutsceneTrigger] 视频完成: {cutsceneId}");
         }
     }
 
@@ -216,7 +203,10 @@ public class CutsceneTrigger : MonoBehaviour
                 break;
 
             case PostTriggerAction.ActionType.PlayAnotherCutscene:
-                TimelineManager.Instance.Play(action.target);
+                if (VideoManager.Instance != null)
+                {
+                    VideoManager.Instance.Play(action.target);
+                }
                 break;
 
             case PostTriggerAction.ActionType.LoadScene:

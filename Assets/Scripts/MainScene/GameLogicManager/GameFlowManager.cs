@@ -12,7 +12,7 @@ public class GameFlowManager : MonoBehaviour
     public static GameFlowManager Instance { get; private set; }
 
     [Header("开场动画配置")]
-    [SerializeField] private string introCutsceneId = TimelineIds.INTRO;
+    [SerializeField] private string introCutsceneId = VideoKeys.INTRO;
     [SerializeField] private bool playIntroOnStart = true;
     [SerializeField] private float introDelay = 1f;
 
@@ -95,26 +95,21 @@ public class GameFlowManager : MonoBehaviour
             return;
         }
 
-        if (TimelineManager.Instance != null && TimelineManager.Instance.HasTimeline(introCutsceneId))
+        if (VideoManager.Instance != null)
         {
-            Log("播放开场动画: " + introCutsceneId);
-            TimelineManager.OnTimelineFinished += OnIntroTimelineFinished;
-            TimelineManager.Instance.Play(introCutsceneId);
+            Log("播放开场视频: " + introCutsceneId);
+            VideoManager.Instance.Play(introCutsceneId, OnIntroVideoFinished);
         }
         else
         {
-            Log("未找到开场Timeline，直接完成");
+            Log("VideoManager未找到，直接完成");
             CompleteIntro();
         }
     }
 
-    private void OnIntroTimelineFinished(string timelineId)
+    private void OnIntroVideoFinished()
     {
-        if (timelineId == introCutsceneId)
-        {
-            TimelineManager.OnTimelineFinished -= OnIntroTimelineFinished;
-            CompleteIntro();
-        }
+        CompleteIntro();
     }
 
     private void CompleteIntro()

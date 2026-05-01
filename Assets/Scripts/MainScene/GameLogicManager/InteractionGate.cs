@@ -250,9 +250,9 @@ public class InteractionGate : MonoBehaviour
                 break;
 
             case PostInteractionAction.ActionType.PlayCutscene:
-                if (TimelineManager.Instance != null)
+                if (VideoManager.Instance != null)
                 {
-                    TimelineManager.Instance.Play(action.target);
+                    VideoManager.Instance.Play(action.target);
                 }
                 break;
 

@@ -5,8 +5,8 @@ using UnityEngine.Events;
 
 /// <summary>
 /// 越王楼交互逻辑 - 控制整个越王楼剧情流程
-/// 流程：进入越王楼 → 第一次离开触发越王对话 → Cutscene2 → 下雨 → 结束动画
-/// 
+/// 流程：进入越王楼 → 第一次离开触发越王对话 → 播放视频 → 下雨 → 结束
+///
 /// 使用StoryConstants中的常量定义确保键名一致性
 /// </summary>
 public class YueWangTowerInteraction : MonoBehaviour
@@ -18,10 +18,9 @@ public class YueWangTowerInteraction : MonoBehaviour
     [SerializeField] private DialoguesModern yueWangDialogues;
     [SerializeField] private string yueWangDialogueFile = "dialogues_yuewang";
 
-    [Header("Timeline配置")]
-    [SerializeField] private string introCutsceneId = TimelineIds.INTRO;
-    [SerializeField] private string farewellCutsceneId = TimelineIds.YUEWANG_FAREWELL;
-    [SerializeField] private string endingCutsceneId = TimelineIds.ENDING;
+    [Header("视频配置")]
+    [SerializeField] private string yueWangVideoKey = VideoKeys.YUEWANG_FAREWELL;
+    [SerializeField] private string endingVideoKey = VideoKeys.ENDING;
 
     [Header("提示UI")]
     [SerializeField] private GameObject tipPanelPrefab;
@@ -75,13 +74,11 @@ public class YueWangTowerInteraction : MonoBehaviour
 
     private void SubscribeToEvents()
     {
-        TimelineManager.OnTimelineFinished += OnTimelineFinished;
         StoryProgressionManager.OnActChanged += OnActChanged;
     }
 
     private void OnDestroy()
     {
-        TimelineManager.OnTimelineFinished -= OnTimelineFinished;
         StoryProgressionManager.OnActChanged -= OnActChanged;
     }
 
@@ -205,49 +202,37 @@ public class YueWangTowerInteraction : MonoBehaviour
     {
         if (hasCompletedCutscene2)
         {
-            Debug.Log("[YueWangTower] Cutscene 2 已播放过，跳过");
+            Debug.Log("[YueWangTower] 视频已播放过，跳过");
             return;
         }
 
         isPlayingCutscene = true;
         OnCutscene2Start?.Invoke();
 
-        if (TimelineManager.Instance != null && TimelineManager.Instance.HasTimeline(farewellCutsceneId))
+        if (VideoManager.Instance != null)
         {
-            TimelineManager.Instance.Play(farewellCutsceneId);
-            Debug.Log("[YueWangTower] 播放 Cutscene 2");
+            VideoManager.Instance.Play(yueWangVideoKey, OnVideoFinished);
+            Debug.Log($"[YueWangTower] 播放视频: {yueWangVideoKey}");
         }
         else
         {
-            Debug.Log("[YueWangTower] Cutscene 2 未找到，直接触发下雨");
-            hasCompletedCutscene2 = true;
-            if (enableRainAfterCutscene2)
-                StartRainSequence();
-            else
-                PlayEndingCutscene();
+            Debug.LogWarning("[YueWangTower] VideoManager 未找到，直接触发下雨");
+            OnVideoFinished();
         }
     }
 
-    private void OnTimelineFinished(string timelineId)
+    private void OnVideoFinished()
     {
-        if (timelineId == farewellCutsceneId)
-        {
-            OnCutscene2End?.Invoke();
-            hasCompletedCutscene2 = true;
+        OnCutscene2End?.Invoke();
+        hasCompletedCutscene2 = true;
 
-            if (StoryProgressionManager.Instance != null)
-                StoryProgressionManager.Instance.SetFlag(StoryFlagKeys.CUTSCENE2_TRIGGERED, true);
+        if (StoryProgressionManager.Instance != null)
+            StoryProgressionManager.Instance.SetFlag(StoryFlagKeys.CUTSCENE2_TRIGGERED, true);
 
-            if (enableRainAfterCutscene2)
-                StartRainSequence();
-            else
-                PlayEndingCutscene();
-        }
-        else if (timelineId == endingCutsceneId)
-        {
-            OnEndingStart?.Invoke();
-            Debug.Log("[YueWangTower] 结束动画播放完成");
-        }
+        if (enableRainAfterCutscene2)
+            StartRainSequence();
+        else
+            PlayEndingVideo();
     }
 
     private void StartRainSequence()
@@ -279,22 +264,29 @@ public class YueWangTowerInteraction : MonoBehaviour
     {
         OnRainEnd?.Invoke();
         Debug.Log("[YueWangTower] 下雨结束");
-        PlayEndingCutscene();
+        PlayEndingVideo();
     }
 
-    private void PlayEndingCutscene()
+    private void PlayEndingVideo()
     {
         isPlayingCutscene = false;
 
-        if (TimelineManager.Instance != null && TimelineManager.Instance.HasTimeline(endingCutsceneId))
+        if (VideoManager.Instance != null)
         {
-            TimelineManager.Instance.Play(endingCutsceneId);
-            Debug.Log("[YueWangTower] 播放结束动画");
+            VideoManager.Instance.Play(endingVideoKey, OnEndingVideoFinished);
+            Debug.Log($"[YueWangTower] 播放结束视频: {endingVideoKey}");
         }
         else
         {
-            Debug.Log("[YueWangTower] 结束动画未找到，流程结束");
+            Debug.Log("[YueWangTower] VideoManager 未找到，流程结束");
+            OnEndingVideoFinished();
         }
+    }
+
+    private void OnEndingVideoFinished()
+    {
+        OnEndingStart?.Invoke();
+        Debug.Log("[YueWangTower] 结束视频播放完成");
     }
 
     private void ExitTower()
@@ -353,10 +345,10 @@ public class YueWangTowerInteraction : MonoBehaviour
 
     private IEnumerator FullFlowSequence()
     {
-        if (TimelineManager.Instance != null && TimelineManager.Instance.HasTimeline(introCutsceneId))
+        if (VideoManager.Instance != null)
         {
-            TimelineManager.Instance.Play(introCutsceneId);
-            yield return new WaitUntil(() => !TimelineManager.Instance.IsPlaying);
+            VideoManager.Instance.Play(yueWangVideoKey);
+            yield return new WaitUntil(() => !VideoManager.Instance.IsPlaying);
         }
 
         Debug.Log("[YueWangTower] 流程启动完成");

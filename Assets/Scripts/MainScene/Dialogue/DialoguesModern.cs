@@ -19,6 +19,11 @@ public class DialoguesModern : MonoBehaviour
     [Header("打字机效果")]
     [SerializeField] private float typewriterSpeed = 0.05f;
 
+    [Header("对话面板按钮")]
+    [SerializeField] private GameObject returnButton;
+    [SerializeField] private GameObject GameButton;
+    [SerializeField] private bool hideButtonsOnStart = true;
+
     private List<DialogueEntry> dialogueEntries = new List<DialogueEntry>();
     private int currentIndex = 0;
     private bool isTyping = false;
@@ -67,6 +72,14 @@ public class DialoguesModern : MonoBehaviour
         {
             ShowDialogue(0);
         }
+
+        HideAllButtons();
+    }
+
+    private void HideAllButtons()
+    {
+        if (returnButton != null) returnButton.SetActive(false);
+        if (GameButton != null) GameButton.SetActive(false);
     }
 
     void Update()
@@ -198,7 +211,22 @@ public class DialoguesModern : MonoBehaviour
             StopCoroutine(typingCoroutine);
         typingCoroutine = StartCoroutine(TypewriterEffect(entry.content));
 
+        UpdateButtonVisibility();
+
         OnDialogueLineChanged?.Invoke(currentIndex, entry);
+    }
+
+    private void UpdateButtonVisibility()
+    {
+        if (!hideButtonsOnStart) return;
+
+        bool isLastLine = currentIndex >= dialogueEntries.Count - 1;
+
+        if (returnButton != null)
+            returnButton.SetActive(isLastLine);
+
+        if (GameButton != null)
+            GameButton.SetActive(isLastLine);
     }
 
     private void FinishDialogue()
@@ -294,6 +322,8 @@ public class DialoguesModern : MonoBehaviour
         {
             ShowDialogue(0);
         }
+
+        HideAllButtons();
     }
 
     public void ResetToLine(int index)
