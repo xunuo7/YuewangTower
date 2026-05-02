@@ -1,0 +1,2 @@
+*.glb filter=lfs diff=lfs merge=lfs -text
+Models/MainScene/external_scenes_3Dmodelglb.glb filter=lfs diff=lfs merge=lfs -text
