@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 369852468178127201}
   - component: {fileID: 5999302521957418793}
   - component: {fileID: 2566347841968025296}
-  - component: {fileID: 4605502696049248598}
+  - component: {fileID: 6348227374145802395}
   m_Layer: 5
   m_Name: TestPanel
   m_TagString: Untagged
@@ -69,7 +69,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: c57e5893f3b59e943848cb5312985b2c, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 5c203f92ed7cfec4cbf701d09f298921, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -79,7 +79,7 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!114 &4605502696049248598
+--- !u!114 &6348227374145802395
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -88,12 +88,18 @@ MonoBehaviour:
   m_GameObject: {fileID: 1305770649981260545}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3b3fb86e86a0278469a090da38048f6a, type: 3}
+  m_Script: {fileID: 11500000, guid: dab49dbfc2cc54e4299fc53d2cb01da3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  dialogueText: {fileID: 6277175917931036825}
-  closeButton: {fileID: 2595343947229397480}
-  dialogueLines: []
+  roleA: {fileID: 0}
+  roleB: {fileID: 0}
+  roleNameText: {fileID: 0}
+  detailText: {fileID: 0}
+  typewriterSpeed: 0.05
+  returnButton: {fileID: 0}
+  GameButton: {fileID: 0}
+  hideButtonsOnStart: 1
+  currentDialogueFile: dialogues
 --- !u!1 &6500259629597508745
 GameObject:
   m_ObjectHideFlags: 0
@@ -427,17 +433,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 978c1844fdf95ae48a1384b095ff54f8, type: 3}
---- !u!114 &2595343947229397480 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 8818960443148312654, guid: 978c1844fdf95ae48a1384b095ff54f8, type: 3}
-  m_PrefabInstance: {fileID: 6802615072742056358}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!224 &3315545677704032446 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 8098757905221898520, guid: 978c1844fdf95ae48a1384b095ff54f8, type: 3}

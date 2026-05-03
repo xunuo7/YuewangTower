@@ -221,12 +221,14 @@ public class DialoguesModern : MonoBehaviour
         if (!hideButtonsOnStart) return;
 
         bool isLastLine = currentIndex >= dialogueEntries.Count - 1;
+        bool gameCompleted = IsGameCompleted();
+        bool shouldShowButtons = isLastLine && !gameCompleted;
 
         if (returnButton != null)
-            returnButton.SetActive(isLastLine);
+            returnButton.SetActive(shouldShowButtons);
 
         if (GameButton != null)
-            GameButton.SetActive(isLastLine);
+            GameButton.SetActive(shouldShowButtons);
     }
 
     private void FinishDialogue()
