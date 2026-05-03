@@ -65,9 +65,9 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u8FD4       \u56DE"
+  m_text: "\u9000\u51FA\u6E38\u620F"
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 4e46b63bc89ec7e44b9b2dd1a6ba781b, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: be9552d062667e54c9645e42e79e55bf, type: 2}
   m_sharedMaterial: {fileID: -7989935018189072128, guid: 4e46b63bc89ec7e44b9b2dd1a6ba781b, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
@@ -131,7 +131,7 @@ MonoBehaviour:
   m_margin: {x: 0, y: 0, z: 0, w: 0}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
-  m_hasFontAssetChanged: 0
+  m_hasFontAssetChanged: 1
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
 --- !u!1 &3919287430933367876
@@ -147,7 +147,7 @@ GameObject:
   - component: {fileID: 1635548534520204200}
   - component: {fileID: 6632763867492654225}
   m_Layer: 5
-  m_Name: "\u91CD\u65B0\u5F00\u59CB"
+  m_Name: "\u518D\u6765\u4E00\u6B21"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -256,9 +256,9 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 0}
-        m_TargetAssemblyTypeName: SceneLoader, Assembly-CSharp
-        m_MethodName: LoadSubGameScene
-        m_Mode: 5
+        m_TargetAssemblyTypeName: GameUIController, Assembly-CSharp
+        m_MethodName: Again
+        m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
           m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
@@ -279,8 +279,10 @@ GameObject:
   - component: {fileID: 7834212992333758187}
   - component: {fileID: 3373854036028539522}
   - component: {fileID: 7230464360882505088}
+  - component: {fileID: 2956567487255567862}
+  - component: {fileID: 908105406271697195}
   m_Layer: 5
-  m_Name: "\u8FD4\u56DE"
+  m_Name: "\u9000\u51FA\u6E38\u620F"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -387,19 +389,35 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 3373854036028539522}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 0}
-        m_TargetAssemblyTypeName: SceneLoader, Assembly-CSharp
-        m_MethodName: LoadSubGameScene
-        m_Mode: 5
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: MenuScene
-          m_BoolArgument: 0
-        m_CallState: 2
+      m_Calls: []
+--- !u!114 &2956567487255567862
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5393240844738566978}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 294c9b4cf9f0503498c0b28346beccd4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  exitButton: {fileID: 7230464360882505088}
+  exitDelay: 0.1
+--- !u!114 &908105406271697195
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5393240844738566978}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 294c9b4cf9f0503498c0b28346beccd4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  exitButton: {fileID: 7230464360882505088}
+  exitDelay: 0.1
 --- !u!1 &5900963202591809771
 GameObject:
   m_ObjectHideFlags: 0
@@ -467,7 +485,7 @@ MonoBehaviour:
       m_Calls: []
   m_text: "\u6E38\u620F\u7ED3\u675F"
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 4e46b63bc89ec7e44b9b2dd1a6ba781b, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: be9552d062667e54c9645e42e79e55bf, type: 2}
   m_sharedMaterial: {fileID: -7989935018189072128, guid: 4e46b63bc89ec7e44b9b2dd1a6ba781b, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
@@ -531,7 +549,7 @@ MonoBehaviour:
   m_margin: {x: 0, y: 0, z: -1.7444153, w: 0}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
-  m_hasFontAssetChanged: 0
+  m_hasFontAssetChanged: 1
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
 --- !u!1 &8738502771043288492
@@ -559,7 +577,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8738502771043288492}
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -674,9 +692,9 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u91CD\u65B0\u5F00\u59CB"
+  m_text: "\u518D\u6765\u4E00\u6B21"
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 4e46b63bc89ec7e44b9b2dd1a6ba781b, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: be9552d062667e54c9645e42e79e55bf, type: 2}
   m_sharedMaterial: {fileID: -7989935018189072128, guid: 4e46b63bc89ec7e44b9b2dd1a6ba781b, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
@@ -740,6 +758,6 @@ MonoBehaviour:
   m_margin: {x: 0, y: 0, z: 0, w: 0}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
-  m_hasFontAssetChanged: 0
+  m_hasFontAssetChanged: 1
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}

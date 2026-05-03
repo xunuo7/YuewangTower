@@ -2087,6 +2087,18 @@ PrefabInstance:
       propertyPath: m_Name
       value: RecordTips
       objectReference: {fileID: 0}
+    - target: {fileID: 9141838294811796821, guid: b76bbdb011c6a6f4988f748c586a4e2a, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: 960be05d4d6c8ac4c961555a90604ab7, type: 2}
+    - target: {fileID: 9141838294811796821, guid: b76bbdb011c6a6f4988f748c586a4e2a, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: 4528137526503452005, guid: 960be05d4d6c8ac4c961555a90604ab7, type: 2}
+    - target: {fileID: 9141838294811796821, guid: b76bbdb011c6a6f4988f748c586a4e2a, type: 3}
+      propertyPath: m_hasFontAssetChanged
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 9206077829090452823, guid: b76bbdb011c6a6f4988f748c586a4e2a, type: 3}
       propertyPath: m_AnchoredPosition.x
       value: 297

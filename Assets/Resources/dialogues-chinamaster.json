@@ -1,0 +1,10 @@
+{
+    "dialogues": [
+        { "roleName": "制陶师", "content": "这位公子，欢迎来到制陶坊！", "gameComplete": false },
+        { "roleName": "我", "content": "这里的陶瓷真精美啊。", "gameComplete": false },
+        { "roleName": "制陶师", "content": "这些都是我亲手制作的，每一件都倾注了大量心血。", "gameComplete": false },
+        { "roleName": "我", "content": "太美了，我也想体验一下制陶的乐趣！", "gameComplete": false },
+        { "roleName": "制陶师", "content": "公子若有兴趣，不妨亲手试试揉泥、拉坯，感受泥土在指间成型的奇妙。", "gameComplete": false },
+        { "roleName": "我", "content": "太好了，我这就去体验！", "gameComplete": true }
+    ]
+}

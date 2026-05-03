@@ -67,8 +67,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: "\u9A6C\u573A\u4E3B\u4EBA"
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 5a958d61b24d4bc43acfb15f558682b0, type: 2}
-  m_sharedMaterial: {fileID: -5100331208023337537, guid: 5a958d61b24d4bc43acfb15f558682b0, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 960be05d4d6c8ac4c961555a90604ab7, type: 2}
+  m_sharedMaterial: {fileID: 4528137526503452005, guid: 960be05d4d6c8ac4c961555a90604ab7, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
