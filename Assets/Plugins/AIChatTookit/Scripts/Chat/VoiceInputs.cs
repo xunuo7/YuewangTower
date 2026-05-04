@@ -19,7 +19,21 @@ public class VoiceInputs : MonoBehaviour
         signalManager.onAudioClipDone = null;
         signalManager.StartRecordBinding();
 #else
-        recording = Microphone.Start(null, false, m_RecordingLength, 16000);
+        if (Microphone.devices.Length == 0)
+            return;
+
+        string deviceName = Microphone.devices[0];
+        for (int i = 0; i < Microphone.devices.Length; i++)
+        {
+            string name = Microphone.devices[i];
+            if (!name.Contains("虚拟") && !name.Contains("Virtual") && !name.Contains("VoiceMeeter"))
+            {
+                deviceName = name;
+                break;
+            }
+        }
+
+        recording = Microphone.Start(deviceName, false, m_RecordingLength, 16000);
 #endif
     }
 
@@ -29,8 +43,14 @@ public class VoiceInputs : MonoBehaviour
         signalManager.onAudioClipDone += _callback;
         signalManager.StopRecordBinding();
 #else
-        Microphone.End(null);
-        _callback(recording);
+        StartCoroutine(StopRecordingCoroutine(_callback));
 #endif
+    }
+
+    private IEnumerator StopRecordingCoroutine(Action<AudioClip> _callback)
+    {
+        Microphone.End(null);
+        yield return new WaitForSeconds(0.1f);
+        _callback(recording);
     }
 }

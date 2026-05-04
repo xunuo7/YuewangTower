@@ -3,15 +3,16 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.Networking;
 
-public class BaiduSTT : MonoBehaviour
+public class AliyunSTT : MonoBehaviour
 {
-    [SerializeField] private BaiduSettings m_BaiduSettings;
+    [SerializeField]
+    private AliyunSettings m_AliyunSettings;
 
-    private const string ASR_URL = "https://vop.baidu.com/server_api";
+    private const string ASR_URL_FORMAT = "https://nls-gateway-cn-shanghai.aliyuncs.com/stream/v1/asr?appkey={0}&format=pcm&sample_rate=16000&enable_punctuation_prediction=true&enable_inverse_text_normalization=true";
 
     public void RecognizeAudio(AudioClip clip, Action<string> onResult)
     {
-        if (clip == null || m_BaiduSettings == null)
+        if (clip == null || m_AliyunSettings == null)
         {
             onResult?.Invoke(null);
             return;
@@ -22,44 +23,38 @@ public class BaiduSTT : MonoBehaviour
 
     private IEnumerator DoRecognize(AudioClip clip, Action<string> onResult)
     {
-        if (string.IsNullOrEmpty(m_BaiduSettings.m_Token))
+        if (string.IsNullOrEmpty(m_AliyunSettings.m_Token))
         {
-            yield return new WaitUntil(() => !string.IsNullOrEmpty(m_BaiduSettings.m_Token));
+            yield return new WaitUntil(() => !string.IsNullOrEmpty(m_AliyunSettings.m_Token));
         }
 
         byte[] pcmData = ConvertAudioClipToPCM16(clip);
-        string base64Audio = Convert.ToBase64String(pcmData);
+        string asrUrl = string.Format(ASR_URL_FORMAT, m_AliyunSettings.m_AppKey);
 
-        string jsonBody = $"{{\"format\":\"pcm\",\"rate\":16000,\"channel\":1,\"cuid\":\"unity_client\",\"token\":\"{m_BaiduSettings.m_Token}\",\"speech\":\"{base64Audio}\",\"len\":{pcmData.Length}}}";
-
-        using (UnityWebRequest request = new UnityWebRequest(ASR_URL, "POST"))
+        using (UnityWebRequest request = new UnityWebRequest(asrUrl, "POST"))
         {
-            byte[] bodyRaw = System.Text.Encoding.UTF8.GetBytes(jsonBody);
-            request.uploadHandler = new UploadHandlerRaw(bodyRaw);
+            request.uploadHandler = new UploadHandlerRaw(pcmData);
             request.downloadHandler = new DownloadHandlerBuffer();
-            request.SetRequestHeader("Content-Type", "application/json");
+            request.SetRequestHeader("X-NLS-Token", m_AliyunSettings.m_Token);
+            request.SetRequestHeader("Content-Type", "application/octet-stream");
 
             yield return request.SendWebRequest();
 
             if (request.result == UnityWebRequest.Result.Success)
             {
                 string responseText = request.downloadHandler.text;
-                Debug.Log("百度STT响应: " + responseText);
-
-                BaiduASRResponse response = JsonUtility.FromJson<BaiduASRResponse>(responseText);
-                if (response != null && response.err_no == 0 && response.result != null && response.result.Length > 0)
+                AliyunASRResponse response = JsonUtility.FromJson<AliyunASRResponse>(responseText);
+                if (response != null && response.status == 20000000 && !string.IsNullOrEmpty(response.result))
                 {
-                    onResult?.Invoke(response.result[0]);
+                    onResult?.Invoke(response.result);
                 }
                 else
                 {
-                    Debug.LogWarning("百度语音识别失败: " + (response != null ? response.err_msg : "未知错误"));
                     onResult?.Invoke(null);
                 }
             }
             else
             {
-                Debug.LogError("百度STT请求失败: " + request.error);
                 onResult?.Invoke(null);
             }
         }
@@ -85,10 +80,11 @@ public class BaiduSTT : MonoBehaviour
     }
 
     [Serializable]
-    private class BaiduASRResponse
+    private class AliyunASRResponse
     {
-        public int err_no;
-        public string err_msg;
-        public string[] result;
+        public string task_id;
+        public string result;
+        public int status;
+        public string message;
     }
 }

@@ -569,6 +569,51 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 192591672}
   m_CullTransparentMesh: 1
+--- !u!1 &300384428
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 300384429}
+  - component: {fileID: 300384430}
+  m_Layer: 0
+  m_Name: AliyunSTT
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &300384429
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 300384428}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 764632568}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &300384430
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 300384428}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19daf4fdd07bb5c4c9c0ce776cf7f6f8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_AliyunSettings: {fileID: 2027452109}
 --- !u!1 &436353244
 GameObject:
   m_ObjectHideFlags: 0
@@ -1098,8 +1143,6 @@ GameObject:
   m_Component:
   - component: {fileID: 722575847}
   - component: {fileID: 722575846}
-  - component: {fileID: 722575851}
-  - component: {fileID: 722575850}
   - component: {fileID: 722575849}
   - component: {fileID: 722575848}
   m_Layer: 0
@@ -1134,7 +1177,8 @@ MonoBehaviour:
   m_VoiceBottonText: {fileID: 1422362938}
   m_RecordTips: {fileID: 1422362937}
   m_VoiceInputs: {fileID: 722575848}
-  m_BaiduSTT: {fileID: 722575851}
+  m_AliyunSTT: {fileID: 300384430}
+  m_AliyunTTS: {fileID: 2027452111}
   m_WordWaitTime: 0.2
   m_WriteState: 0
   m_ChatHistory: []
@@ -1270,36 +1314,39 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
---- !u!114 &722575850
-MonoBehaviour:
+--- !u!1 &764632567
+GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 722575845}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 31310c19ff6236a408accf6c97a1832c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  m_API_key: 
-  m_Client_secret: 
-  m_GetTokenFromServer: 1
-  m_Token: 
-  m_AuthorizeURL: https://aip.baidubce.com/oauth/2.0/token
---- !u!114 &722575851
-MonoBehaviour:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 764632568}
+  m_Layer: 0
+  m_Name: Aliyu
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &764632568
+Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 722575845}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78b4e5e29099eaa49b1eb3161e511ceb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  m_BaiduSettings: {fileID: 722575850}
+  m_GameObject: {fileID: 764632567}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 288.6012, y: 363.70132, z: -1.3012506}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 2027452110}
+  - {fileID: 300384429}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &903906795
 GameObject:
   m_ObjectHideFlags: 0
@@ -2023,6 +2070,26 @@ PrefabInstance:
       propertyPath: m_fontSizeBase
       value: 20
       objectReference: {fileID: 0}
+    - target: {fileID: 3851851661299515343, guid: b76bbdb011c6a6f4988f748c586a4e2a, type: 3}
+      propertyPath: m_text
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 3851851661299515343, guid: b76bbdb011c6a6f4988f748c586a4e2a, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: 960be05d4d6c8ac4c961555a90604ab7, type: 2}
+    - target: {fileID: 3851851661299515343, guid: b76bbdb011c6a6f4988f748c586a4e2a, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: 4528137526503452005, guid: 960be05d4d6c8ac4c961555a90604ab7, type: 2}
+    - target: {fileID: 3851851661299515343, guid: b76bbdb011c6a6f4988f748c586a4e2a, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4278650631
+      objectReference: {fileID: 0}
+    - target: {fileID: 3851851661299515343, guid: b76bbdb011c6a6f4988f748c586a4e2a, type: 3}
+      propertyPath: m_hasFontAssetChanged
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 4314396783369411926, guid: b76bbdb011c6a6f4988f748c586a4e2a, type: 3}
       propertyPath: m_Name
       value: ChatPanel
@@ -2523,6 +2590,71 @@ MonoBehaviour:
   m_OnValueChanged:
     m_PersistentCalls:
       m_Calls: []
+--- !u!1 &2027452108
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2027452110}
+  - component: {fileID: 2027452109}
+  - component: {fileID: 2027452111}
+  m_Layer: 0
+  m_Name: AliyunSettings
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &2027452109
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2027452108}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e752102d73c97f548850efd500d44abb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_AccessKeyId: 
+  m_AccessKeySecret: 
+  m_AppKey: 
+  m_RegionId: cn-shanghai
+  m_GetTokenFromServer: 1
+  m_Token: 
+  m_TokenUrl: https://nls-meta.cn-shanghai.aliyuncs.com/oauth/2.0/token
+--- !u!4 &2027452110
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2027452108}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 764632568}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2027452111
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2027452108}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a3d03926da19ab74e9e350d69d9cfeaf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_AliyunSettings: {fileID: 2027452109}
 --- !u!1 &2128545572
 GameObject:
   m_ObjectHideFlags: 0
@@ -2611,3 +2743,4 @@ SceneRoots:
   - {fileID: 70780154}
   - {fileID: 722575847}
   - {fileID: 1122112431}
+  - {fileID: 764632568}

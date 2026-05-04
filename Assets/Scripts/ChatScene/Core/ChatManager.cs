@@ -5,7 +5,6 @@ using UnityEngine.UI;
 using UnityEngine.EventSystems;
 using TMPro;
 using UnityEngine.Networking;
-using System.Diagnostics;
 
 public class ChatManager : MonoBehaviour
 {
@@ -29,12 +28,21 @@ public class ChatManager : MonoBehaviour
     [SerializeField] private TMP_Text m_VoiceBottonText;
     [SerializeField] private TMP_Text m_RecordTips;
     [SerializeField] private VoiceInputs m_VoiceInputs;
-    [SerializeField] private BaiduSTT m_BaiduSTT;
+    [SerializeField] private AliyunSTT m_AliyunSTT;
+    [SerializeField] private AliyunTTS m_AliyunTTS;
     #endregion
 
     #region 打字效果
     [SerializeField] private float m_WordWaitTime = 0.2f;
     [SerializeField] private bool m_WriteState = false;
+    #endregion
+
+    #region 消息显示
+    private const string COLOR_VISITOR = "blue";
+    private const string COLOR_LINGYU = "green";
+    private const string COLOR_THINKING = "#808080";
+    private string m_PendingAiPrefix = "";
+    private string m_CurrentAiResponse = "";
     #endregion
 
     #region 历史记录
@@ -52,7 +60,6 @@ public class ChatManager : MonoBehaviour
     public ScrollRect scrollRect;
 
     private string backendUrl = "http://localhost:5000/api/chat";
-    private Process currentVoiceProcess;
 
     public System.Action OnRequestClose;
     public System.Action OnRequestShowHistory;
@@ -83,7 +90,10 @@ public class ChatManager : MonoBehaviour
         string _msg = inputField.text;
 
         inputField.text = "";
-        displayText.text = "正在思考...";
+        displayText.text += $"\n<color={COLOR_VISITOR}>访客:</color> {_msg}\n";
+        m_PendingAiPrefix = $"<color={COLOR_LINGYU}>灵雨:</color> ";
+        m_CurrentAiResponse = "";
+        displayText.text += $"<color={COLOR_THINKING}>灵雨: 思考中...</color>";
 
         DeepSeekDialogueManager.GetInstance().SendMessageToDeepSeek(_msg, CallBack);
     }
@@ -104,7 +114,10 @@ public class ChatManager : MonoBehaviour
         string _msg = _postWord;
 
         inputField.text = "";
-        displayText.text = "正在思考...";
+        displayText.text += $"\n<color={COLOR_VISITOR}>访客:</color> {_msg}\n";
+        m_PendingAiPrefix = $"<color={COLOR_LINGYU}>灵雨:</color> ";
+        m_CurrentAiResponse = "";
+        displayText.text += $"<color={COLOR_THINKING}>灵雨: 思考中...</color>";
 
         SetAnimator("state", 1);
 
@@ -115,13 +128,13 @@ public class ChatManager : MonoBehaviour
     {
         if (string.IsNullOrEmpty(_response))
         {
-            displayText.text = "抱歉，未收到回复";
+            displayText.text = displayText.text.Replace($"<color={COLOR_THINKING}>灵雨: 思考中...</color>", $"<color={COLOR_LINGYU}>灵雨:</color> 抱歉，未收到回复");
             SetAnimator("state", 0);
             return;
         }
 
         _response = _response.Trim();
-        displayText.text = "";
+        displayText.text = displayText.text.Replace($"<color={COLOR_THINKING}>灵雨: 思考中...</color>", m_PendingAiPrefix);
         SetAnimator("state", 2);
 
         UnityEngine.Debug.Log("收到AI回复：" + _response);
@@ -129,6 +142,8 @@ public class ChatManager : MonoBehaviour
         m_ChatHistory.Add(_response);
 
         SpeakText(_response);
+
+        m_CurrentAiResponse = _response;
 
         if (!m_IsVoiceMode)
         {
@@ -192,9 +207,9 @@ public class ChatManager : MonoBehaviour
                     if (m_RecordTips != null)
                         m_RecordTips.text = "识别中...";
 
-                    if (m_BaiduSTT != null)
+                    if (m_AliyunSTT != null)
                     {
-                        m_BaiduSTT.RecognizeAudio(clip, (recognizedText) =>
+                        m_AliyunSTT.RecognizeAudio(clip, (recognizedText) =>
                         {
                             if (!string.IsNullOrEmpty(recognizedText))
                             {
@@ -239,13 +254,21 @@ public class ChatManager : MonoBehaviour
     private IEnumerator SetTextPerWord(string _msg)
     {
         int currentPos = 0;
+        displayText.text = m_PendingAiPrefix;
+
         while (m_WriteState)
         {
             yield return new WaitForSeconds(m_WordWaitTime);
             currentPos++;
-            displayText.text = _msg.Substring(0, currentPos);
+            if (currentPos <= _msg.Length)
+            {
+                displayText.text = m_PendingAiPrefix + _msg.Substring(0, currentPos);
+            }
             m_WriteState = currentPos < _msg.Length;
         }
+
+        m_PendingAiPrefix = "";
+        m_CurrentAiResponse = "";
         SetAnimator("state", 0);
     }
 
@@ -408,44 +431,17 @@ public class ChatManager : MonoBehaviour
         if (string.IsNullOrEmpty(text)) return;
         StopSpeaking();
 
-        string escapedText = text.Replace("\"", "\\\"");
-        string command = $"-Command \"Add-Type -AssemblyName System.Speech; $speak = New-Object System.Speech.Synthesis.SpeechSynthesizer; $speak.SpeakAsync('{escapedText}')\"";
-
-        ProcessStartInfo startInfo = new ProcessStartInfo
+        if (m_AliyunTTS != null)
         {
-            FileName = "PowerShell",
-            Arguments = command,
-            CreateNoWindow = true,
-            UseShellExecute = false
-        };
-
-        try
-        {
-            currentVoiceProcess = Process.Start(startInfo);
-        }
-        catch (System.Exception e)
-        {
-            UnityEngine.Debug.LogError("语音朗读失败：" + e.Message);
+            m_AliyunTTS.Speak(text);
         }
     }
 
     public void StopSpeaking()
     {
-        if (currentVoiceProcess != null && !currentVoiceProcess.HasExited)
+        if (m_AliyunTTS != null)
         {
-            try
-            {
-                currentVoiceProcess.Kill();
-                currentVoiceProcess.Dispose();
-            }
-            catch (System.Exception e)
-            {
-                UnityEngine.Debug.LogWarning("停止朗读时出错：" + e.Message);
-            }
-            finally
-            {
-                currentVoiceProcess = null;
-            }
+            m_AliyunTTS.Stop();
         }
     }
 
