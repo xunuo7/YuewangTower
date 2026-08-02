@@ -2622,7 +2622,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_AccessKeyId: 
   m_AccessKeySecret: 
-  m_AppKey: 
+  m_AppKey:
   m_RegionId: cn-shanghai
   m_GetTokenFromServer: 1
   m_Token: 

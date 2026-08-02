@@ -1,0 +1,13 @@
+{
+  "deepseek": {
+    "apiKey": "在此填入你的DeepSeek API Key",
+    "apiUrl": "https://api.deepseek.com/v1/chat/completions",
+    "modelName": "deepseek-chat"
+  },
+  "aliyun": {
+    "accessKeyId": "在此填入阿里云AccessKey ID",
+    "accessKeySecret": "在此填入阿里云AccessKey Secret",
+    "appKey": "在此填入阿里云AppKey",
+    "regionId": "cn-shanghai"
+  }
+}

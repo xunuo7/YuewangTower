@@ -5,9 +5,9 @@ using Newtonsoft.Json;
 
 public class DeepSeekDialogueManager : MonoBehaviour
 {
-    private string apiKey = "REMOVED_API_KEY";
-    private string apiUrl = "https://api.deepseek.com/v1/chat/completions";
-    private string modelName = "deepseek-chat";
+    private string apiKey;
+    private string apiUrl;
+    private string modelName;
     private int maxTokens = 1000;
 
     private static DeepSeekDialogueManager instance;
@@ -32,6 +32,34 @@ public class DeepSeekDialogueManager : MonoBehaviour
         }
         instance = this;
         DontDestroyOnLoad(gameObject);
+
+        LoadConfig();
+    }
+
+    private void LoadConfig()
+    {
+        TextAsset configFile = Resources.Load<TextAsset>("AIConfig");
+        if (configFile == null)
+        {
+            Debug.LogError("未找到 AIConfig.json，请从 AIConfig.example.json 复制并填入真实密钥");
+            return;
+        }
+
+        AIConfig config = JsonConvert.DeserializeObject<AIConfig>(configFile.text);
+        if (config?.deepseek == null)
+        {
+            Debug.LogError("AIConfig.json 中缺少 deepseek 配置");
+            return;
+        }
+
+        apiKey = config.deepseek.apiKey;
+        apiUrl = config.deepseek.apiUrl;
+        modelName = config.deepseek.modelName;
+
+        if (string.IsNullOrEmpty(apiKey))
+        {
+            Debug.LogError("AIConfig.json 中 deepseek.apiKey 为空，请填入真实密钥");
+        }
     }
 
     public void SendMessageToDeepSeek(string data, System.Action<string> onComplete)
@@ -104,4 +132,28 @@ public class DeepSeekDialogueManager : MonoBehaviour
     {
         public string content;
     }
+}
+
+[System.Serializable]
+public class AIConfig
+{
+    public DeepSeekConfig deepseek;
+    public AliyunConfig aliyun;
+}
+
+[System.Serializable]
+public class DeepSeekConfig
+{
+    public string apiKey;
+    public string apiUrl;
+    public string modelName;
+}
+
+[System.Serializable]
+public class AliyunConfig
+{
+    public string accessKeyId;
+    public string accessKeySecret;
+    public string appKey;
+    public string regionId;
 }

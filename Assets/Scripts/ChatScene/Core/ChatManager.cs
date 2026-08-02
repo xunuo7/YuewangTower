@@ -230,18 +230,6 @@ public class ChatManager : MonoBehaviour
         }
     }
 
-    private void PlayVoice(AudioClip _clip, string _response)
-    {
-        if (m_AudioSource != null && _clip != null)
-        {
-            m_AudioSource.clip = _clip;
-            m_AudioSource.Play();
-            UnityEngine.Debug.Log("音频时长：" + _clip.length);
-        }
-        StartTypeWords(_response);
-        SetAnimator("state", 2);
-    }
-
     private void StartTypeWords(string _msg)
     {
         if (_msg == "")

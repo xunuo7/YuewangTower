@@ -1,0 +1,12 @@
+{
+    "dialogues": [
+        { "roleName": "越王", "content": "公子，汝终于来了。", "gameComplete": false },
+        { "roleName": "我", "content": "越王您好，久仰大名！", "gameComplete": false },
+        { "roleName": "越王", "content": "今日正值越王祈丰之时，寡人见公子气度不凡，必是可用之材。", "gameComplete": false },
+        { "roleName": "我", "content": "多谢越王夸奖！", "gameComplete": false },
+        { "roleName": "越王", "content": "越王楼虽已开放，然祈丰大典未完，公子可愿留下一观？", "gameComplete": false },
+        { "roleName": "我", "content": "当然愿意！", "gameComplete": false },
+        { "roleName": "越王", "content": "善。御马游戏既已通过，公子可自由出入越王楼，愿汝在此有所思、有所悟。", "gameComplete": false },
+        { "roleName": "我", "content": "多谢越王！", "gameComplete": false }
+    ]
+}

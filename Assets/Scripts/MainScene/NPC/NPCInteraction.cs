@@ -20,7 +20,7 @@ public class NPCInteraction : MonoBehaviour
 
     // 私有变量
     private Camera mainCamera;
-    private CameraController cameraController;
+    private PlayerCameraController cameraController;
     private Collider npcCollider;
 
     // 状态变量
@@ -36,7 +36,7 @@ public class NPCInteraction : MonoBehaviour
 
         if (mainCamera != null)
         {
-            cameraController = mainCamera.GetComponent<CameraController>();
+            cameraController = mainCamera.GetComponent<PlayerCameraController>();
         }
 
         npcCollider = GetComponent<Collider>();
@@ -85,14 +85,14 @@ public class NPCInteraction : MonoBehaviour
 
     private void OnSceneLoaded(string sceneName)
     {
-        Debug.Log($"[NPCInteraction] 场景加载: {sceneName}");
+        Debug.Log($"[NPCInteraction] 场景加载: {sceneName}, miniGameSceneName={miniGameSceneName}, 是否匹配={sceneName == miniGameSceneName}");
 
         if (sceneName == miniGameSceneName)
         {
             isMiniGameLoading = true;
-            // 小游戏场景加载，关闭对话UI
             if (dialoguesModern != null)
             {
+                Debug.Log($"[NPCInteraction] 调用 ManualClose()");
                 dialoguesModern.ManualClose();
             }
         }
@@ -119,34 +119,38 @@ public class NPCInteraction : MonoBehaviour
 
     private IEnumerator DelayedStateRecovery()
     {
+        Debug.Log("[DelayedStateRecovery] 开始等待 0.3 秒");
         yield return new WaitForSeconds(0.3f);
 
-        // 重置交互状态
+        Debug.Log("[DelayedStateRecovery] 开始恢复状态");
+
         isInteracting = false;
 
-        // 刷新摄像机引用
         mainCamera = Camera.main;
         if (mainCamera != null)
         {
-            cameraController = mainCamera.GetComponent<CameraController>();
+            cameraController = mainCamera.GetComponent<PlayerCameraController>();
         }
 
-        // 确保摄像机控制器启用
         if (cameraController != null)
         {
             cameraController.enabled = true;
-            cameraController.ForceReset(true);
+            cameraController.ForceReset(true, false);
+
+            mainCamera.transform.localPosition = new Vector3(0f, 1f, 0f);
+            Debug.Log($"[DelayedStateRecovery] 强制设置摄像机位置为 (0, 1, 0)");
         }
 
-        // 重置鼠标状态
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
 
-        Debug.Log("[NPCInteraction] 状态已恢复");
+        Debug.Log("[DelayedStateRecovery] 状态已恢复");
     }
 
     private void OnMouseDown()
     {
+        if (BrushGameManager.Instance != null && BrushGameManager.IsDrawing) return;
+
         if (Time.time - lastClickTime < clickCooldown) return;
 
         lastClickTime = Time.time;
@@ -173,6 +177,7 @@ public class NPCInteraction : MonoBehaviour
         // 保存原始摄像机位置
         originalCamPosition = mainCamera.transform.position;
         originalCamRotation = mainCamera.transform.rotation;
+        Debug.Log($"[InteractionRoutine] 保存原始摄像机 | pos={originalCamPosition}, rot={originalCamRotation.eulerAngles}");
 
         // 禁用摄像机控制器
         if (cameraController) cameraController.enabled = false;
@@ -181,6 +186,7 @@ public class NPCInteraction : MonoBehaviour
         Transform focus = cameraFocusPoint ? cameraFocusPoint : transform;
         Vector3 targetPos = focus.position - focus.forward * targetDistance;
         Vector3 lookAtPos = focus.position;
+        Debug.Log($"[InteractionRoutine] 目标位置 | focus={focus.name}, targetDistance={targetDistance}, targetPos={targetPos}");
 
         // 移动摄像机
         yield return StartCoroutine(MoveCamera(targetPos, lookAtPos));
@@ -188,6 +194,11 @@ public class NPCInteraction : MonoBehaviour
         // 通过对话桥接器触发对话（支持Flag分支）
         if (dialogueBridge != null)
         {
+            if (dialoguesModern != null)
+            {
+                dialoguesModern.SetNPCID(npcID);
+                dialoguesModern.SetNPCInteraction(this);
+            }
             dialogueBridge.TriggerDialogue();
         }
         // 如果没有桥接器，使用直接方式
@@ -211,44 +222,58 @@ public class NPCInteraction : MonoBehaviour
         isInteracting = false;
     }
 
-    public void EndInteraction()
+    public void EndInteraction(bool fromMiniGameReturn = false)
     {
-        // 隐藏对话框面板
-        if (dialoguesModern != null && dialoguesModern.gameObject.activeSelf)
+        if (isInteracting)
         {
-            dialoguesModern.gameObject.SetActive(false);
+            Debug.Log("[EndInteraction] 已在交互中，跳过重复调用");
+            return;
         }
 
-        // 重置对话桥接器的触发状态（允许下次重新触发）
+        Debug.Log($"[EndInteraction] called | dialoguesModern={(dialoguesModern != null)}, gameObject.activeSelf={dialoguesModern?.gameObject.activeSelf}");
+        if (dialoguesModern != null)
+        {
+            dialoguesModern.gameObject.SetActive(false);
+            Debug.Log($"[EndInteraction] 对话框已隐藏");
+        }
+
         if (dialogueBridge != null)
         {
             dialogueBridge.ResetTrigger();
         }
 
-        if (!isInteracting)
-        {
-            StartCoroutine(EndInteractionRoutine());
-        }
+        isInteracting = true;
+        StartCoroutine(EndInteractionRoutine(fromMiniGameReturn));
     }
 
-    private IEnumerator EndInteractionRoutine()
+    private IEnumerator EndInteractionRoutine(bool fromMiniGameReturn = false)
     {
-        isInteracting = true;
+        Debug.Log($"[EndInteractionRoutine] 开始返回 | fromMiniGameReturn={fromMiniGameReturn}");
 
-        // 移动摄像机回原始位置
-        Vector3 lookAtTarget = originalCamPosition + originalCamRotation * Vector3.forward;
-        yield return StartCoroutine(MoveCamera(originalCamPosition, lookAtTarget));
+        mainCamera = Camera.main;
+        if (mainCamera != null)
+        {
+            cameraController = mainCamera.GetComponent<PlayerCameraController>();
+            Debug.Log($"[EndInteractionRoutine] 已刷新 cameraController: {(cameraController != null)}");
+        }
 
-        // 启用摄像机控制器
+        if (!fromMiniGameReturn)
+        {
+            Vector3 lookAtTarget = originalCamPosition + originalCamRotation * Vector3.forward;
+            Debug.Log($"[EndInteractionRoutine] lookAtTarget={lookAtTarget}");
+            yield return StartCoroutine(MoveCamera(originalCamPosition, lookAtTarget));
+        }
+
+        Debug.Log($"[EndInteractionRoutine] MoveCamera完成 | 当前camera world rotation={mainCamera?.transform.rotation.eulerAngles}, localRotation={mainCamera?.transform.localRotation.eulerAngles}");
+
         if (cameraController) cameraController.enabled = true;
+        Debug.Log($"[EndInteractionRoutine] cameraController.enabled = true | camera world rotation={mainCamera?.transform.rotation.eulerAngles}");
 
-        // 恢复玩家控制
         if (PlayerControl.instance != null)
         {
             PlayerControl.iscanplay = true;
         }
 
-        // 锁定鼠标
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
 
@@ -269,6 +294,9 @@ public class NPCInteraction : MonoBehaviour
         Quaternion startRotation = mainCamera.transform.rotation;
         Quaternion targetRotation = Quaternion.LookRotation(lookAtPosition - targetPosition);
 
+        Debug.Log($"[MoveCamera] 开始 | startPos={startPosition}, startRot={startRotation.eulerAngles}");
+        Debug.Log($"[MoveCamera] 目标 | targetPos={targetPosition}, targetRot={targetRotation.eulerAngles}, lookAtPos={lookAtPosition}");
+
         while (elapsedTime < duration)
         {
             float t = elapsedTime / duration;
@@ -283,6 +311,7 @@ public class NPCInteraction : MonoBehaviour
 
         mainCamera.transform.position = targetPosition;
         mainCamera.transform.rotation = targetRotation;
+        Debug.Log($"[MoveCamera] 完成 | 最终pos={mainCamera.transform.position}, rot={mainCamera.transform.rotation.eulerAngles}");
     }
 
     /// <summary>
@@ -292,20 +321,25 @@ public class NPCInteraction : MonoBehaviour
     {
         if (isMiniGameLoading) return;
 
-        // 隐藏对话框面板
+        Debug.Log($"[OnMiniGameButtonClick] dialoguesModern={(dialoguesModern != null)}, gameObject.name={dialoguesModern?.gameObject.name}, activeSelf={dialoguesModern?.gameObject.activeSelf}, activeInHierarchy={dialoguesModern?.gameObject.activeInHierarchy}");
+
         if (dialoguesModern != null)
         {
+            Debug.Log($"[OnMiniGameButtonClick] 正在隐藏对话框: {dialoguesModern.gameObject.name}");
             dialoguesModern.gameObject.SetActive(false);
+            Debug.Log($"[OnMiniGameButtonClick] 隐藏后 activeSelf={dialoguesModern.gameObject.activeSelf}");
+            dialoguesModern.ManualClose();
+        }
+        else
+        {
+            Debug.LogError("[OnMiniGameButtonClick] dialoguesModern 为空！请检查 Inspector 中的赋值");
         }
 
-        // 直接使用 originalCamPosition（点击NPC后、相机移动前保存的位置）
-        // 来设置 OptimizedSceneManager 的保存数据
         if (OptimizedSceneManager.Instance != null)
         {
             OptimizedSceneManager.Instance.SetOverrideCameraPosition(originalCamPosition);
         }
 
-        // 加载小游戏场景
         LoadMiniGame();
     }
 

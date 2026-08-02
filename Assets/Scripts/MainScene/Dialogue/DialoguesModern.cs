@@ -3,14 +3,19 @@ using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 public class DialoguesModern : MonoBehaviour
 {
     public static DialoguesModern Instance { get; private set; }
 
-    [Header("角色显示")]
-    [SerializeField] private GameObject roleA;
-    [SerializeField] private GameObject roleB;
+    [Header("角色精灵图")]
+    [SerializeField] private Image roleAImage;
+    [SerializeField] private Image roleBImage;
+    [SerializeField] private Sprite roleADefaultSprite;
+    [SerializeField] private Sprite roleBDefaultSprite;
+    [SerializeField] private Color activeRoleColor = Color.white;
+    [SerializeField] private Color inactiveRoleColor = new Color(0.5f, 0.5f, 0.5f, 1f);
 
     [Header("文本")]
     [SerializeField] private TMP_Text roleNameText;
@@ -22,6 +27,7 @@ public class DialoguesModern : MonoBehaviour
     [Header("对话面板按钮")]
     [SerializeField] private GameObject returnButton;
     [SerializeField] private GameObject GameButton;
+    [SerializeField] private GameObject nextLineButton;
     [SerializeField] private bool hideButtonsOnStart = true;
 
     private List<DialogueEntry> dialogueEntries = new List<DialogueEntry>();
@@ -110,7 +116,6 @@ public class DialoguesModern : MonoBehaviour
 
         dialogueEntries.Clear();
         bool gameCompleted = IsGameCompleted();
-        Debug.Log($"[DialoguesModern] LoadDialoguesFromFile: filename={filename}, gameCompleted={gameCompleted}");
 
         foreach (var entry in data.dialogues)
         {
@@ -120,8 +125,10 @@ public class DialoguesModern : MonoBehaviour
             }
         }
 
-        Debug.Log($"[DialoguesModern] 加载完成: 共 {dialogueEntries.Count} 条对话");
         currentIndex = 0;
+
+        if (dialogueEntries.Count > 0)
+            ShowDialogue(0);
     }
 
     private bool IsGameCompleted()
@@ -141,10 +148,6 @@ public class DialoguesModern : MonoBehaviour
         }
         PlayerPrefs.SetInt("HorseGameCompleted", 1);
         PlayerPrefs.Save();
-    }
-
-    void HandleInput()
-    {
     }
 
     /// <summary>
@@ -190,7 +193,6 @@ public class DialoguesModern : MonoBehaviour
         }
 
         DialogueEntry entry = dialogueEntries[index];
-        Debug.Log($"[DialoguesModern] ShowDialogue({index}): roleName='{entry.roleName}', content='{entry.content}', gameComplete={entry.gameComplete}");
 
         string previousRole = currentIndex > 0 ? dialogueEntries[currentIndex - 1].roleName : "";
         if (previousRole != entry.roleName && !string.IsNullOrEmpty(previousRole))
@@ -198,9 +200,25 @@ public class DialoguesModern : MonoBehaviour
             OnSpeakerChanged?.Invoke(entry.roleName);
         }
 
-        bool isRoleA = entry.roleName == "A";
-        if (roleA != null) roleA.SetActive(isRoleA);
-        if (roleB != null) roleB.SetActive(!isRoleA);
+        bool isRoleA = entry.roleName == "我";
+
+        if (roleAImage != null && roleBImage != null && roleAImage == roleBImage)
+            Debug.LogError("[DialoguesModern] roleAImage 和 roleBImage 引用了同一个 Image 组件！请在 Inspector 中分别拖入不同的 Image！");
+
+        if (roleAImage != null)
+        {
+            roleAImage.sprite = roleADefaultSprite;
+            Color roleAColor = isRoleA ? activeRoleColor : inactiveRoleColor;
+            roleAImage.color = roleAColor;
+            roleAImage.canvasRenderer.SetColor(roleAColor);
+        }
+        if (roleBImage != null)
+        {
+            roleBImage.sprite = roleBDefaultSprite;
+            Color roleBColor = !isRoleA ? activeRoleColor : inactiveRoleColor;
+            roleBImage.color = roleBColor;
+            roleBImage.canvasRenderer.SetColor(roleBColor);
+        }
 
         if (roleNameText != null)
             roleNameText.text = entry.roleName + ":";
@@ -218,9 +236,13 @@ public class DialoguesModern : MonoBehaviour
 
     private void UpdateButtonVisibility()
     {
+        bool isLastLine = currentIndex >= dialogueEntries.Count - 1;
+
+        if (nextLineButton != null)
+            nextLineButton.SetActive(!isLastLine);
+
         if (!hideButtonsOnStart) return;
 
-        bool isLastLine = currentIndex >= dialogueEntries.Count - 1;
         bool gameCompleted = IsGameCompleted();
         bool shouldShowButtons = isLastLine && !gameCompleted;
 
@@ -241,16 +263,10 @@ public class DialoguesModern : MonoBehaviour
     // 打字机效果协程
     IEnumerator TypewriterEffect(string content)
     {
-        Debug.Log($"[DialoguesModern] TypewriterEffect 开始: content='{content}'");
         isTyping = true;
         if (detailText != null)
         {
             detailText.text = "";
-            Debug.Log("[DialoguesModern] detailText 已清空");
-        }
-        else
-        {
-            Debug.LogWarning("[DialoguesModern] detailText 为空！");
         }
 
         foreach (char c in content)
@@ -259,8 +275,6 @@ public class DialoguesModern : MonoBehaviour
                 detailText.text += c;
             yield return new WaitForSeconds(typewriterSpeed);
         }
-
-        Debug.Log($"[DialoguesModern] TypewriterEffect 完成: 最终文本='{detailText?.text}'");
 
         isTyping = false;
     }
@@ -288,6 +302,10 @@ public class DialoguesModern : MonoBehaviour
     {
         isDialogueActive = false;
 
+        Debug.Log($"[DialoguesModern.ManualClose] gameObject.activeSelf={gameObject.activeSelf}, currentNPCInteraction={currentNPCInteraction}");
+
+        gameObject.SetActive(false);
+
         if (currentNPCInteraction != null)
         {
             currentNPCInteraction.EndInteraction();
@@ -298,56 +316,4 @@ public class DialoguesModern : MonoBehaviour
         }
     }
 
-    public void ShowDialoguePanel()
-    {
-        gameObject.SetActive(true);
-    }
-
-    public void HideDialoguePanel()
-    {
-        gameObject.SetActive(false);
-    }
-
-    public void ResetDialogue()
-    {
-        currentIndex = 0;
-        isTyping = false;
-        isDialogueActive = false;
-
-        if (typingCoroutine != null)
-        {
-            StopCoroutine(typingCoroutine);
-            typingCoroutine = null;
-        }
-
-        if (dialogueEntries.Count > 0)
-        {
-            ShowDialogue(0);
-        }
-
-        HideAllButtons();
-    }
-
-    public void ResetToLine(int index)
-    {
-        if (index >= 0 && index < dialogueEntries.Count)
-        {
-            currentIndex = index;
-            ShowDialogue(index);
-        }
-    }
-
-    public DialogueEntry GetCurrentEntry()
-    {
-        if (currentIndex >= 0 && currentIndex < dialogueEntries.Count)
-        {
-            return dialogueEntries[currentIndex];
-        }
-        return null;
-    }
-
-    public string GetDialogueFile()
-    {
-        return currentDialogueFile;
-    }
 }

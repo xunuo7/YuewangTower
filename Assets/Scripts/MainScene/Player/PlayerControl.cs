@@ -5,7 +5,7 @@ public class PlayerControl : MonoBehaviour
 {
     public static PlayerControl instance;
 
-    public static bool iscanplay = true;
+    public static bool iscanplay = false;
     public static bool mouseleftRot = true;
 
     #region 运动参数
@@ -39,9 +39,7 @@ public class PlayerControl : MonoBehaviour
     private float baseMoveSpeed;
 
     private bool isGrounded = true;
-    private float capsuleHeight = 2f;
-    private float capsuleRadius = 0.5f;
-    private float capsuleCenterY = 1f;
+    private CapsuleCollider capsuleCollider;
     private float originalDrag;
     private float airDrag = 0f;
     private float groundDrag = 0f;
@@ -69,7 +67,6 @@ public class PlayerControl : MonoBehaviour
     {
         RefreshReferences();
         iscanplay = true;
-        Debug.Log($"PlayerControl Start: iscanplay={iscanplay}");
 
         if (MainCamera != null)
         {
@@ -84,13 +81,7 @@ public class PlayerControl : MonoBehaviour
         rigidbody = GetComponent<Rigidbody>();
         baseMoveSpeed = move_speed;
 
-        CapsuleCollider capsuleCollider = GetComponent<CapsuleCollider>();
-        if (capsuleCollider != null)
-        {
-            capsuleRadius = capsuleCollider.radius;
-            capsuleHeight = capsuleCollider.height;
-            capsuleCenterY = capsuleCollider.center.y;
-        }
+        capsuleCollider = GetComponent<CapsuleCollider>();
 
         rigidbody.freezeRotation = true;
         originalDrag = rigidbody.drag;
@@ -112,7 +103,6 @@ public class PlayerControl : MonoBehaviour
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        Debug.Log($"PlayerControl 场景已加载: {scene.name}");
         RefreshReferences();
     }
 
@@ -125,19 +115,23 @@ public class PlayerControl : MonoBehaviour
     public void SetCanPlay(bool canPlay)
     {
         iscanplay = canPlay;
-        // 同时重置其他可能影响控制的状态
         mouseleftRot = true;
         horizontalInput = 0f;
         verticalInput = 0f;
-        
-        // 确保刚体和物理状态正常
+
         if (rigidbody != null)
         {
-            rigidbody.isKinematic = false;
-            rigidbody.WakeUp();
+            if (canPlay)
+            {
+                rigidbody.isKinematic = false;
+                rigidbody.WakeUp();
+            }
+            else
+            {
+                rigidbody.velocity = Vector3.zero;
+                rigidbody.angularVelocity = Vector3.zero;
+            }
         }
-        
-        Debug.Log($"PlayerControl.SetCanPlay: {canPlay}, mouseleftRot={mouseleftRot}");
     }
 
     void Update()
@@ -201,31 +195,19 @@ public class PlayerControl : MonoBehaviour
 
     private void CheckGround()
     {
-        Vector3 rayStart = transform.position + Vector3.up * (capsuleCenterY - capsuleHeight * 0.5f + 0.05f);
-        int rayCount = 5;
-        float angleStep = 360f / rayCount;
-        float rayRadius = capsuleRadius * 0.8f;
+        if (capsuleCollider == null) return;
 
-        isGrounded = false;
+        Vector3 bottomCenter = capsuleCollider.bounds.center - Vector3.up * (capsuleCollider.bounds.extents.y - capsuleCollider.radius);
+        float radius = capsuleCollider.radius;
+        float checkDistance = 0.2f;
 
-        for (int i = 0; i < rayCount; i++)
-        {
-            float angle = i * angleStep * Mathf.Deg2Rad;
-            Vector3 offset = new Vector3(Mathf.Cos(angle) * rayRadius, 0, Mathf.Sin(angle) * rayRadius);
-            Vector3 rayOrigin = rayStart + offset;
-            if (Physics.Raycast(rayOrigin, Vector3.down, out RaycastHit hit, groundCheckDistance, groundLayer))
-            {
-                isGrounded = true;
-                break;
-            }
-        }
+        Vector3 rayStart = bottomCenter + Vector3.up * 0.05f;
+
+        isGrounded = Physics.SphereCast(rayStart, radius, Vector3.down, out RaycastHit hit, checkDistance, groundLayer);
 
         if (!isGrounded)
         {
-            if (Physics.Raycast(rayStart, Vector3.down, out RaycastHit hitCenter, groundCheckDistance, groundLayer))
-            {
-                isGrounded = true;
-            }
+            isGrounded = Physics.Raycast(bottomCenter, Vector3.down, checkDistance + 0.1f, groundLayer);
         }
 
         rigidbody.drag = isGrounded ? groundDrag : airDrag;
@@ -338,41 +320,28 @@ public class PlayerControl : MonoBehaviour
 
     public void ForceReset(bool canPlay, bool resetMouseRot)
     {
-        Debug.Log("=== PlayerControl.ForceReset 被调用 ===");
-
-        // 1. 强制设置静态控制变量
         iscanplay = canPlay;
         mouseleftRot = resetMouseRot;
 
-        Debug.Log($"设置: iscanplay={iscanplay}, mouseleftRot={mouseleftRot}");
-
-        // 2. 重置输入状态
         horizontalInput = 0f;
         verticalInput = 0f;
         inputtime = 0f;
         lastJumpInputTime = 0f;
         lastJumpTime = 0f;
 
-        // 3. 重置刚体状态
         if (rigidbody != null)
         {
             rigidbody.velocity = Vector3.zero;
             rigidbody.angularVelocity = Vector3.zero;
-            Debug.Log("刚体速度已重置");
         }
 
-        // 4. 重置相机旋转
         rotationY = 0f;
         if (MainCamera != null)
         {
             MainCamera.localEulerAngles = Vector3.zero;
-            Debug.Log("相机旋转已重置");
         }
 
-        // 5. 刷新引用
         RefreshReferences();
-
-        Debug.Log("=== PlayerControl.ForceReset 完成 ===");
     }
 
     private void RefreshReferences()
@@ -393,7 +362,6 @@ public class PlayerControl : MonoBehaviour
 
         if (!mainScene.IsValid())
         {
-            Debug.LogWarning("主场景无效，使用Camera.main查找");
             Camera cam = Camera.main;
             if (cam != null)
                 return cam.transform;
@@ -406,12 +374,10 @@ public class PlayerControl : MonoBehaviour
             Camera cam = obj.GetComponentInChildren<Camera>();
             if (cam != null && cam.CompareTag("MainCamera"))
             {
-                Debug.Log($"在主场景中找到MainCamera: {cam.name}");
                 return cam.transform;
             }
         }
 
-        Debug.LogWarning("在主场景中未找到MainCamera，使用Camera.main查找");
         Camera mainCam = Camera.main;
         if (mainCam != null)
             return mainCam.transform;

@@ -27,10 +27,30 @@ public class AliyunSettings : MonoBehaviour
 
     private void Awake()
     {
+        LoadConfigFromFile();
+
         if (m_GetTokenFromServer && !string.IsNullOrEmpty(m_AccessKeyId) && !string.IsNullOrEmpty(m_AccessKeySecret))
         {
             StartCoroutine(GetToken(GetTokenAction));
         }
+    }
+
+    private void LoadConfigFromFile()
+    {
+        TextAsset configFile = Resources.Load<TextAsset>("AIConfig");
+        if (configFile == null) return;
+
+        AIConfig config = JsonUtility.FromJson<AIConfig>(configFile.text);
+        if (config?.aliyun == null) return;
+
+        if (string.IsNullOrEmpty(m_AccessKeyId) && !string.IsNullOrEmpty(config.aliyun.accessKeyId))
+            m_AccessKeyId = config.aliyun.accessKeyId;
+        if (string.IsNullOrEmpty(m_AccessKeySecret) && !string.IsNullOrEmpty(config.aliyun.accessKeySecret))
+            m_AccessKeySecret = config.aliyun.accessKeySecret;
+        if (string.IsNullOrEmpty(m_AppKey) && !string.IsNullOrEmpty(config.aliyun.appKey))
+            m_AppKey = config.aliyun.appKey;
+        if (!string.IsNullOrEmpty(config.aliyun.regionId))
+            m_RegionId = config.aliyun.regionId;
     }
 
     private void GetTokenAction(string _token)

@@ -13,3 +13,6 @@
 *.userprefs
 .DS_Store
 Thumbs.db
+
+# 敏感配置文件（API 密钥等），开发者需自行从 AIConfig.example.json 复制并填入真实密钥
+Assets/Resources/AIConfig.json
