@@ -1,6 +1,10 @@
 # 阶段 2：Unity Editor 手动操作指南
 
 > **核心原则**：所有操作在 Unity Editor 的 Project 窗口中拖拽完成，绝不用 Windows 文件管理器。
+>
+> **唯一例外**：`.mp4` 文件在 Unity 中有已知 Bug（NullReferenceException），必须关闭 Unity 用文件管理器操作。
+>
+> **分类原则**：原子资源（Models、Sprites、Audio）按类型分；组合资源（Prefabs）按功能/场景分。
 
 ---
 
@@ -11,116 +15,73 @@
 
 ---
 
-## 一、创建目标目录骨架
+## 一、已完成项（无需操作）
 
-先在 Project 窗口中依次创建以下空目录（右键 → Create → Folder）：
+以下整理已在之前的操作中完成，**跳过**：
 
-```
-Assets/Art/Models/Characters/
-Assets/Art/Models/Environments/
-Assets/Art/Models/Props/
-Assets/Art/Sprites/
-Assets/Art/Effects/
-Assets/Audio/BGM/
-Assets/Audio/SFX/
-Assets/Audio/Voice/
-Assets/Audio/Ambient/
-Assets/Prefabs/UI/
-Assets/Prefabs/Characters/
-Assets/Prefabs/Effects/
-```
+| 已完成 | 说明 |
+|--------|------|
+| Models → Art/Models | `Assets/Models/` 已清空，资源按 Characters/Environments/Props 归类 |
+| Sources → Sprites | `Art/Sources/` 已清空，素材归入 `Art/Sprites/BackGrounds/Pictures/UI/` |
+| CommonTextures → Textures/Shared | `Art/CommonTextures/` 已清空 |
+| Vefects → Effects/Fire | Free Fire VFX 已归入 `Art/Effects/Fire/` |
+| Art/VFX 清理 | `Art/VFX/` 已删除（Fire/Rain 子内容在 Effects/ 或其他位置） |
+| 空目录删除 | `Art/Sources/`、`Art/UI/`、`Art/CommonTextures/`、`Art/Vefects/`、`Art/VFX/` 均已删除 |
+| RenderTexture | `Opening.renderTexture` 已在 `Art/RenderTextures/` |
 
----
-
-## 二、Models/ → Art/Models/（按类型归类）
-
-### 角色模型 → Characters/
-
-| 源（Assets/Models/） | 拖到（Assets/Art/Models/Characters/） |
-|-----------------------|--------------------------------------|
-| `ChatScene/水墨人物/` | `ChatNPC/` |
-| `ChatScene/灵雨.fbx` | `LingYu/` |
-| `HM/` | `HorseMaster/` |
-| `越王/` | `YueWang/` |
-| `制陶师/` | `PotteryMaster/` |
-| `马场主人/` | `RaceHost/` |
-
-### 建筑/场景模型 → Environments/
-
-| 源（Assets/Models/） | 拖到（Assets/Art/Models/Environments/） |
-|-----------------------|----------------------------------------|
-| `MainScene/model/` 下所有 `.glb`（亭子等5个） | `Buildings/` |
-| `Tower3/第三层.glb` | `YueWangTower/` |
-| `越王楼/` | `YueWangTowerBuilding/` |
-| `展馆/展馆.glb` | `ExhibitionHall/` |
-| `诗馆/` | `PoetryHall/` |
-| `YuScene/`（跑酷场景、马、障碍物等） | `YuScene/` |
-| `SubTwo/` | `SubScenes/` |
-
-### 道具 → Props/
-
-| 源（Assets/Models/） | 拖到（Assets/Art/Models/Props/） |
-|-----------------------|----------------------------------|
-| `Props/` | 保持原名 |
-
-### 其他杂项 → Art/ 对应目录
-
-| 源（Assets/Models/） | 拖到 |
-|-----------------------|------|
-| `RenderTexture/` | `Assets/Art/RenderTextures/SceneRT/` |
-| `shader/` | `Assets/Art/Shaders/Custom/` |
-
-> 全部拖完后，`Assets/Models/` 应为空目录。右键 Delete 删除。
-
----
-
-## 三、Art/ 内部整理
-
-### 3.1 源素材 → Sprites/
-
-| 源 | 目标 |
-|----|------|
-| `Art/Sources/BG/` 全部 | `Art/Sprites/Backgrounds/` |
-| `Art/Sources/Picture/`（除 Opening.mp4） | `Art/Sprites/Pictures/` |
-| `Art/Sources/UI/` 全部 | `Art/Sprites/UI/` |
-| `Art/UI/ImportedFromNestedAssets/` 全部 | `Art/Sprites/UI/Imports/` |
-| `Art/CommonTextures/Picture/` 全部 | `Art/Textures/Shared/` |
-
-### 3.2 Opening.mp4 单独处理
+### 当前 Art/ 结构（参考）
 
 ```
-Art/Sources/Picture/Opening.mp4 → StreamingAssets/Videos/Opening.mp4
-Art/Sources/Picture/Opening.renderTexture → Art/RenderTextures/
-```
-
-### 3.3 VFX 整理（修正拼写 Vefects → Effects）
-
-| 源 | 目标 |
-|----|------|
-| `Art/Vefects/Free Fire VFX/` | `Art/Effects/Fire/` |
-| `Art/VFX/Fire/` | `Art/Effects/VFX/Fire/` |
-| `Art/VFX/Rain/` | `Art/Effects/VFX/Rain/` |
-
-### 3.4 删除空目录
-
-确认以下目录已空，右键 Delete：
-
-```
-Art/Sources/
-Art/UI/
-Art/CommonTextures/
-Art/Vefects/
-Art/VFX/
+Art/
+├── Effects/              ← Fire/（Free Fire VFX 内容）
+├── Materials/            ← Brush/ Ground/ Player/ Terrain/ YuScene/
+├── Models/               ← Characters/ Environments/ Props/
+├── RenderTextures/       ← MusicScene.renderTexture, Opening.renderTexture, ...
+├── Shaders/              ← Concrete_Multi_layers, shuimo, 透明
+├── Sprites/              ← BackGrounds/ Pictures/ UI/Imports/
+└── Textures/             ← Concerte_Road/ Ground_facility/ Shared/
 ```
 
 ---
 
-## 四、RainVFX/ → Art/Effects/ + Audio/
+## 二、待处理
+
+### 2.1 Opening.mp4 移动到 StreamingAssets（必须用文件管理器）
+
+`Opening.mp4` 当前在 `Assets/Vedios/`（注意：目录名是拼写错误）。
+
+> ⚠️ Unity Bug：Project 窗口内对 `.mp4` 的任何操作（拖拽/Cut/Paste）都触发 `NullReferenceException`。
+
+1. **关闭 Unity**
+2. 用 Windows 资源管理器操作：
+
+| 源路径 | 目标路径 |
+|--------|----------|
+| `Assets\Vedios\Opening.mp4` | `Assets\StreamingAssets\Videos\Opening.mp4` |
+| `Assets\Vedios\Opening.mp4.meta` | `Assets\StreamingAssets\Videos\Opening.mp4.meta` |
+
+3. 删除空的 `Assets\Vedios\` 目录（及其 `.meta`）
+4. **重新打开 Unity**
+
+---
+
+### 2.2 RainVFX/ → Art/Effects/ + Audio/
+
+创建目标目录（Unity Project 窗口右键 → Create → Folder）：
+
+```
+Assets/Art/Effects/Rain/
+Assets/Art/Effects/Rain/Prefabs/
+Assets/_Sandbox/RainDemo/
+Assets/_Docs/RainVFX/
+```
+
+拖拽移动：
 
 | 源 | 目标 |
 |----|------|
 | `RainVFX/Prefab/` | `Art/Effects/Rain/Prefabs/` |
-| `RainVFX/Audio/` | `Audio/Ambient/` |
+| `RainVFX/Audio/` | `Audio/Ambient/`（如不存在则先创建） |
 | `RainVFX/Demo/` | `_Sandbox/RainDemo/` |
 | `RainVFX/Documentation/` | `_Docs/RainVFX/` |
 
@@ -128,7 +89,18 @@ Art/VFX/
 
 ---
 
-## 五、Audio/ 子目录化
+### 2.3 Audio/ 子目录化
+
+创建目标目录：
+
+```
+Assets/Audio/BGM/
+Assets/Audio/SFX/
+Assets/Audio/Voice/
+Assets/Audio/Ambient/
+```
+
+拖拽移动：
 
 | 源 | 目标 |
 |----|------|
@@ -137,31 +109,46 @@ Art/VFX/
 
 ---
 
-## 六、Prefabs/ 子目录化
+### 2.4 Prefabs/ 按功能/场景归类
+
+创建目标目录：
+
+```
+Assets/Prefabs/Main/
+Assets/Prefabs/Chat/
+Assets/Prefabs/Yu/
+Assets/Prefabs/UI/
+Assets/Prefabs/Effects/
+```
+
+拖拽移动：
 
 | 源 | 目标 |
 |----|------|
-| `Prefabs/ChatScene/` | `Prefabs/Chat/` |
+| `Prefabs/ChatScene/` 全部 `.prefab` | `Prefabs/Chat/` |
+| `Prefabs/ChatScene/LingyuRT.renderTexture` | `Art/RenderTextures/`（不应在 Prefabs 目录） |
+| `Prefabs/ChinaScene/VFX_Fire_Floor_01.prefab` | `Prefabs/Effects/` |
+| `Prefabs/MainScene/SceneManager.prefab` | `Prefabs/Main/` |
+| `Prefabs/MainScene/Player.prefab` | `Prefabs/Main/` |
+| `Prefabs/MainScene/TestNPC.prefab` | `Prefabs/Main/` |
+| `Prefabs/MainScene/Tower1.prefab` | `Prefabs/Main/` |
+| `Prefabs/MainScene/WaterBasicDaytime.prefab` | `Prefabs/Main/` |
 | `Prefabs/MainScene/Button.prefab` | `Prefabs/UI/` |
 | `Prefabs/MainScene/Canvas.prefab` | `Prefabs/UI/` |
 | `Prefabs/MainScene/ReturnButton.prefab` | `Prefabs/UI/` |
 | `Prefabs/MainScene/TestPanel.prefab` | `Prefabs/UI/` |
 | `Prefabs/MainScene/XButton.prefab` | `Prefabs/UI/` |
 | `Prefabs/MainScene/YuSceneButton.prefab` | `Prefabs/UI/` |
-| `Prefabs/MainScene/SceneManager.prefab` | `Prefabs/UI/` |
-| `Prefabs/MainScene/Player.prefab` | `Prefabs/Characters/` |
-| `Prefabs/MainScene/TestNPC.prefab` | `Prefabs/Characters/` |
-| `Prefabs/MainScene/Tower1.prefab` | `Prefabs/Characters/` |
-| `Prefabs/MainScene/WaterBasicDaytime.prefab` | `Prefabs/Props/` |
-| `Prefabs/VFX/` | `Prefabs/Effects/` |
 | `Prefabs/YuScene/` | `Prefabs/Yu/` |
 | `Prefabs/MainScene/Broadleaf_Mobile Materials/` | `_Sandbox/BroadleafMaterials/` |
+
+> 拖完后删除空的旧目录：`Prefabs/MainScene/`、`Prefabs/ChatScene/`、`Prefabs/ChinaScene/`、`Prefabs/YuScene/`。
 
 ---
 
 ## 验证清单
 
-完成后确认 `Assets/` 一级目录应符合：
+完成后确认 `Assets/` 一级目录：
 
 ```
 Assets/
@@ -169,17 +156,17 @@ Assets/
 ├── _Sandbox/
 ├── Animations/
 ├── Art/
-│   ├── Models/          ← Characters/Environments/Props
-│   ├── Textures/
+│   ├── Effects/         ← Fire/ Rain/
 │   ├── Materials/
+│   ├── Models/          ← Characters/ Environments/ Props/
+│   ├── RenderTextures/
 │   ├── Shaders/
-│   ├── Sprites/         ← 新增
-│   ├── Effects/         ← 新增（替代 Vefects/VFX）
-│   └── RenderTextures/
-├── Audio/               ← BGM/SFX/Voice/Ambient
+│   ├── Sprites/         ← BackGrounds/ Pictures/ UI/
+│   └── Textures/        ← Concerte_Road/ Ground_facility/ Shared/
+├── Audio/               ← BGM/ SFX/ Voice/ Ambient/
 ├── Fonts/
 ├── Plugins/
-├── Prefabs/             ← UI/Characters/Effects/Yu
+├── Prefabs/             ← Main/ Chat/ Yu/ UI/ Effects/
 ├── Resources/
 ├── Scenes/
 ├── Scripts/
@@ -189,7 +176,7 @@ Assets/
 └── TextMesh Pro/
 ```
 
-**已消除目录**：`Models/`、`RainVFX/`、`Art/Vefects/`、`Art/VFX/`、`Art/Sources/`、`Art/CommonTextures/`、`Art/UI/`。
+**已消除目录**：`Models/`、`RainVFX/`、`Vedios/`、`Art/Sources/`、`Art/UI/`、`Art/CommonTextures/`、`Art/Vefects/`、`Art/VFX/`、`Prefabs/MainScene/`、`Prefabs/ChatScene/`、`Prefabs/ChinaScene/`、`Prefabs/YuScene/`。
 
 ---
 
