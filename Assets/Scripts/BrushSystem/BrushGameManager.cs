@@ -25,7 +25,6 @@ public class BrushGameManager : MonoBehaviour
     private ColorAdjustments colorAdjustments;
     private Vignette vignette;
     private FilmGrain filmGrain;
-    private int defaultCullingMask;
     private BrushGestureHandler gestureHandler;
 
     void Awake()
@@ -44,11 +43,6 @@ public class BrushGameManager : MonoBehaviour
 
         if (brushCursor != null)
             brushCursor.gameObject.SetActive(false);
-    }
-
-    void Start()
-    {
-        defaultCullingMask = Camera.main ? Camera.main.cullingMask : -1;
     }
 
     void Update()
@@ -94,11 +88,6 @@ public class BrushGameManager : MonoBehaviour
 
         PlayerControl.instance?.SetCanPlay(false);
 
-        if (Camera.main != null)
-        {
-            Camera.main.cullingMask = 0;
-        }
-
         if (drawModeVolume != null)
             DOVirtual.Float(0, 1, transitionDuration, v => drawModeVolume.weight = v)
                      .SetUpdate(true);
@@ -111,12 +100,7 @@ public class BrushGameManager : MonoBehaviour
 
     public void ExitDrawModeAndRecognize()
     {
-    if (!IsDrawing) return;
-
-    if (Camera.main != null)
-        {
-            Camera.main.cullingMask = defaultCullingMask;
-        }
+        if (!IsDrawing) return;
 
         if (drawModeVolume != null)
             DOVirtual.Float(1, 0, transitionDuration, v => drawModeVolume.weight = v)

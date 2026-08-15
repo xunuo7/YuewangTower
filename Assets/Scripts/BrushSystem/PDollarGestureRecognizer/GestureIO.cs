@@ -62,8 +62,6 @@ namespace PDollarGestureRecognizer
                             gestureName = xmlReader["Name"];
                             if (gestureName.Contains("~"))
                                 gestureName = gestureName.Substring(0, gestureName.LastIndexOf('~'));
-                            if (gestureName.Contains("_"))
-                                gestureName = gestureName.Replace('_', ' ');
                             break;
                         case "Stroke":
                             currentStrokeIndex++;
