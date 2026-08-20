@@ -1615,9 +1615,14 @@ MonoBehaviour:
   brushAnimator: {fileID: 0}
   drawModeVolume: {fileID: 3887998151395157840}
   transitionDuration: 0.3
-  worldLayerMask:
+  drawingBoard: {fileID: 0}
+  brushCamera: {fileID: 0}
+  worldLayersToHide:
     serializedVersion: 2
-    m_Bits: 4294967295
+    m_Bits: 0
+  boardDrawRotation: {x: 60, y: 180, z: 0}
+  boardIdleRotation: {x: 90, y: 180, z: 0}
+  boardTiltDuration: 0.5
   toggleKey: 99
 --- !u!114 &566010939
 MonoBehaviour:

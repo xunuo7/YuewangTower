@@ -7,7 +7,7 @@ public class BombAction : MonoBehaviour, IBrushAction
 
     [Header("炸弹预制体")]
     public GameObject bombPrefab;
-    public float spawnScale = 0f;
+    [Min(0.01f)] public float spawnScale = 1f;
     public float spawnDuration = 0.2f;
 
     public void Execute(Vector3 worldPosition)
@@ -15,7 +15,8 @@ public class BombAction : MonoBehaviour, IBrushAction
         if (bombPrefab == null) return;
 
         GameObject bomb = Instantiate(bombPrefab, worldPosition, Quaternion.identity);
-        bomb.transform.DOScale(spawnScale, spawnDuration).From().SetEase(Ease.OutBack).SetUpdate(true);
+        bomb.transform.localScale = Vector3.zero;
+        bomb.transform.DOScale(spawnScale, spawnDuration).SetEase(Ease.OutBack).SetUpdate(true);
         CameraShake.Shake(0.3f, 0.5f);
     }
 }

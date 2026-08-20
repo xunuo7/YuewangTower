@@ -19,9 +19,9 @@ TagManager:
   - NPC
   - Ground
   - ExhibitLayer
-  - 
-  - 
-  - 
+  - BrushLine
+  - Interactables
+  - BrushObject
   - 
   - 
   - 

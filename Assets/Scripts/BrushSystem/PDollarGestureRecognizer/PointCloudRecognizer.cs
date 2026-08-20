@@ -68,6 +68,9 @@ namespace PDollarGestureRecognizer
 {
     public class PointCloudRecognizer
     {
+        private static readonly bool[] matchedBuffer = new bool[32];
+        private static readonly Point[] rotatedBuffer = new Point[32];
+
         public static Result Classify(Gesture candidate, Gesture[] trainingSet)
         {
             float minDistance = float.MaxValue;
@@ -95,10 +98,10 @@ namespace PDollarGestureRecognizer
             for (int i = 0; i < n; i += step)
             {
                 float rotationAngle = Geometry.Angle(template[i]) - Geometry.Angle(candidate[i]);
-                Point[] rotated = Geometry.Rotate(candidate, rotationAngle);
+                Geometry.Rotate(candidate, rotatedBuffer, rotationAngle);
 
-                float dist1 = CloudDistance(rotated, template, 0);
-                float dist2 = CloudDistance(template, rotated, 0);
+                float dist1 = CloudDistance(rotatedBuffer, template, 0);
+                float dist2 = CloudDistance(template, rotatedBuffer, 0);
                 minDistance = Math.Min(minDistance, Math.Min(dist1, dist2));
             }
             return minDistance;
@@ -107,7 +110,7 @@ namespace PDollarGestureRecognizer
         private static float CloudDistance(Point[] points1, Point[] points2, int startIndex)
         {
             int n = points1.Length;
-            bool[] matched = new bool[n];
+            bool[] matched = matchedBuffer;
             Array.Clear(matched, 0, n);
 
             float sum = 0;

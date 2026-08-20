@@ -33,7 +33,7 @@ public class PlayerCameraController : MonoBehaviour
 
     void Update()
     {
-        if (!enabled)
+        if (!enabled || !PlayerControl.iscanplay)
         {
             return;
         }

@@ -131,6 +131,8 @@ currentLine.gameObject.layer = LayerMask.NameToLayer("BrushLine");  // 新增
 ## 六、性能/GC 优化项（详细修改方案）
 
 > 目标文件均为当前项目 `Assets/Scripts/BrushSystem/` 下脚本。标注「✅ 已解决」的是迁移时已顺手改进、无需再动的；其余待授权后实施。改完 `Point` 后（6.1），`Point` 参数会按值复制，但仅 12 字节，可忽略。
+>
+> **实施状态**：6.1 / 6.3 / 6.4 / 6.5 / 6.7 已按本方案修改完成（`Point.cs`、`Geometry.cs`、`PointCloudRecognizer.cs`、`BrushGestureHandler.cs`、`BrushGameManager.cs`）。6.2 / 6.6 为可选未做；6.8 按表处理。
 
 ### 6.0 优先级总表
 

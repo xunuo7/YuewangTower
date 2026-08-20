@@ -20,6 +20,7 @@ public class BrushGestureHandler : MonoBehaviour
     public string recordingGestureClass = "new_gesture";
 
     private List<Gesture> trainingSet = new List<Gesture>();
+    private Gesture[] trainingArray;
     private List<Point> currentPoints = new List<Point>();
     private int strokeId = -1;
     private int vertexCount = 0;
@@ -27,9 +28,14 @@ public class BrushGestureHandler : MonoBehaviour
     private LineRenderer currentLine;
     private bool recognized;
     private Point[] lastRecordedPoints;
+    private Camera mainCamera;
+    private int lineLayer = -1;
 
     void Start()
     {
+        mainCamera = Camera.main;
+        lineLayer = LayerMask.NameToLayer("BrushLine");
+
         TextAsset[] gestureXmls = Resources.LoadAll<TextAsset>("GestureSet/brush");
         foreach (TextAsset xml in gestureXmls)
         {
@@ -37,6 +43,7 @@ public class BrushGestureHandler : MonoBehaviour
             if (g != null)
                 trainingSet.Add(g);
         }
+        trainingArray = trainingSet.ToArray();
     }
 
     void Update()
@@ -56,6 +63,8 @@ public class BrushGestureHandler : MonoBehaviour
             if (gestureLinePrefab != null)
             {
                 currentLine = Instantiate(gestureLinePrefab, transform.position, transform.rotation);
+                if (lineLayer >= 0)
+                    currentLine.gameObject.layer = lineLayer;
                 gestureLines.Add(currentLine);
             }
 
@@ -68,9 +77,11 @@ public class BrushGestureHandler : MonoBehaviour
 
             if (currentLine != null)
             {
+                if (mainCamera == null) mainCamera = Camera.main;
+                if (mainCamera == null) return;
                 vertexCount++;
                 currentLine.positionCount = vertexCount;
-                currentLine.SetPosition(vertexCount - 1, Camera.main.ScreenToWorldPoint(new Vector3(mousePos.x, mousePos.y, 10)));
+                currentLine.SetPosition(vertexCount - 1, mainCamera.ScreenToWorldPoint(new Vector3(mousePos.x, mousePos.y, 10)));
             }
         }
     }
@@ -88,7 +99,7 @@ public class BrushGestureHandler : MonoBehaviour
         lastRecordedPoints = currentPoints.ToArray();
 
         Gesture candidate = new Gesture(lastRecordedPoints);
-        Result result = PointCloudRecognizer.Classify(candidate, trainingSet.ToArray());
+        Result result = PointCloudRecognizer.Classify(candidate, trainingArray);
 
         if (result.Score < recognitionThreshold)
         {
@@ -111,7 +122,10 @@ public class BrushGestureHandler : MonoBehaviour
     public void AddTrainingGesture(Gesture gesture)
     {
         if (gesture != null)
+        {
             trainingSet.Add(gesture);
+            trainingArray = trainingSet.ToArray();
+        }
     }
 
     public void ClearLines()

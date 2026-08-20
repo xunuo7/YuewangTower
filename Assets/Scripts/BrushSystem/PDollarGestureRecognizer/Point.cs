@@ -61,7 +61,7 @@ using System;
 
 namespace PDollarGestureRecognizer
 {
-    public class Point
+    public struct Point
     {
         public float X, Y;
         public int StrokeID;

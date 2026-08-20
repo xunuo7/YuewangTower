@@ -16,8 +16,15 @@ public class BrushGameManager : MonoBehaviour
     public Volume drawModeVolume;
     public float transitionDuration = 0.3f;
 
+    [Header("画板 + 专用相机（路线 A）")]
+    public Transform drawingBoard;
+    public Camera brushCamera;
+    public LayerMask worldLayersToHide = 0;
+    public Vector3 boardDrawRotation = new Vector3(60f, 180f, 0f);
+    public Vector3 boardIdleRotation = new Vector3(90f, 180f, 0f);
+    public float boardTiltDuration = 0.5f;
+
     [Header("绘制设置")]
-    public LayerMask worldLayerMask = -1;
     public KeyCode toggleKey = KeyCode.C;
 
     public static bool IsDrawing { get; private set; }
@@ -26,6 +33,9 @@ public class BrushGameManager : MonoBehaviour
     private Vignette vignette;
     private FilmGrain filmGrain;
     private BrushGestureHandler gestureHandler;
+    private Camera mainCamera;
+    private int defaultCullingMask;
+    private DG.Tweening.Tween boardTiltTween;
 
     void Awake()
     {
@@ -63,11 +73,12 @@ public class BrushGameManager : MonoBehaviour
     {
         if (!IsDrawing) return;
         if (brushCursor == null) return;
-        if (Camera.main == null) return;
+        if (mainCamera == null) mainCamera = Camera.main;
+        if (mainCamera == null) return;
 
         Vector3 mousePos = Input.mousePosition;
         mousePos.z = 0.4f;
-        brushCursor.position = Vector3.Lerp(brushCursor.position, Camera.main.ScreenToWorldPoint(mousePos), 0.5f);
+        brushCursor.position = Vector3.Lerp(brushCursor.position, mainCamera.ScreenToWorldPoint(mousePos), 0.5f);
         ClampPosition(brushCursor);
 
         if (brushAnimator != null && brushAnimator.gameObject.activeSelf)
@@ -88,6 +99,26 @@ public class BrushGameManager : MonoBehaviour
 
         PlayerControl.instance?.SetCanPlay(false);
 
+        if (mainCamera == null) mainCamera = Camera.main;
+        if (mainCamera != null)
+        {
+            defaultCullingMask = mainCamera.cullingMask;
+            if (worldLayersToHide != 0)
+                mainCamera.cullingMask &= ~worldLayersToHide;
+        }
+
+        if (drawingBoard != null)
+        {
+            drawingBoard.gameObject.SetActive(true);
+            boardTiltTween?.Kill();
+            boardTiltTween = drawingBoard
+                .DOLocalRotate(boardDrawRotation, boardTiltDuration, RotateMode.Fast)
+                .SetUpdate(true);
+        }
+
+        if (brushCamera != null)
+            brushCamera.gameObject.SetActive(true);
+
         if (drawModeVolume != null)
             DOVirtual.Float(0, 1, transitionDuration, v => drawModeVolume.weight = v)
                      .SetUpdate(true);
@@ -101,6 +132,25 @@ public class BrushGameManager : MonoBehaviour
     public void ExitDrawModeAndRecognize()
     {
         if (!IsDrawing) return;
+
+        if (mainCamera != null)
+            mainCamera.cullingMask = defaultCullingMask;
+
+        if (drawingBoard != null)
+        {
+            boardTiltTween?.Kill();
+            boardTiltTween = drawingBoard
+                .DOLocalRotate(boardIdleRotation, boardTiltDuration, RotateMode.Fast)
+                .SetUpdate(true)
+                .OnComplete(() =>
+                {
+                    if (!IsDrawing && drawingBoard != null)
+                        drawingBoard.gameObject.SetActive(false);
+                });
+        }
+
+        if (brushCamera != null)
+            brushCamera.gameObject.SetActive(false);
 
         if (drawModeVolume != null)
             DOVirtual.Float(1, 0, transitionDuration, v => drawModeVolume.weight = v)
@@ -124,10 +174,10 @@ public class BrushGameManager : MonoBehaviour
 
     void ClampPosition(Transform obj)
     {
-        if (Camera.main == null) return;
-        Vector3 pos = Camera.main.WorldToViewportPoint(obj.position);
+        if (mainCamera == null) return;
+        Vector3 pos = mainCamera.WorldToViewportPoint(obj.position);
         pos.x = Mathf.Clamp01(pos.x);
         pos.y = Mathf.Clamp01(pos.y);
-        obj.position = Camera.main.ViewportToWorldPoint(pos);
+        obj.position = mainCamera.ViewportToWorldPoint(pos);
     }
 }

@@ -36,11 +36,13 @@ public class BrushGestureDispatch : MonoBehaviour
 
         foreach (var binding in bindings)
         {
-            if (binding.gestureClass == gestureClass)
+            if (string.Equals(binding.gestureClass?.Trim(), gestureClass?.Trim(), System.StringComparison.OrdinalIgnoreCase))
             {
                 binding.onRecognized?.Invoke(worldPos);
                 return;
             }
         }
+
+        Debug.LogWarning($"[Brush] No action binding configured for gesture '{gestureClass}'.");
     }
 }

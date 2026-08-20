@@ -78,19 +78,17 @@ namespace PDollarGestureRecognizer
             return (float)Math.Atan2(p.Y, p.X);
         }
 
-        public static Point[] Rotate(Point[] original, float radians)
+        public static void Rotate(Point[] original, Point[] target, float radians)
         {
             int n = original.Length;
-            Point[] rotated = new Point[n];
             float cos = (float)Math.Cos(radians);
             float sin = (float)Math.Sin(radians);
             for (int i = 0; i < n; i++)
             {
                 float rx = original[i].X * cos - original[i].Y * sin;
                 float ry = original[i].X * sin + original[i].Y * cos;
-                rotated[i] = new Point(rx, ry, original[i].StrokeID);
+                target[i] = new Point(rx, ry, original[i].StrokeID);
             }
-            return rotated;
         }
     }
 }

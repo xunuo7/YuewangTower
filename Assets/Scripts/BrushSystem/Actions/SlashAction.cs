@@ -11,10 +11,12 @@ public class SlashAction : MonoBehaviour, IBrushAction
 
     public void Execute(Vector3 worldPosition)
     {
+        if (Camera.main == null) return;
+
         RaycastHit hit;
         if (Physics.SphereCast(worldPosition, sphereCastRadius, Camera.main.transform.forward, out hit, sphereCastDistance, slashableLayers))
         {
-            ISlashable slashable = hit.collider.GetComponent<ISlashable>();
+            ISlashable slashable = hit.collider.GetComponentInParent<ISlashable>();
             if (slashable != null)
                 slashable.OnSlash(hit);
         }
