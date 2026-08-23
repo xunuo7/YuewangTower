@@ -1,209 +1,266 @@
-# 笔业系统路线 A：Unity 编辑器配置与移植实施手册
+# 笔业系统路线 A：后续实施手册
 
-> 适用项目：华迪杯（Unity 2022.3.62f3c1 / URP 14.0.12）  
-> 来源项目：Okami-Celestial-Brush-master（Unity 2022.3.53f1c1 / URP 14.0.11）  
-> 前置阅读：[Okami 源码对照与路线 A 可行性审查](笔业系统Okami源码对照与路线A可行性审查.md)
+> 项目：华迪杯（Unity 2022.3.62f1c1 / URP 14.0.12）
+>
+> 本文只保留尚未实现的内容。当前画板、绘制范围限制、手势派发和炸弹已完成；“画板显示进入绘制前的镜头定格”**尚未实现**。
 
-本手册按可验收的小阶段执行。请始终在 **MainScene** 中配置，并在每个阶段完成后保存场景、进入 Play Mode 验证；不要一次性导入全部原项目 Prefab 和 Shader。
+## 0. 当前状态与执行规则
 
----
+目前工程中已存在 `Player/Main Camera/BrushSnapshotCamera`，且它处于 Inactive；这是正确的初始状态。但 `BrushGameManager` 还没有 `snapshotCamera` 字段或激活该对象的协程，因此现在按 C 时它**不会**启用。
 
-## 0. 准备与原则
+本功能确定采用：**按需离屏相机一帧 + RenderTexture**。
 
-1. 在 Unity 中打开 `Assets/Scenes/MainScene.unity`，确认 Console 无现有编译错误。
-2. 在版本控制中记录当前状态，或复制 `MainScene.unity` 备份；场景是本次配置的主要变更对象。
-3. 当前项目的 `Manager/BrushSystem` 已挂载 `BrushGameManager`、`BrushGestureHandler`、`BrushGestureDispatch`。保留该对象，不要重复创建第二套 Manager。
-4. 路线 A 使用 **URP Camera Stack**：Main Camera 为 Base Camera；笔迹相机和画笔相机均为 Overlay Camera。不要只设置 `Camera.depth`。
-
----
-
-## 1. 建立 Layer 与 Tag
-
-打开 `Edit > Project Settings > Tags and Layers`，在空的 User Layer 槽位创建：
-
-| 名称 | 用途 | 必需 |
-|---|---|:---:|
-| `BrushLine` | 画板和 LineRenderer，仅由笔迹 Overlay Camera 渲染 | 是 |
-| `Interactables` | 进入绘制时从主相机隐藏的可交互世界物体 | 推荐 |
-| `BrushObject` | 画笔模型，仅由画笔 Overlay Camera 渲染 | 画笔模型迁移后必需 |
-
-若要直接使用来源项目的树，还需在 Tags 中创建 `Cuttable`；若按当前项目接口方案实现 `ISlashable`，则不必依赖该 Tag。
-
-保存 Project Settings，再回到场景。此步骤必须先做，否则 `BrushGestureHandler` 无法把新线条放进 `BrushLine` 层。
+- 不采用来源项目的“持续离屏相机”，避免每个正常游戏帧重复渲染一次世界。
+- 不采用 `ReadPixels`、`CaptureScreenshotAsTexture` 或 `AsyncGPUReadback`，避免 CPU 读回、卡顿或额外内存。
+- 必须按本文顺序执行：**先写代码并确认编译通过，再配置 URP 资源，最后做 Inspector 绑定**。仅创建相机或 RenderTexture 不会自动实现定格。
 
 ---
 
-## 2. 创建画板 DrawingBoard
+## 1. 先实现定格控制代码
 
-源项目的画板是 Main Camera 子物体，局部 `z=0.55`，旋转在 `(90,180,0)` 与 `(60,180,0)` 之间变化。目标项目按以下步骤复刻：
+文件：[BrushGameManager.cs](../Scripts/BrushSystem/BrushGameManager.cs)
 
-1. 在 Hierarchy 找到带 `MainCamera` Tag 的 **Main Camera**。
-2. 右键 Main Camera，选择 `Create Empty`，命名为 `DrawingBoard`。
-3. 在 DrawingBoard 下选择 `3D Object > Plane`，命名 `PaperPlane`；或将 Plane 直接改名为 DrawingBoard。建议采用前者，便于管理。
-4. 设置 DrawingBoard Transform：
-   - Local Position：`(0, 0, 0.55)`。此值高于常见的 Main Camera Near Clip Plane（0.1），不会被近裁剪面裁掉。
-   - Local Rotation：`(90, 180, 0)`。Plane 初始法线朝上，经此旋转后朝向相机；进入绘制时脚本再转至 `(60, 180, 0)`。
-   - Local Scale：**不要机械沿用来源项目的 `(0.0728, 0.0405, 0.0405)`**。该值对应来源项目的透视相机（FOV 40、距离 0.55、约 16:9）。目标第一人称相机应按下列公式计算，再在 Play Mode 微调。
+### 1.1 添加命名空间和字段
 
-   ```text
-   可见高度 H = 2 × 距离 D × tan(FOV / 2)
-   可见宽度 W = H × 屏幕宽高比
+在文件顶部加入：
 
-   Plane 的 X 缩放 = W / 10
-   Plane 的 Z 缩放 = H / 10
-   ```
+```csharp
+using System.Collections;
+```
 
-   Unity 内置 Plane 的原始尺寸是 10 × 10。若第一人称相机 FOV 为 60、画板距离仍为 0.55、显示器为 16:9，则 `H ≈ 0.635`、`W ≈ 1.129`，Plane 推荐从 **Local Scale `(0.113, 1, 0.064)`** 开始。若 Plane 是 DrawingBoard 的子物体，将此缩放填在 Plane 子物体，而 DrawingBoard 根对象保持 `(1,1,1)`。
-5. 将 **DrawingBoard 根对象及其子物体** 的 Layer 设为 `BrushLine`，在弹窗中选择 `Yes, change children`。
-6. 为 Plane 创建材质 `BrushBoardMat`：`Create > Material`，Shader 选 `Universal Render Pipeline/Unlit`，可将源项目 `Assets/Images/bg-paper-texture.jpg` 作为 Base Map。材质表面类型设为 Opaque；若世界仍可遮挡画板，再将 Surface Type 改为 Transparent，并在材质/Shader 的深度选项中关闭 ZWrite。
-7. 初始时取消勾选 DrawingBoard 根对象的 Active。`BrushGameManager` 进入绘制时会显示它，退出动画完成后自动隐藏。
+在 `BrushGameManager` 类中，`brushCamera` 字段后加入：
 
-> 不要使用原项目的 Sepia Shader 属性 `SepiaAmount`。当前项目已用 URP Volume 实现墨色效果，画板只需普通 URP 材质。
+```csharp
+[Header("画板视角定格")]
+[SerializeField] private Camera snapshotCamera;
 
-> 来源项目经源码核验同样是**透视 Main Camera**（FOV 40、`orthographic: false`），不是正交俯视摄像机。第一人称与其最主要的差异是实际 FOV 和头部相机的动态旋转，而不是投影模式；因此位置/旋转可以沿用，缩放必须按本节公式适配。
+private static readonly WaitForEndOfFrame SnapshotEndOfFrame = new WaitForEndOfFrame();
+private bool snapshotInProgress;
+private bool cancelSnapshot;
+```
 
----
+### 1.2 替换 `Update()` 的 C 键处理部分
 
-## 3. 配置 URP Camera Stack
+保留原有的对话和玩家可操作判断，但把当前的 `EnterDrawMode()` 直接调用替换为：
 
-### 3.1 创建笔迹 Overlay Camera
+```csharp
+if (Input.GetKeyDown(toggleKey))
+{
+    if (IsDrawing || snapshotInProgress || !PlayerControl.iscanplay) return;
+    if (DialoguesModern.Instance != null && DialoguesModern.Instance.IsDialogueActive) return;
 
-1. 右键 Main Camera，选择 `Create Empty`，命名 `BrushStrokeCamera`。
-2. 添加 `Camera` 组件。Transform 保持 Local Position `(0,0,0)`、Local Rotation `(0,0,0)`。
-3. 在 Camera Inspector 的 **Rendering** 区域，将 Render Type 设为 `Overlay`。
-4. Culling Mask 仅勾选 `BrushLine`。
-5. Post Processing 关闭；Clear Depth 开启；不要设置 Render Texture。
+    cancelSnapshot = false;
+    StartCoroutine(CaptureSnapshotThenEnter());
+}
+else if (Input.GetKeyUp(toggleKey))
+{
+    if (snapshotInProgress)
+        cancelSnapshot = true;
+    else
+        ExitDrawModeAndRecognize();
+}
+```
 
-### 3.2 创建画笔 Overlay Camera
+### 1.3 添加协程
 
-1. 以相同方式创建 `BrushObjectCamera`，同样是 Main Camera 的子物体。
-2. Render Type 设为 `Overlay`，Culling Mask 仅勾选 `BrushObject`，关闭 Post Processing，开启 Clear Depth。
-3. 初始禁用该 GameObject；`BrushGameManager.brushCamera` 会在绘制期间启用它。
+在 `Update()` 后新增：
 
-### 3.3 加入主相机栈
+```csharp
+private IEnumerator CaptureSnapshotThenEnter()
+{
+    snapshotInProgress = true;
 
-1. 选中 Main Camera，确认其 Render Type 为 `Base`。
-2. 在 Inspector 的 **Stack** 列表点击 `+`，依次添加 `BrushStrokeCamera`、`BrushObjectCamera`。
-3. 顺序必须为：Main Camera（Base）→ BrushStrokeCamera → BrushObjectCamera。后者在最上层，画笔不会被笔迹盖住。
-4. 运行一次 Play Mode，确认 Console 没有“Overlay camera cannot be stacked”或 Renderer 不一致报错。
+    if (snapshotCamera != null)
+    {
+        snapshotCamera.gameObject.SetActive(true);
+        yield return SnapshotEndOfFrame;
+        snapshotCamera.gameObject.SetActive(false);
+    }
+    else
+    {
+        Debug.LogWarning("[Brush] Snapshot Camera is not configured; entering draw mode without a new snapshot.");
+        yield return null;
+    }
 
-> 若 Main Camera 来自 Prefab，优先在 Prefab Mode 配置 Stack；若不能保存引用，可将两个 Overlay Camera 建为同一 Prefab 子物体后再 Apply。
+    snapshotInProgress = false;
+    if (!cancelSnapshot && Input.GetKey(toggleKey))
+        EnterDrawMode();
+}
+```
 
----
+`EnterDrawMode()` 与 `ExitDrawModeAndRecognize()` 不需要再添加任何 `BrushSnapshotCamera` 的启停代码。相机只由协程临时激活一个渲染帧。
 
-## 4. 配置 BrushSystem 组件
+### 1.4 第一轮检查
 
-在 Hierarchy 选择 `Manager/BrushSystem`。
-
-### 4.1 BrushGameManager
-
-| 字段 | 编辑器赋值 |
-|---|---|
-| `drawModeVolume` | Main Camera 上已配置的 Global Volume |
-| `drawingBoard` | 第 2 节创建的 DrawingBoard 根 Transform |
-| `brushCamera` | BrushObjectCamera 的 Camera 组件 |
-| `worldLayersToHide` | 勾选 `Default`、`Interactables`；不要勾选 `BrushLine`、`BrushObject` |
-| `boardDrawRotation` | `(60,180,0)` |
-| `boardIdleRotation` | `(90,180,0)` |
-| `boardTiltDuration` | `0.5` |
-| `toggleKey` | `C` |
-
-`brushCursor` 与 `brushAnimator` 可暂时留空；此时仍能画线和识别，只是没有笔模型。
-
-### 4.2 BrushGestureHandler
-
-| 字段 | 编辑器赋值 |
-|---|---|
-| `gestureLinePrefab` | `Assets/Prefabs/Okami/GustureLine.prefab` |
-| `recognitionThreshold` | 先用 `0.75`；测试后在 `0.65–0.85` 范围调优 |
-| `recordingGestureClass` | 新录制模板的名称，如 `circle` |
-
-确认 XML 位于 `Assets/Resources/GestureSet/brush/`，且手势名称为 `cherrybomb`、`line`、`horizontal_line`。当前代码保留 `_`，绑定名也应使用全小写下划线形式。
-
-### 4.3 BrushGestureDispatch
-
-创建三个 bindings，名称分别为：
-
-| `gestureClass` | 推荐动作 |
-|---|---|
-| `cherrybomb` | `BombAction.Execute(Vector3)` |
-| `line` | `SlashAction.Execute(Vector3)` |
-| `horizontal_line` | `SlashAction.Execute(Vector3)` |
-
-当前代码已兼容大小写和首尾空格，但仍推荐按上表统一配置。每个 binding 的 `On Recognized` 点击 `+`，拖入包含动作组件的 GameObject，选择对应的 **Dynamic Vector3** `Execute` 方法；不要选择静态参数版本。
+保存脚本，等待 Unity 编译完成。此时 Inspector 的 `Brush Game Manager` 应出现 **Snapshot Camera** 槽位；若没有出现，先解决 Console 的编译错误，后续步骤均不要继续。
 
 ---
 
-## 5. 配置动作组件与临时验证资源
+## 2. 创建 RenderTexture
 
-### 5.1 BombAction
-
-1. 在 `BrushSystem` 或新建 `BrushActions` 子物体上添加 `BombAction`。
-2. 暂无正式炸弹时，先创建一个 Cube Prefab 作为 `bombPrefab`，并赋给组件。
-3. 保持 `spawnScale = 1`、`spawnDuration = 0.2`。代码已改为从零缩放到目标比例，避免原先 `spawnScale=0` 导致不可见。
-4. 在 Dispatch 的 `cherrybomb` binding 中绑定此组件的 Dynamic Vector3 `Execute`。
-
-### 5.2 SlashAction
-
-1. 在同一对象添加 `SlashAction`。
-2. `slashableLayers` 先勾选放置目标物的 Layer；测试时可用 `Default`，正式项目建议创建专用敌人/可切割层。
-3. 新建一个测试 Cube，添加实现 `ISlashable` 的组件。实现中可先关闭对象或输出日志。
-4. 将该 Cube 放在笔迹中心沿 Main Camera forward 的 15 单位范围内。
-5. 在 Dispatch 中将 `line` 与 `horizontal_line` 都绑定到 `SlashAction.Execute(Vector3)`。
-
-`SlashAction` 已改为从被命中的 Collider 向父级查找 `ISlashable`，因此根对象挂适配组件、子 Collider 命中也能正常切割。
+1. 在 `Assets/Art/RenderTextures/` 创建 `Render Texture`，命名 `BrushSnapshotRT`。
+2. 宽高先设 `1920 x 1080`，Anti-Aliasing 选 `None`，Filter Mode 选 `Bilinear`。
+3. Unity 2022 的 **Depth Stencil Format** 选 `D32_SFloat`。`D24_UNORM` 出现“不支持并回退到 D32_SFloat”提示时，直接改选 `D32_SFloat`。
+4. 不选 `No Depth Buffer`：本方案用 Camera 渲染世界，仍需要深度测试来正确显示遮挡。
 
 ---
 
-## 6. 从 Okami 项目迁移正式资源
+## 3. 配置 URP 离屏相机
 
-不要从文件系统直接复制包含 `.meta` 的 Prefab；会带入错误的 GUID 引用。推荐在来源项目使用 `Assets > Export Package`，在目标项目使用 `Assets > Import Package > Custom Package`。
+对象使用已有的 `Player/Main Camera/BrushSnapshotCamera`。若该对象不存在，再创建为 Main Camera 的子对象；Local Position、Local Rotation 均为 `(0,0,0)`，Scale 为 `(1,1,1)`。
 
-### 6.1 第一批：画笔和画板资源
+添加 `Camera` 组件后，在 **Unity 2022.3 URP Camera Inspector** 中配置：
 
-从 `D:\project\Okami-Celestial-Brush-master` 选择导出：
+| URP Inspector 分组 | 字段 | 值 |
+|---|---|---|
+| `Rendering` | `Render Type` | `Base` |
+| `Rendering` | `Renderer` | 与 Main Camera 相同，通常为 `Default Renderer` |
+| `Rendering` | `Post Processing` | 与 Main Camera 的普通游戏状态一致 |
+| `Projection` | `Projection` / `Field of View` / `Clipping Planes` | 与 Main Camera 完全一致 |
+| `Environment` | `Culling Mask` | 正常世界层；排除 `BrushBoard`、`BrushLine`、`BrushObject` |
+| `Environment` | `Background Type` / `Background` | 与 Main Camera 一致，例如 `Skybox` |
+| `Environment` | `Volume Mask` / `Volume Trigger` | 与 Main Camera 一致；Volume Trigger 指向自身 Transform |
+| `Output` | `Output Texture` | `BrushSnapshotRT` |
+| `Output` | `Target Display` | `Display 1`（默认值） |
 
-- `Assets/Models/MikMik/OkamiBrush.fbx`
-- `Assets/Models/MikMik/brushAlpha.png`
-- `Assets/Models/MikMik/brushNormals.png`
-- `Assets/Models/MikMik/brushtextures.png`
-- `Assets/Images/bg-paper-texture.jpg`
+配置要求：
 
-导入后，为画笔重新建立 URP Lit 或 URP Unlit 材质。把模型放在 Main Camera 下，Layer 设为 `BrushObject`，初始禁用，拖给 `BrushGameManager.brushCursor`；如模型含 Animator，再赋给 `brushAnimator`。
-
-### 6.2 第二批：炸弹与树
-
-来源项目的 `BombPrefab`、`OkamiTree.prefab` 依赖 `BombScript`、`TreeScript`、`TreeUpperScript`、Cinemachine 和多个原材质。推荐迁移模型、贴图和粒子后，在目标项目重建 Prefab：
-
-- 炸弹：将目标项目 `BombAction` 作为入口，爆炸效果用现有 URP 粒子或另行实现生命周期；不再依赖 `BombScript` 与 Cinemachine Impulse。
-- 树：保留原树的“完整形态 / 切断形态 / 刚体 / 烟雾粒子”结构，为根对象添加 `ISlashable` 适配组件，在 `OnSlash` 中切换形态、施加力并播放粒子。
-
-这比直接导入原 Prefab 更稳定，也避免把来源项目的 Shader 和 Cinemachine 配置耦合进主项目。
+1. **不要**添加到 Main Camera 的 `Stack`，也不要设为 `Overlay`；这是单独向 RenderTexture 输出的 `Base Camera`。
+2. 不使用 Built-In 的 `Clear Flags` 或 `Target Texture` 教程字段；URP 对应字段是 `Environment > Background Type` 和 `Output > Output Texture`。
+3. 在 Hierarchy 或 Inspector 顶部取消勾选 **BrushSnapshotCamera GameObject 的 Active**。不要寻找或操作 Camera 组件的 `Enabled`。
 
 ---
 
-## 7. 验收清单
+## 4. 创建画板快照材质
 
-每项均通过后，路线 A 的视觉与输入骨架才算完成：
+当前已创建的 `BrushSnapshotBoard.shadergraph` 是正确的 **URP Unlit** 图，但刚创建时它没有属性、节点或连线。选中它后看到的 Inspector 不能配置节点；必须点击 **Open Shader Editor** 进入图编辑器。
 
-- [ ] 按 C 后玩家移动和视角输入停止，鼠标可见且解锁。`PlayerControl` 和 `PlayerCameraController` 都应受 `PlayerControl.iscanplay` 门控。
-- [ ] 世界的 Default / Interactables 物体隐藏，画板仍显示。
-- [ ] 画板从 90° 平滑转为 60°；松开 C 后先回正再隐藏。
-- [ ] 笔迹始终可见，不被地面、墙体或模型遮挡。
-- [ ] 松开 C 后世界渲染、鼠标锁定和玩家控制恢复。
-- [ ] `cherrybomb`、`line`、`horizontal_line` 都能在 Console 显示正确分派；三个 binding 不为空。
-- [ ] 炸弹占位物生成；斩击测试目标收到 `ISlashable.OnSlash`。
-- [ ] 切换场景或重复按 C 不会出现重复 Overlay Camera、残留线条或时间缩放未恢复。
+### 4.1 在 Blackboard 创建属性
 
-## 8. 已完成的代码支持
+1. 点击 **Open Shader Editor**。若左侧 Blackboard 折叠，点击窗口左上角的 Blackboard 按钮展开它。
+2. 在 Blackboard 点击 `+`，选择 **Texture 2D**。选中该属性后，在右侧 Graph Inspector 设置：
+   - `Display Name`：`Snapshot Texture`
+   - `Reference`：`_SnapshotTex`
+   - 勾选 `Exposed`
+   - 将 `Assets/Art/RenderTextures/BrushSnapshotRT` 拖到 `Default` 纹理槽。
+3. 再创建一个 **Texture 2D**：
+   - `Display Name`：`Paper Texture`
+   - `Reference`：`_PaperTex`
+   - 勾选 `Exposed`
+   - `Default` 赋为 `bg-paper-texture.jpg`。
+4. 再创建一个 **Vector 1**（Float）：
+   - `Display Name`：`Paper Strength`
+   - `Reference`：`_PaperStrength`
+   - 勾选 `Exposed`
+   - `Default`：`0.12`
 
-本轮已更新以下代码：
+完成后 Blackboard 中必须可见三个属性；若属性的 Reference 没有按上述名称填写，后续材质仍可显示，但会与本手册的节点名称不一致。
 
-- `BrushGameManager`：画板退出时等待旋转 Tween 完成后再隐藏，避免动画不可见。
-- `BrushGestureHandler`：主相机丢失时安全跳过本帧画线，避免空引用。
-- `BrushGestureDispatch`：绑定名称忽略大小写和首尾空格；无 binding 时输出明确警告。
-- `BombAction`：默认缩放改为 1，从零缩放至目标尺寸。
-- `SlashAction`：缺失 Main Camera 时安全返回，并支持从命中 Collider 的父级查找 `ISlashable`。
-- `PlayerCameraController`：绘制状态下遵守 `PlayerControl.iscanplay`，防止 Time.timeScale 为 0 时仍接收鼠标并转动第一人称视角。
+### 4.2 创建并连接节点
 
-这些改动不替代编辑器配置；只有完成第 1–5 节的场景绑定后，路线 A 才会真正生效。
+这一节只处理“纹理如何变成画板颜色”。打开 Shader Graph 后，右侧应有一个 **Fragment** 区块，其中包含 `Base Color` 端口；这是本图唯一需要接入的输出端。
+
+#### 第一步：从 Blackboard 拖出三个属性节点
+
+直接从左侧 Blackboard 将以下属性拖到中间画布。每拖一次会生成一个 Property Node：
+
+1. `Snapshot Texture` 放在最左上方。
+2. `Paper Texture` 放在最左下方。
+3. `Paper Strength` 放在中间偏下方。
+
+不要从 Blackboard 把纹理直接连到 `Base Color`；Texture2D 是纹理资源，必须先由 `Sample Texture 2D` 按 UV 采样成颜色。
+
+#### 第二步：创建节点
+
+在画布空白处按 **Space**（或右键选择 `Create Node`），逐个搜索并创建：
+
+| 搜索词 | 创建数量 | 放置位置 | 用途 |
+|---|:---:|---|---|
+| `Sample Texture 2D` | 2 | 两个属性节点右侧 | 把快照/纸张纹理按 UV 取样为颜色 |
+| `Multiply` | 1 | 两个 Sample 节点右侧 | 将快照颜色乘上纸张颜色，得到纸张染色版本 |
+| `Lerp` | 1 | Multiply 右侧、Fragment 左侧 | 以 Paper Strength 决定原快照与染色快照的混合比例 |
+
+为了避免混淆，将上方的 Sample 看作“Snapshot Sample”，下方的 Sample 看作“Paper Sample”。节点名称不必修改；这里只是说明其职责。
+
+#### 第三步：连接纹理与 Sample 节点
+
+每个 `Sample Texture 2D` 节点左侧有 `Texture` 和 `UV` 输入端，右侧有一个 `RGBA` 整体输出端，以及 `R`、`G`、`B`、`A` 四个单通道输出端。
+
+1. 从 `Snapshot Texture` Property Node 右侧的输出圆点，拖到上方 `Sample Texture 2D` 左侧的 **Texture** 输入圆点。
+2. 从 `Paper Texture` Property Node 右侧的输出圆点，拖到下方 `Sample Texture 2D` 左侧的 **Texture** 输入圆点。
+3. 两个 Sample 节点的 **UV 都不连线**，保留默认 UV0；Plane 的默认 UV 会使两张纹理铺满画板。
+
+若节点的 `Texture` 输入仍显示为 `None`，说明线没有接到圆形端口上；应从 Property Node 的输出圆点重新拖到 `Texture` 输入圆点，而不是拖到节点标题或参数文字。
+
+#### 第四步：连接颜色混合节点
+
+按下面顺序拖线；这里全部使用 Sample 节点右侧的 **RGBA 整体输出**。不要分别连接 `R`、`G`、`B`，也不需要创建 Combine 节点。`Multiply` 和 `Lerp` 会处理 Vector4；最终连接到 Fragment 的 `Base Color`（Vector3）时，Shader Graph 会自动使用 RGB 并丢弃 Alpha。由于当前 Graph 是 Opaque，Alpha 不参与画板透明度。
+
+1. 上方 **Snapshot Sample / RGBA** → `Multiply` 左侧 **A**。
+2. 下方 **Paper Sample / RGBA** → `Multiply` 左侧 **B**。
+3. 上方 **Snapshot Sample / RGBA** 再拖一根线 → `Lerp` 左侧 **A**。
+4. `Multiply` 右侧输出 → `Lerp` 左侧 **B**。
+5. `Paper Strength` Property Node 输出 → `Lerp` 左侧 **T**。
+6. `Lerp` 右侧输出 → Fragment 区块的 **Base Color**。
+
+其中 `Lerp(A, B, T)` 的含义是：
+
+```text
+T = 0   ：完全显示原始快照 A
+T = 1   ：完全显示快照 × 纸张纹理的染色版本 B
+T = 0.12：轻微叠加纸张质感
+```
+
+图形关系应为：
+
+```text
+Snapshot Texture → Sample ───────────────→ Lerp A
+                         └→ Multiply A
+Paper Texture    → Sample ───────────────→ Multiply B
+Multiply ─────────────────────────────────→ Lerp B
+Paper Strength ───────────────────────────→ Lerp T
+Lerp ────────────────────────────────────→ Fragment / Base Color
+```
+
+无需添加 Alpha 节点：该 Graph 保持 URP Unlit 的 Opaque 默认设置即可。所有连线完成后，Graph Preview 不再是纯灰色；保存 Shader Graph（`Ctrl + S`）。
+
+若 Graph Preview 仍为灰色，先检查三个地方：两个 Property Node 是否已经接入各自 Sample 的 `Texture`，`Lerp` 是否接入 Fragment 的 `Base Color`，以及 Blackboard 属性是否有有效的 Default 纹理。运行时的最终纹理由材质中的属性值决定。
+
+### 4.3 创建真正用于画板的材质
+
+图片中 Shader Graph Inspector 下方显示的 `BrushSnapshotBoard (Material)` 只是该 Shader Graph 的预览/默认材质展示，**不要**把它当成项目中已创建的材质资产。
+
+1. 在 `Assets/Art/Materials/Brush/` 右键，选择 `Create > Material`，命名为 `BrushSnapshotBoardMat`。
+2. 在该材质的 Shader 下拉框中，选择 `Shader Graphs/BrushSnapshotBoard`。
+3. 材质 Inspector 将出现 `Snapshot Texture`、`Paper Texture`、`Paper Strength` 三项：
+   - Snapshot Texture：`BrushSnapshotRT`
+   - Paper Texture：`bg-paper-texture.jpg`
+   - Paper Strength：`0.12`
+4. 选中 `Player/Main Camera/DrawingBoard/PaperPlane`，在 `Mesh Renderer > Materials` 将当前错误绑定的 **`GestureLineMat`** 替换为 **`BrushSnapshotBoardMat`**。
+5. 保存 Player Prefab。
+
+若快照画面上下颠倒，只在 **Snapshot Sample** 的 UV 输入前增加 `Tiling And Offset`：Tiling Y = `-1`，Offset Y = `1`；不要翻转 Plane 或 Paper Texture。
+
+---
+
+## 5. Inspector 绑定与验收
+
+1. 选中 `Manager/BrushSystem`，在 **Brush Game Manager > Snapshot Camera** 槽位拖入 `Player/Main Camera/BrushSnapshotCamera` 的 Camera 组件。Inactive 对象可以被正常引用。
+2. 保存 Player Prefab 和 MainScene。
+3. 进入 Play Mode，看向辨识度高的物体，按住 C：
+   - `BrushSnapshotCamera` 会在一帧内从 Inactive 变为 Active，再立即恢复 Inactive；
+   - 画板最多延后一帧出现；
+   - 画板显示按 C 前的第一人称世界画面；
+   - 画板画面不含 UI、画笔、笔迹或画板自身。
+4. 保持 C 不放，移动鼠标或等待使用非缩放时间的动画：画板画面必须不变。
+5. 松开 C、转向另一方向并重新按住 C：画板必须刷新为新视角。
+6. 在 Profiler 的 CPU Usage > GC Alloc 中确认：正常移动时没有快照造成的逐帧分配；仅按 C 时允许出现一次极小的协程状态机分配。
+
+---
+
+## 6. 其余待完成项
+
+1. 建立实现 `ISlashable` 的 Cube 测试目标，验收 `Line` 与 `Horizontal_line` 的斩击。
+2. 接入已导入的 `OkamiBrush`、贴图和可选 Animator，放入 `BrushObject` 层并绑定 `Brush Cursor`。
+3. 连续测试 `Bomb`，仅在对应粒子报 Shader 错误时，将该粒子材质替换为 `Universal Render Pipeline/Particles/Unlit`。
+4. 对 `Bomb`、`Line`、`Horizontal_line` 各以不同速度、大小、方向测试至少 10 次；仅在实测误判时调整 `recognitionThreshold`。

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
-<Gesture Name = "cherrybomb">
+<Gesture Name = "Bomb">
 	<Stroke>
 		<Point X = "513" Y = "-318" T = "0" Pressure = "0" />
 		<Point X = "512" Y = "-318" T = "0" Pressure = "0" />

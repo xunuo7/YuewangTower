@@ -9,6 +9,10 @@ public class BrushGestureHandler : MonoBehaviour
     [Header("画线预制体")]
     public LineRenderer gestureLinePrefab;
 
+    [Header("绘制区域")]
+    [Tooltip("指定 DrawingBoard 下的 PaperPlane。为空时允许在整个屏幕绘制。")]
+    public Transform drawingSurface;
+
     [Header("手势动作事件")]
     public UnityEngine.Events.UnityEvent<string, Vector3> OnGestureRecognized;
     public UnityEngine.Events.UnityEvent OnGestureFailed;
@@ -54,6 +58,9 @@ public class BrushGestureHandler : MonoBehaviour
 
         if (Input.GetMouseButtonDown(0))
         {
+            if (!IsPointerOverDrawingSurface(mousePos))
+                return;
+
             if (recognized)
                 ClearLines();
 
@@ -71,7 +78,7 @@ public class BrushGestureHandler : MonoBehaviour
             vertexCount = 0;
         }
 
-        if (Input.GetMouseButton(0))
+        if (Input.GetMouseButton(0) && currentLine != null && IsPointerOverDrawingSurface(mousePos))
         {
             currentPoints.Add(new Point(mousePos.x, -mousePos.y, strokeId));
 
@@ -144,6 +151,34 @@ public class BrushGestureHandler : MonoBehaviour
         }
         gestureLines.Clear();
         currentLine = null;
+    }
+
+    private bool IsPointerOverDrawingSurface(Vector3 screenPosition)
+    {
+        if (drawingSurface == null)
+            return true;
+
+        if (mainCamera == null)
+            mainCamera = Camera.main;
+        if (mainCamera == null)
+            return false;
+
+        MeshFilter meshFilter = drawingSurface.GetComponent<MeshFilter>();
+        if (meshFilter == null || meshFilter.sharedMesh == null)
+        {
+            Debug.LogWarning("[Brush] Drawing Surface requires a MeshFilter with a valid mesh.");
+            return false;
+        }
+
+        Ray ray = mainCamera.ScreenPointToRay(screenPosition);
+        Plane surfacePlane = new Plane(drawingSurface.up, drawingSurface.position);
+        if (!surfacePlane.Raycast(ray, out float distance))
+            return false;
+
+        Vector3 localPoint = drawingSurface.InverseTransformPoint(ray.GetPoint(distance));
+        Bounds bounds = meshFilter.sharedMesh.bounds;
+        return localPoint.x >= bounds.min.x && localPoint.x <= bounds.max.x &&
+               localPoint.z >= bounds.min.z && localPoint.z <= bounds.max.z;
     }
 
     [ContextMenu("Save Last Gesture as Template")]

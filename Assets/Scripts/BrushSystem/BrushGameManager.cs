@@ -1,3 +1,4 @@
+using System.Collections;
 using DG.Tweening;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -19,6 +20,10 @@ public class BrushGameManager : MonoBehaviour
     [Header("画板 + 专用相机（路线 A）")]
     public Transform drawingBoard;
     public Camera brushCamera;
+
+    [Header("画板视角定格")]
+    [SerializeField] private Camera snapshotCamera;
+
     public LayerMask worldLayersToHide = 0;
     public Vector3 boardDrawRotation = new Vector3(60f, 180f, 0f);
     public Vector3 boardIdleRotation = new Vector3(90f, 180f, 0f);
@@ -36,6 +41,9 @@ public class BrushGameManager : MonoBehaviour
     private Camera mainCamera;
     private int defaultCullingMask;
     private DG.Tweening.Tween boardTiltTween;
+    private static readonly WaitForEndOfFrame SnapshotEndOfFrame = new WaitForEndOfFrame();
+    private bool snapshotInProgress;
+    private bool cancelSnapshot;
 
     void Awake()
     {
@@ -59,14 +67,40 @@ public class BrushGameManager : MonoBehaviour
     {
         if (Input.GetKeyDown(toggleKey))
         {
-            if (!PlayerControl.iscanplay) return;
+            if (IsDrawing || snapshotInProgress || !PlayerControl.iscanplay) return;
             if (DialoguesModern.Instance != null && DialoguesModern.Instance.IsDialogueActive) return;
-            EnterDrawMode();
+
+            cancelSnapshot = false;
+            StartCoroutine(CaptureSnapshotThenEnter());
         }
         else if (Input.GetKeyUp(toggleKey))
         {
-            ExitDrawModeAndRecognize();
+            if (snapshotInProgress)
+                cancelSnapshot = true;
+            else
+                ExitDrawModeAndRecognize();
         }
+    }
+
+    private IEnumerator CaptureSnapshotThenEnter()
+    {
+        snapshotInProgress = true;
+
+        if (snapshotCamera != null)
+        {
+            snapshotCamera.gameObject.SetActive(true);
+            yield return SnapshotEndOfFrame;
+            snapshotCamera.gameObject.SetActive(false);
+        }
+        else
+        {
+            Debug.LogWarning("[Brush] Snapshot Camera is not configured; entering draw mode without a new snapshot.");
+            yield return null;
+        }
+
+        snapshotInProgress = false;
+        if (!cancelSnapshot && Input.GetKey(toggleKey))
+            EnterDrawMode();
     }
 
     void LateUpdate()

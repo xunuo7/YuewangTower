@@ -76,7 +76,7 @@ currentLine.gameObject.layer = LayerMask.NameToLayer("BrushLine");  // 新增
 ### 2.4 `BombAction.cs` / `BrushGestureDispatch.cs`（基本不改）
 
 - `BombAction`：只需在 Inspector 把迁移来的 `BombPrefab.prefab` 赋给 `bombPrefab`。
-- `BrushGestureDispatch`：只需在 Inspector 配 `bindings`（`cherrybomb`→BombAction、`line`/`horizontal_line`→SlashAction）。
+- `BrushGestureDispatch`：只需在 Inspector 配 `bindings`（`Bomb`→BombAction、`Line`/`Horizontal_line`→SlashAction）。
 
 ### 2.5 不修改的脚本（及原因）
 
@@ -277,3 +277,17 @@ Result result = PointCloudRecognizer.Classify(candidate, trainingSet.ToArray());
 | z=10 魔法数字 | ⏸ 提为字段 `lineDepth`（低优先） |
 | 线条/炸弹对象池 | ⏸ 可选，Demo 阶段影响小 |
 | namespace | ⏸ 与《综合方案》架构改造合并 |
+
+### 6.9 2026-08-22：导入 Bomb 资源的兼容性处理
+
+本次导入的 `BombPrefab` 是来源项目的原始预制体，不能直接保留其 `CinemachineImpulseSource` 和 `Universal Render Pipeline/Toon` 依赖。已完成以下处理：
+
+| 对象 | 已处理项 | 结果 |
+|---|---|---|
+| `Assets/Scripts/BombScript.cs` | 移除 `using Cinemachine` 与 `CinemachineImpulseSource`，爆炸时改调 `CameraShake.Shake()` | 不需要安装 Cinemachine；等待使用 `WaitForSecondsRealtime`，绘制暂停期间也安全 |
+| `Assets/Prefabs/BombPrefab.prefab` | 移除遗留的 `CinemachineImpulseSource` 序列化组件 | Inspector 不会再显示 Missing Script；保留 `BombScript`、爆炸粒子、刚体和 Animator |
+| `bombMaterial 1.mat` | 改为项目已验证的 URP Lit Shader，继续使用 `BombTexture.png` 作为 Base Map | 不再调用不兼容的 Okami Toon Shader |
+| `MainScene/BrushActions/BombAction` | 修复为指向 `Assets/Prefabs/BombPrefab.prefab` | 手势 `Bomb` 生成的是当前导入且引用完整的预制体 |
+| `Assets/Art/Shaders/Okami/Toon` | 删除未被使用、与 URP 14 不兼容的 Toon Shader 源码 | 消除 `viewDirWS` 的 Shader 编译错误 |
+
+编辑器重新完成脚本编译后，执行一次 Play Mode 验收：画出 `Bomb` 手势，确认炸弹生成，约 2 秒后生成 `ExplosionParticle`、触发 DOTween 震屏并销毁自身。若粒子材质还有单独的 Shader 报错，再按该报错逐个替换为 `Universal Render Pipeline/Particles/Unlit`；不要重新导入本次已移除的 Toon Shader。

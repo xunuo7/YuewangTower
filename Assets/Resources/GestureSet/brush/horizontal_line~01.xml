@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
-<Gesture Name = "horizontal_line">
+<Gesture Name = "Horizontal_line">
 	<Stroke>
 		<Point X = "184" Y = "-469" T = "0" Pressure = "0" />
 		<Point X = "185" Y = "-469" T = "0" Pressure = "0" />
