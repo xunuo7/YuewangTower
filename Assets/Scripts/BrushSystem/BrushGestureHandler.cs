@@ -98,6 +98,12 @@ public class BrushGestureHandler : MonoBehaviour
         if (currentPoints.Count <= 0)
             return;
 
+        if (!HasDrawableStroke())
+        {
+            ClearLines();
+            return;
+        }
+
         if (recognized)
             ClearLines();
 
@@ -124,6 +130,24 @@ public class BrushGestureHandler : MonoBehaviour
         CameraShake.Shake();
 
         ClearLines();
+    }
+
+    private bool HasDrawableStroke()
+    {
+        for (int i = 1; i < currentPoints.Count; i++)
+        {
+            Point previous = currentPoints[i - 1];
+            Point current = currentPoints[i];
+            if (previous.StrokeID != current.StrokeID)
+                continue;
+
+            float dx = current.X - previous.X;
+            float dy = current.Y - previous.Y;
+            if (dx * dx + dy * dy >= 1f)
+                return true;
+        }
+
+        return false;
     }
 
     public void AddTrainingGesture(Gesture gesture)

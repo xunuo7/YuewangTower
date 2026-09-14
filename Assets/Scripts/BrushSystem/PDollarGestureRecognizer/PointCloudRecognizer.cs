@@ -129,6 +129,9 @@ namespace PDollarGestureRecognizer
                             index = j;
                         }
                     }
+                if (index < 0)
+                    return float.MaxValue;
+
                 matched[index] = true;
                 float weight = 1.0f - ((i - startIndex + n) % n) / (1.0f * n);
                 sum += weight * minDistance;

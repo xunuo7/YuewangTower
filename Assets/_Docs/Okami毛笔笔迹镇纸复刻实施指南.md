@@ -2,7 +2,7 @@
 
 > 适用工程：`D:\project\华迪杯`，目标场景 `Assets/Scenes/MainScene.unity`。  
 > 参考工程：`D:\project\Okami-Celestial-Brush-master` 的 `Assets/Scenes/SampleScene.unity`、`Assets/Scripts/GameManager.cs`、`Assets/PDollar/Scripts/Demo.cs`。  
-> 本文是实施文档，**没有直接修改场景或功能代码**。以当前工程的实际配置为准；较早的“路线 A”文档中关于“相机栈尚未建立”等描述已经过时。
+> 本文按当前工作区资源与 `MainScene` 绑定记录实施状态；文件引用已核对，Game 视图效果仍须在 Unity Play 模式验证。
 
 ## 1. 目标与现状
 
@@ -10,97 +10,130 @@
 
 | 部分 | 当前工程实况 | 本次需做什么 |
 |---|---|---|
-| 按 C、快照、画板倾斜 | `BrushGameManager` 已实现；`BrushSnapshotCamera`、`BrushSnapshotRT`、`DrawingBoard/PaperPlane` 已在 Player 预制体中 | 保留，先验证；不重新造一套 |
-| URP Camera Stack | 主相机已有 `BrushStrokeCamera` 与 `BrushObjectCamera` 两台 Overlay，相机遮罩分别是 `BrushLine` 和 `BrushObject` | 核对主相机遮罩，避免重复渲染 |
-| 毛笔 | `OkamiBrush.fbx` 和贴图已存在，但 MainScene 的 `brushCursor`、`brushAnimator` 均为空 | 创建毛笔层级、材质、绑定；可选补动画 |
-| 笔迹 | `GustureLine.prefab`、`BrushGestureHandler`、`BrushLine` 层已存在 | 修正材质/宽度/遮罩并验收，非重新写绘制算法 |
-| 镇纸 | `DrawingBoard` 目前只有 `PaperPlane` | 在画板下创建静态模型；随画板显隐和倾斜 |
-| 相机震动 | 本地已有相机复位修复，尚有未提交的代码修改 | 不复制原项目的 Cinemachine Impulse；重点回归“震后不漂移” |
+| 按 C、快照、画板倾斜 | `BrushGameManager` 已实现；`BrushSnapshotCamera`、`BrushSnapshotRT`、`DrawingBoard/PaperPlane` 已在 Player 预制体中；Player 资产里的 DrawingBoard 为 Inactive，但 MainScene 实例把它覆盖为 Active | 保留现有链路；单独核对画板非绘制时是否应显示，不重新造一套 |
+| URP Camera Stack | 主相机已有两台 Overlay；MainScene 对主相机遮罩做了覆盖，实际已排除 `BrushLine` / `BrushObject` | 保持现状，不新建相机或重复改遮罩 |
+| 毛笔 | MainScene 中已有 `BrushCusor > OkamiBrush`，`brushCursor`、`brushAnimator` 已绑定；运行效果须在 Game 视图复核 | 保留现有层级和绑定；可选调整运笔动画 |
+| 笔迹 | MainScene 已改绑源工程 `DrawingPrefab.prefab`；仍沿用 `BrushGestureHandler`、`BrushLine` 层和原相机栈 | 核对导入的材质/纹理引用与 Play 效果，不重写绘制算法 |
+| 镇纸 | `DrawingBoard` 已有 `PaperPlane` 和四条边框，尚无左右镇纸 | 如需镇纸，只在现有画板下加两个 Cube |
+| 相机震动 | 当前脚本已有相机复位处理 | 不复制原项目的 Cinemachine Impulse；重点回归“震后不漂移” |
 
-当前工作区已有未提交修改（相机复位相关脚本及 Unity 布局文件）。正式实施前先检查 `git status`，保留这些修改；不要用覆盖式复制源项目脚本、场景或 Player 预制体。
+当前工作区的 `MainScene.unity` 有未提交场景覆盖（主相机遮罩 `3071`、Stroke 相机 Clear Depth）。正式实施前先检查 `git status` 并保留这些修改；不要覆盖式复制源项目场景或 Player 预制体。
 
 ## 2. 先确认已有基础链路
 
-1. 在 Unity 打开 `MainScene`，展开 `Player/Main Camera`，确认有 `DrawingBoard/PaperPlane`、`BrushStrokeCamera`、`BrushObjectCamera`、`BrushSnapshotCamera`。`DrawingBoard`、`BrushObjectCamera`、`BrushSnapshotCamera` 初始应为 Inactive；`BrushStrokeCamera` 可以常驻 Active。
+1. 在 Unity 打开 `MainScene`，展开 `Player/Main Camera`，确认有 `DrawingBoard/PaperPlane`、`BrushStrokeCamera`、`BrushObjectCamera`、`BrushSnapshotCamera`。当前 Player 预制体资产的 `DrawingBoard` 为 Inactive，但 MainScene 实例对它有 `Active = On` 覆盖；不要把资产值误当作场景最终值。`BrushObjectCamera`、`BrushSnapshotCamera` 初始为 Inactive，`BrushStrokeCamera` 可以常驻 Active。
 2. 选中 `Player/Main Camera`：URP `Render Type = Base`，Camera Stack 的顺序为 `BrushStrokeCamera` → `BrushObjectCamera`。两台子相机的 `Render Type = Overlay`，Culling Mask 分别仅 `BrushLine`、仅 `BrushObject`，Post Processing 关闭。不要仅靠 Camera Depth 做叠加。
-3. 选中 `Manager/BrushSystem`：`Drawing Board` 绑定 `DrawingBoard`，`Brush Camera` 绑定 `BrushObjectCamera`，`Snapshot Camera` 绑定 `BrushSnapshotCamera`；`BrushGestureHandler` 的 `Gesture Line Prefab` 绑定 `GustureLine` 的 LineRenderer，`Drawing Surface` 绑定 `PaperPlane`。上述引用目前在场景中已有，但修改预制体后仍需复核。
+3. 在 Hierarchy 展开根对象 `Manager`，选中其子对象 `BrushSystem`。在 Inspector 的 **Brush Game Manager (Script)** 组件中核对 `Drawing Board`、`Brush Camera`、`Snapshot Camera`；在同一个对象的 **Brush Gesture Handler (Script)** 组件中核对 `Gesture Line Prefab`、`Drawing Surface`。这些引用目前已有，不要重新创建组件。
 4. 先做一次基线测试：按住 C 应看到定格画板，左键在画板范围内应出线，松开 C 能恢复移动。若基线不通，先修复已有链路，再加毛笔和镇纸。
 
 对应代码：[BrushGameManager.cs](../Scripts/BrushSystem/BrushGameManager.cs)、[BrushGestureHandler.cs](../Scripts/BrushSystem/BrushGestureHandler.cs)。
 
-## 3. 优先修正渲染图层
+## 3. 不要重复创建的结构
 
-这是毛笔和笔迹稳定显示的前置步骤。当前 `Player` 预制体的主相机 Culling Mask 为 Everything，虽然两个 Overlay 相机已经按图层分工，主相机仍可能再次绘制 `BrushLine` / `BrushObject`，造成线条重影、深度遮挡或模型重复显示。
+`Player/Main Camera` 下已有 `DrawingBoard/PaperPlane`、`BrushStrokeCamera`、`BrushObjectCamera`、`BrushSnapshotCamera`；主相机的 URP Stack 已包含前两台 Overlay。`BrushSystem` 已绑定画板、物体相机、快照相机、笔迹预制体和绘制面。不要再创建第二套画板、线条相机、快照相机或输入脚本。
 
-1. 在主相机的 `Culling Mask` 中**取消** `BrushLine`、`BrushObject`，**保留** `BrushBoard`、正常世界和需要的 UI 层。先不要改变其他世界层。
-2. `BrushSnapshotCamera` 是独立向 `BrushSnapshotRT` 输出的 Base Camera，不加入主相机 Stack。检查其 Culling Mask：只包含应拍进定格画面的世界层；排除 `BrushBoard`、`BrushLine`、`BrushObject`，通常也排除 `UI`。它当前的序列化遮罩并不是严格的“纯世界层”，此项须在 Inspector 中复核。
-3. `BrushStrokeCamera` 的 `Clear Depth` 保持启用，使墨迹不被世界/纸面深度挡住；`BrushObjectCamera` 同理。两台相机的位置、旋转应与主相机一致，且只在 Stack 中各出现一次。
-4. 在 Game 视图测试：绘制时关闭 `BrushStrokeCamera`，墨迹应消失；重新启用后恢复。毛笔完成后也用同样办法验证 `BrushObjectCamera`。这比单看 Inspector 更能确认图层隔离有效。
+注意预制体与场景覆盖的区别：`Player.prefab` 的主相机基础 Culling Mask 是 `Everything`，但当前工作区的 `MainScene.unity` 对该 Camera 覆盖为 `3071`，已排除 `BrushLine`（第 10 层）和 `BrushObject`（第 12 层）；快照相机遮罩 `3063` 也已排除 `BrushBoard` / `BrushLine` / `BrushObject`。因此本次**不要求再改相机遮罩**。在 Unity 中选中 **MainScene 的 Player 实例**核对最终 Inspector 值；若该未提交覆盖被撤销，须重新检查此项。
 
-**影响范围：** 主相机不再直接看见处于 `BrushLine` / `BrushObject` 的对象。因此这两个层只能用于笔迹与毛笔；若场景里有其他物体误用这些层，需先迁出。改动保存到 `Assets/Prefabs/MainScene/Player.prefab`，再保存 `MainScene`。
+## 4. 毛笔：核对 MainScene 已有的 FBX 与跟随节点
 
-## 4. 复刻毛笔
+### 4.1 核对现有场景层级，不再放第二支毛笔
 
-### 4.1 创建层级
+1. 打开 `Assets/Scenes/MainScene.unity`，在 Hierarchy 展开 `Player > Main Camera > BrushCusor`（当前对象确实拼作 `BrushCusor`）。这是 **MainScene 场景实例下已有的 GameObject**，不在 `Assets/Prefabs/MainScene/Player.prefab` 资产中；不要在 Player Prefab Mode 再建一个 `BrushCursor`。
+2. 选中 `BrushCusor`，核对它初始 Inactive、Layer 为 `BrushObject`（第 12 层），Local Position `(0, 0, 0.4)`。其下已有 `Assets/Art/Models/Okami/OkamiBrush.fbx` 实例，局部 Position 约 `(0, 0.017, -0.017)`、Rotation X `-33.514`、Scale `(0.0235, 0.0235, 0.0235)`；模型及其渲染子物体已设为 `BrushObject`。只在 Game 视图确实显示异常时校准模型子物体，不动主相机或画板。
+3. 模型实例上已有一个 Animator。不要再加相机、Collider、Rigidbody、第二支毛笔或第二个 Animator；若其它场景也要毛笔，再单独评估是否将现有场景节点迁入 Player 预制体，不能在当前场景并存两份。
 
-在 `Player/Main Camera` 下创建：
+最终层级只有：
 
 ```text
-Main Camera
-└─ BrushCursor                    [BrushObject；运行时由脚本移动/显隐]
-   └─ BrushVisualOffset           [BrushObject；仅做出场位移动画]
-      └─ OkamiBrush               [从现有 OkamiBrush.fbx 拖入；整棵模型设 BrushObject]
+Player/Main Camera
+├─ DrawingBoard/PaperPlane            （已存在）
+├─ BrushStrokeCamera                  （已存在）
+├─ BrushObjectCamera                  （已存在）
+├─ BrushSnapshotCamera                （已存在）
+└─ BrushCusor                          （MainScene 已有，初始 Inactive）
+   └─ OkamiBrush                       （已有 FBX 的场景实例，带 Animator）
 ```
 
-`BrushCursor` 的 Transform 初始归零，Scale 为 `(1,1,1)`；`BrushVisualOffset` 也从零开始。模型的缩放、朝向只调最内层 `OkamiBrush`，不要通过移动主相机来修正毛笔位置。应用 `BrushObject` 图层时选择 **Yes, change children**，检查 FBX 内所有 MeshRenderer 的图层均已改变。`BrushCursor` 初始可保持 Active，由 `BrushGameManager.Awake()` 在运行时关闭；编辑时不要靠场景手动启停代替脚本绑定。
+### 4.2 保留模型现有材质
 
-毛笔跟随代码已在 `BrushGameManager.LateUpdate()`：鼠标屏幕位置以约 `0.4` 的相机深度转世界坐标，`Lerp` 平滑移动，并限制到视口范围。先保持这个逻辑不变，通过模型子层级调整大小与姿态。`BrushObjectCamera` 近裁剪面当前约 `0.3`，若毛笔局部几何伸到近裁剪面以内，优先微调模型子节点的局部 Z/缩放；仍被切掉时再评估将该 Overlay 相机 Near Clip 调小，且核对投影与主相机的一致性。**不要改主相机的 Transform**。
+`OkamiBrush.fbx` 的 ModelImporter 已启用材质导入，且没有外部材质重映射。模型拖进 Hierarchy 后若笔杆、笔毫在 Game 视图正常显示，**本节不需要任何操作**：不新建材质、不提取材质，也不重绑 MeshRenderer。
 
-### 4.2 设置材质
+只有出现粉色、白模、缺失材质或透明部分明显错误时，才选中出问题的 MeshRenderer，核对它的具体 Material 槽和 FBX 的 `Materials` 导入页，针对该槽单独修复。现有 `Paint_Material` 系列被 `ChinaScene` 引用，不要为了毛笔外观修改它们。
 
-现有资源在 `Assets/Art/Models/Okami/`：`OkamiBrush.fbx`、`brushtextures.png`、`brushNormals.png`、`brushAlpha.png`。在 `Assets/Art/Materials/Brush/` 下为毛笔建立或复制专用 URP 材质，并在模型各 MeshRenderer 上检查材质槽，按实际网格分别配置 Albedo/Base Map、Normal Map、透明度。不要直接把原项目的自定义 Shader GUID 粘到目标材质里；当前几个 `Paint_Material` 的纹理槽为空，应在 Inspector 实际核对后再复用。
+### 4.3 绑定现有脚本并校准
 
-先让静态模型在 Game 视图清晰可见，再处理动画。推荐检查点：按住 C 后在画板前方看到毛笔；移动鼠标，毛笔不穿纸、不被世界物体挡住、不产生第二个重影；松开 C 后消失。
+1. 打开 `Assets/Scenes/MainScene.unity`。在 **Hierarchy** 展开根对象 `Manager`，单击其子对象 `BrushSystem`。Hierarchy 中没有名叫 `BrushGameManager` 的物体；这个名称是脚本类名。
+2. 在右侧 **Inspector** 找到挂在 `BrushSystem` 上的 **Brush Game Manager (Script)** 组件。当前 MainScene 的 `Brush Cursor` 已绑定 Hierarchy 中名为 `BrushCusor` 的 **Transform**（注意现有拼写），`Brush Animator` 也已绑定模型上的 Animator；只核对引用不为 Missing。`Drawing Board`、`Brush Camera`、`Snapshot Camera` 三个现有字段不要动。
+3. 进入 Play Mode，按住 C。该组件应启用 `BrushCusor`，并在 `LateUpdate()` 把它放到鼠标对应的相机前方 `0.4` 深度；移动鼠标检查跟随，松开 C 检查消失。实际显示效果仍待验证。
+4. 如果模型被近裁剪面切掉、比例不对或离笔迹太远，先只检查 `OkamiBrush` 子物体的局部位置/旋转/缩放。`BrushObjectCamera` 在 Player 预制体资产中的 Near Clip 为 `0.3`，MainScene 实例已覆盖为 `0.05`；应以场景 Inspector 的最终值为准，不要再按旧值重复调相机。**不要移动 Main Camera、BrushObjectCamera 或 DrawingBoard 来迁就毛笔。**
+5. 如确实调整了场景毛笔，只保存 MainScene；本节不要求修改 Player 预制体。再次打开 MainScene 核查 `brushCursor` 非空；毛笔的 Renderer 应只由已有的 `BrushObjectCamera` 显示。
 
-### 4.3 绑定与动画
+### 4.4 原版运笔 Animator 与入场位移（按需补）
 
-在 `Manager/BrushSystem` 的 `BrushGameManager` 中，将 `Brush Cursor` 指向 `BrushCursor`。即使暂时没有 Animator，毛笔显隐和跟随也应先工作。
+当前工作区已有 `Assets/Animations/BrushAnim/brushAnimController.controller` 和笔刷动画 Clip；MainScene 的模型 Animator 及 `BrushGameManager.brushAnimator` 也已绑定。**不要再导入一份 Controller/Clips，也不要再加第二个 Animator。**压笔动作在目标工程的 Game 视图中仍须验证。
 
-若要复刻原版“运笔姿态”，从源工程的 `Assets/Animation/brushAnimController.controller` 与整个 `Assets/Animation/BrushClips/` 导入动画资源。建议用 Unity 的 Export/Import Package 有选择地迁入，不覆盖目标工程已有的 FBX、材质、场景或脚本；导入后检查 Controller 中的动画片段引用是否完整。Animator 放在 `OkamiBrush` 模型层或与原动画路径匹配的节点，Controller 指向导入的 `brushAnimController`，`Update Mode = Unscaled Time`（绘画时 `Time.timeScale = 0`），`Apply Root Motion = Off`。再将该 Animator 绑定到 `Brush Animator`。现有代码会写入参数 `X`、`Y`、`isDrawing`；Controller 参数名必须完全一致。
+1. 在 Project 打开当前 `brushAnimController.controller`，核对参数 `X`、`Y`、`isDrawing` 和各状态的 Motion。序列化文件中 `brush_idle` 状态仍指向一个在当前 `Assets/Animations/BrushAnim/` 中找不到对应 `.meta` 的 GUID；若 Inspector 显示该状态 Motion 为 Missing，需先确认实际使用路径，再针对该状态修复，不能宣称所有动画已正常播放。
+2. 在 Hierarchy 选中当前模型实例的 Animator，核对 Controller 为上述资源、`Update Mode = Unscaled Time`、`Apply Root Motion = Off`；再选中 `Manager > BrushSystem`，核对 **Brush Game Manager (Script)** 的 `Brush Animator` 非空。进入 Play 后分别移动鼠标与按住/松开左键，观察 Animator 参数和笔头姿态是否变化；该运行效果目前**未验证**。
+3. 若还要原版的 `0.3s` 弹出位移，**这一步才**在现有 `BrushCusor` 与 `OkamiBrush` 之间新增一个 `BrushAppearPivot`，初始局部坐标归零。动画 Controller 留在 `OkamiBrush`，入场 Tween 只驱动 `BrushAppearPivot`。随后在 `BrushGameManager.cs` 增加该 Pivot 引用：进入模式时从本地 Y `+0.17`（相对保存的基准位置）Tween 回基准位置，`SetUpdate(true)`；退出和销毁时 Kill Tween 并复位 Pivot。未做这段脚本修改前，不要预先创建空 Pivot。
+4. 当前 `EnterDrawMode()` 将系统鼠标光标设为可见。若要只显示毛笔，改为 `Cursor.visible = false`，仍保持 `Cursor.lockState = None`；仅在确认绘制模式没有需要鼠标点击的 UI 后改动。
 
-如果动画片段因模型层级路径不匹配而不动，先保留静态毛笔并检查 Animation 窗口中的曲线路径，不要为了“让动画动起来”更改摄像机或笔迹位置。
+## 5. 笔迹：复用现有 LineRenderer 与识别器
 
-### 4.4 可选：补原版的弹出效果
+### 5.1 核对绑定，不创建第二套输入
 
-当前脚本只对毛笔调用 `SetActive`，没有原版 `DOLocalMoveY(...).From()` 的出场动画。若需要这段效果，仅修改 `BrushGameManager.cs`：
+1. 在 `MainScene` 的 Hierarchy 展开 `Manager`，选中 `BrushSystem`；在 Inspector 的 **Brush Gesture Handler (Script)** 组件中，`Gesture Line Prefab` 当前已指向 `Assets/Prefabs/Okami/DrawingPrefab.prefab` 的 LineRenderer，`Drawing Surface` 仍指向 `Player > Main Camera > DrawingBoard > PaperPlane`。核对两项不为 Missing，不再重绑或新建组件。旧 `GustureLine.prefab` 留在项目中作回退，但当前场景不再引用它。
+2. 保留 `BrushGestureHandler.cs`：左键按下实例化一条线，按住左键追加点，松开 C 识别并清线。不要复制原工程 `Demo.cs`，也不要再挂一个 LineRenderer 到毛笔模型上；毛笔与墨迹原本就是两条独立链路。
+3. `BrushStrokeCamera` 已在主相机 Stack 中，Render Type 为 Overlay、Culling Mask 只含 `BrushLine`、Post Processing 关闭、Clear Depth 开启。MainScene 的主相机实际遮罩已排除 `BrushLine`。**这几项只核对，不新建或重复修改。**
 
-1. 新增序列化字段 `Transform brushVisualRoot`、`float brushAppearOffsetY = 0.17f`、`float brushAppearDuration = 0.3f`，以及私有 `Vector3 brushShownLocalPosition`、`Tween brushAppearTween`。
-2. 在 `Awake()` 保存 `brushVisualRoot.localPosition` 为显示时基准位置；不要每次按 C 都从上一帧动画位置取基准。
-3. 在 `EnterDrawMode()` 启用 `brushCursor` 后，先 `Kill(false)` 旧 Tween，设置 `brushVisualRoot.localPosition = brushShownLocalPosition + Vector3.up * brushAppearOffsetY`，再 `DOLocalMove(brushShownLocalPosition, brushAppearDuration).SetUpdate(true)`。
-4. 在 `ExitDrawModeAndRecognize()` 隐藏毛笔前 Kill Tween、恢复 `brushShownLocalPosition`；在 `OnDestroy()` 也 Kill，避免切场景后悬挂 Tween。
-5. `brushVisualRoot` 指向上面的 `BrushVisualOffset`，不要指向 Animator 正在写位移的骨骼/节点，避免两个系统抢同一 Transform。
+### 5.2 已接入的 DrawingPrefab：只核对实际设置
 
-当前项目进入绘制时设 `Cursor.visible = true`，所以会同时看见系统箭头和毛笔。若目标是原版的“只见毛笔”，可在确认绘画模式不需点 UI 后，把 `EnterDrawMode()` 中的光标可见性改为 `false`；仍保持 `Cursor.lockState = None`，否则鼠标不能自由绘画。此改动会影响绘画模式中的 UI 可用性，须单独测试。
+已将源工程的 `DrawingPrefab.prefab` 放在目标工程现有 `Assets/Prefabs/Okami/` 目录，并在 MainScene 绑定其 LineRenderer。它只有一个 LineRenderer，不含源工程的 `Demo.cs` 或其他输入组件；`BrushGestureHandler.cs` 仍负责生成线、设置点和退出时清线。
 
-## 5. 复刻墨迹
+1. 打开 `Assets/Prefabs/Okami/DrawingPrefab.prefab`，选中根物体，核对 Layer 为目标工程的 `BrushLine`（第 10 层）。源工程同名层在第 8 层，直接照搬数字会在目标工程落到 `Ground`；当前导入副本已改为第 10 层。运行时代码也会再次把克隆对象设为 `BrushLine`。
+2. 在 **Line Renderer** 中核对 Materials 只有 `Assets/Art/Materials/Brush/Brush.mat` 一份，`Use World Space = On`、`Loop = Off`、`Alignment = View`、`Texture Mode = Tile`、`Width Multiplier = 3`、`Generate Lighting Data = Off`。`Cast Shadows` 已设为 Off，`Light Probes` 也是 Off；后者不是 `Receive Shadows`，不必为 Inspector 中未显示的 Receive Shadows 添加脚本。源预制体的 Sorting Layer 是源工程专有的 `Brush`（其 ID 在目标工程不存在）；当前导入副本已沿用目标旧笔迹的 `UI` / `Order in Layer = 10`，不要在目标工程新建第二个 Sorting Layer。
+3. 预制体自带的两个初始点会被 `BrushGestureHandler.cs` 在运行时重写，不手工修改 Position Count。新预制体的 `Width Multiplier = 3`，旧 `GustureLine` 为 `1`，两者宽度曲线也不同；先在 Game 视图画短线和长线，确认宽度与重复纹理效果，再决定是否调 `Width Multiplier`。不要通过改 `ScreenToWorldPoint(..., 10)` 或移动相机来校准线宽。
 
-当前已经用 `BrushGestureHandler` 做了原版 `Demo` 的主要工作：左键按下实例化 `LineRenderer`，按住左键逐点设置 `positionCount` / `SetPosition`，松开 C 后识别并清除。无需复制源项目 `Demo.cs`，否则会出现两套输入与两套笔迹。
+### 5.3 已导入的原材质与纹理：核对依赖，不再手工建 Graph
 
-1. 打开 `Assets/Prefabs/Okami/GustureLine.prefab`。将根物体 Layer 设置为 `BrushLine`（代码实例化后也会设置一遍；在预制体中设置便于编辑器预览和排错）。`Use World Space = On`，`Loop = Off`。关闭 Cast Shadows、Receive Shadows；笔迹是屏幕叠加效果，不应在纸和世界上投影。
-2. 先沿用 `Assets/Art/Materials/Brush/GestureLineMat.mat` 验证黑色线条。其当前不是原版 `Brush.mat` 的纹理笔触效果；想更接近原版，再从源项目导入 `Assets/Shaders/brushTexture.png` 与 `brushTexture_light.png`，用 URP Unlit/Shader Graph 制作透明笔触材质，接到 LineRenderer 材质槽。先确认纹理 Alpha 与材质透明设置，再调颜色和 UV；不要直接搬原版 Shader Graph 而不检查 URP 引用。
-3. LineRenderer 的 Width Curve 当前约从 `0.095` 缩到 `0.05`（乘数 1）。先在实际 Game 视图分辨率下测试，若太细再小步调整；不要机械复制源工程的 `widthMultiplier = 3`，两个项目的 FOV 和画板尺寸不同。
-4. `BrushGestureHandler.drawingSurface` 目前限制只有指针在 `PaperPlane` 的平面范围内才采点。确认鼠标在纸内持续出线、越过纸边后停止采点；若镇纸盖在纸内，现有检测只检查数学平面范围，**不会检查镇纸遮挡**。镇纸尽量放在纸边或纸外；若必须压在可画区域，需要另加遮挡判定。
-5. 当前线的世界坐标由主相机 `ScreenToWorldPoint(mouseX, mouseY, 10)` 得到，而绘制区域判断在近处 `PaperPlane` 上做射线计算。因为线条使用独立 Overlay，相机位置/FOV 一致时仍会落在相同屏幕像素。不要简单把线条世界深度改成画板的 `0.55`：可能引入近裁剪、深度和宽度变化，需单独重测。
+本次已按源资源的 GUID 导入 `Assets/Art/Materials/Brush/Brush.mat`、`Assets/Art/Shaders/Brush Shader.shadergraph`、`Assets/Art/Images/brushTexture.png`、`brushTexture_light.png`。Shader Graph 还引用 `brushTexture2.psd` 作为属性默认纹理，也已放在同一个 Images 目录。`Brush.mat` 中实际覆盖了两张 PNG，并保留源工程的叠加强度、UV 缩放参数；不再创建 `BrushInkLine.shadergraph` 或改动旧 `GestureLineMat`。
 
-## 6. 复刻黑色方块镇纸
+1. 在 Project 中选中 `DrawingPrefab.prefab`，确认 Line Renderer 的 Material 不是 Missing；再打开 `Brush.mat`，确认 Shader 指向 `Brush Shader.shadergraph`，两张纹理槽不为 Missing。若 Shader Graph 导入报错或线呈粉色，先检查这五个依赖资源及 Console，不要复制源 `Demo.cs`、主相机或源场景。
+2. 在 Play 模式按住 C，于纸内分别画短线和长线。当前 `Texture Mode = Tile` 与源预制体一致；若出现重复印章感、接缝或线宽过大，先只调 `DrawingPrefab` 的 Texture Mode / Width Multiplier 并逐项对比 Game 视图。当前材质效果**尚未在目标工程 Play 模式验证**，不能仅凭静态引用判定外观正确。
+3. 若导入 Shader 在目标 URP 下不能正常显示，可临时把 MainScene 的 `Gesture Line Prefab` 绑回仍保留的 `Assets/Prefabs/Okami/GustureLine.prefab` 作为回退；确认问题后再处理原 Graph。不要让两个预制体同时参与同一笔输入。
 
-原版场景中的“镇纸”不是绘制脚本生成的，而是 `Scenery` 下的静态 `Cube`（左右各一个；旁边还有 Cylinder、木底座和纸面）。原版 `objects.mat` 的基础色偏棕灰，画面里显黑还受贴图与光照影响。目标项目可以先复刻形态与显隐，再调成所需的深色。
+### 5.4 运行时验收
 
-1. 在 `Player/Main Camera/DrawingBoard` 下新建 `Scenery`，与 `PaperPlane` **同级**，不要放到 `PaperPlane` 下，否则会继承纸面的 `(0.113, 1, 0.064)` 缩放，尺寸很难控制。
-2. 在 `Scenery` 下创建 `LeftPaperweight`、`RightPaperweight` 两个 Cube，按纸面左右边缘摆放；可选另加较薄的木底座。当前 `PaperPlane` 是 Unity Plane，局部宽度约 `1.13`、深度约 `0.64`，因此先按纸面实际边界在 Scene 视图放置，不直接抄原版约 `x = ±5` 的局部坐标。初始可试每块宽 `0.1–0.15`、厚 `0.02–0.04`，然后以 Game 视图效果为准调整。把它们放在纸的可见一侧，避免被纸面遮住。
-3. 为镇纸创建独立的 URP Lit 材质，例如深灰/墨黑、低金属度、较低光滑度；需要原版木质感时再导入源项目贴图并重调颜色。镇纸可先使用 `BrushBoard` 层，确保主相机能看见、`BrushSnapshotCamera` 不会拍进快照；不要设成 `BrushObject`，否则它会跟毛笔共用开关与叠加相机。
-4. 不给静态摆设添加控制脚本。`Scenery` 在编辑状态设 Active，父节点 `DrawingBoard` 初始 Inactive；现有 `BrushGameManager.EnterDrawMode()` 激活画板、退出动画结束后关闭画板，镇纸会自然随父节点显示/隐藏和旋转。若只想镇纸在进入动画某一刻出现，才考虑独立显隐字段。
-5. 默认不需要 Collider。若添加 Collider，务必重测射线交互、绘画区域判断以及近景相机是否穿模。
+1. 按住 C，在纸中央按住左键画直线与圆。运行时 Hierarchy 应出现 `DrawingPrefab(Clone)`；选中它核对 Layer 为 `BrushLine`、LineRenderer 的 Position Count 持续增加。
+2. 将鼠标移出 PaperPlane 再按左键，不应产生有效采样。`drawingSurface` 当前只检测纸面平面边界，不检测镇纸的物理遮挡；镇纸压在纸内时，笔迹仍可能叠在镇纸上。
+3. 松开 C 后线条应被识别流程清除；多次进出不应留下 `DrawingPrefab(Clone)`。线条位置使用主相机 `ScreenToWorldPoint(mouseX, mouseY, 10)`，由独立 Overlay 画在同一屏幕坐标上；不要为了“贴纸”直接把这个深度改成 `0.55`。
+
+## 6. 镇纸：直接在现有 DrawingBoard 下加两个 Cube
+
+### 6.1 创建与放置
+
+1. 打开 `Player.prefab` 的 Prefab Mode，找到现有 `Main Camera/DrawingBoard/PaperPlane`。Player 资产中的 DrawingBoard 已是 Inactive；编辑时可临时启用，完成后恢复。另须注意 MainScene 实例当前有 `Active = On` 覆盖，Prefab Mode 的开关不会自动消除该场景覆盖。
+2. 右键 `DrawingBoard > 3D Object > Cube`，命名 `LeftPaperweight`；再创建一个 `RightPaperweight`。**两个 Cube 与 PaperPlane 同级**。不要创建新的 `Scenery` 容器、第二张纸、木底座、脚本或专用相机；这次只复刻用户看到的方块镇纸。
+3. 当前 PaperPlane 是默认 Unity Plane，局部 Scale `(0.113, 1, 0.064)`，所以纸面在 DrawingBoard 局部坐标约为 X `[-0.565, 0.565]`、Z `[-0.32, 0.32]`。两个镇纸作为 DrawingBoard 的直接子物体，**不继承 PaperPlane 的缩放**。可先填下表，然后在 Game 视图按实际外观微调：
+
+| 对象 | Local Position 起始值 | Local Rotation | Local Scale 起始值 |
+|---|---|---|---|
+| LeftPaperweight | `(-0.43, 0.035, -0.25)` | `(0, 0, 0)` | `(0.12, 0.07, 0.10)` |
+| RightPaperweight | `(0.43, 0.035, -0.25)` | `(0, 0, 0)` | `(0.12, 0.07, 0.10)` |
+
+`+Y` 是纸面的可见侧；底面在纸面附近。`-Z` 对应当前画板的上沿。若 Scene 视图里看不到方块，先检查是否在纸背面，不要移动主相机。
+
+### 6.2 图层、材质、组件
+
+1. 两个 Cube 的 Layer 都设为 `BrushBoard`（当前项目第 3 层），不设为 `BrushObject` 或 `BrushLine`。MainScene 的主相机包含 BrushBoard；已有 `BrushSnapshotCamera` 遮罩排除 BrushBoard，所以镇纸不会出现在拍摄的世界快照中。
+2. 当前 `Assets/Art/Materials/Brush/Dark.mat` 已存在，是不透明的 URP Lit 黑色材质（Metallic `0`、Smoothness `0.5`），可先让两个 Cube 的 MeshRenderer 共用它；不要另建 `PaperweightDark.mat`。如 Game 视图确实需要调亮或降低光滑度，先核对该材质是否被别处引用，再决定是调整它还是单独建镇纸材质。不修改被 ChinaScene 使用的 `Paint_Material` 系列。
+3. Cube 默认自带 BoxCollider；镇纸不参与碰撞或交互，直接在两个 Cube 上 `Remove Component > Box Collider`。不添加 Rigidbody、Animator 或脚本。
+4. 确认两个 Cube 自身 Active，Player 预制体资产中的 `DrawingBoard` 父节点恢复 Inactive。现有 `BrushGameManager` 已负责：进入绘画激活 DrawingBoard 并旋转到 `(60, 180, 0)`，退出时回到 `(90, 180, 0)` 后关闭；两个镇纸会自动跟随，无需新字段或 `SetActive` 代码。但 MainScene 实例目前把 DrawingBoard 覆盖为 Active，需在非绘制状态实测是否露出；如确实露出，再在 MainScene 的 Player 实例上移除该 Active 覆盖，不要误改绘制脚本。
+
+### 6.3 验收
+
+1. 进入 Play Mode，检查正常视角是否看到镇纸；若看到，先处理上一节提到的 MainScene `DrawingBoard` Active 覆盖。按住 C 后，两块深色方块应与纸一起出现、倾斜；松开后应一起消失。此运行效果尚未验证。
+2. 连续两次按 C，快照画面中不应“印”上镇纸。若出现，检查镇纸 Layer 是否误设为 Default，或快照相机 Culling Mask 是否被场景覆盖。
+3. 在镇纸附近绘制，当前笔迹是 Overlay，可能画在镇纸表面之上。这是现有 `drawingSurface` 只按纸面边界采样的结果；要禁止这块区域绘画，需要后续单独设计屏幕禁画区，不要通过增加无用 Collider 来碰运气。
 
 ## 7. 分阶段验收与排错
 
@@ -109,23 +142,23 @@ Main Camera
 | 阶段 | 操作 | 通过标准 | 常见问题定位 |
 |---|---|---|---|
 | A：基线 | 不加模型，按住/松开 C | 快照、画板、笔迹和退出正常 | 检查 `BrushSystem` 四个关键引用与 Console |
-| B：图层 | 排除主相机的 `BrushLine/BrushObject` | 线只由 Stroke Overlay 绘制；无重影 | 检查主相机 Mask、Stack、Overlay Mask、Clear Depth |
-| C：毛笔 | 仅绑静态 FBX，移动鼠标 | 毛笔随鼠标且不被切边；松开消失 | 检查 `brushCursor`、子物体图层、材质、近裁剪面 |
+| B：图层 | 核对 MainScene 中主相机的有效遮罩与已有 Stack | 线只由 Stroke Overlay 绘制；无重影 | 检查场景覆盖的 Mask、Stack、Overlay Mask、Clear Depth |
+| C：毛笔 | 使用现有 `BrushCusor`，移动鼠标 | 毛笔随鼠标且不被切边；松开消失 | 检查 `brushCursor`、子物体图层、材质、近裁剪面 |
 | D：笔迹样式 | 在纸内画横线、圆 | 线清晰、与鼠标对齐、无阴影；纸外不画 | 检查 LineRenderer、材质、`drawingSurface`、相机 FOV |
 | E：镇纸 | 加左右方块，反复进出 | 随画板同步出现/消失，不进快照、不挡墨迹 | 检查父子层级、Layer、可见面与局部尺寸 |
 | F：动画与回归 | 快速点 C、长按 C、连续识别多次 | 不留毛笔/镇纸/旧线；镜头震后回原位 | 检查 Tween Kill、快照取消逻辑、CameraShake 复位 |
 
 额外回归：在进入/退出绘制前后记录主相机 `localPosition`，多次有效手势震屏后应回到玩家相机的初始局部位置；切换 NPC 交互、对话、场景后也不应偏移。现有 `CameraShake`、`PlayerCameraController` 的本地修复不要被源工程代码覆盖。手势动作是否触发属于另一条链：场景中当前绑定名含 `Bomb`，而模板名是 `cherrybomb`；如果验收“炸弹动作”而非仅验收视觉，需要另行修正该绑定，不能把它误判成毛笔/笔迹失效。
 
-## 8. 预计会改动的文件及影响
+## 8. 本次笔迹预制体切换：已改动文件及影响
 
-| 文件/资源 | 预计改动 | 潜在影响 |
+| 文件/资源 | 当前改动 | 潜在影响 / 待验项 |
 |---|---|---|
-| `Assets/Prefabs/MainScene/Player.prefab` | 主相机/快照相机遮罩；新增 BrushCursor、Scenery 和材质绑定 | 改变所有使用该 Player 预制体的场景显示；应在 MainScene 重点回归 |
-| `Assets/Scenes/MainScene.unity` | `BrushGameManager.brushCursor/brushAnimator` 绑定；必要时检查原有引用 | 场景级覆盖可能与 Player 预制体改动不同步，保存后复核 Inspector |
-| `Assets/Prefabs/Okami/GustureLine.prefab` | Layer、阴影、笔宽/材质 | 改变墨迹外观；过宽会遮挡画面并影响视觉判断 |
-| `Assets/Art/Materials/Brush/` | 新增毛笔、镇纸、可选笔触材质 | 材质 Shader/透明设置不当会发白、发粉或渲染排序异常 |
-| `Assets/Scripts/BrushSystem/BrushGameManager.cs` | **仅在需要出场动画/隐藏系统指针时**补少量代码 | Tween 与 Animator 抢位移、快速切换时残留；须用独立视觉节点和 Kill 处理 |
-| 原项目动画/纹理资源 | 可选导入 `brushAnimController`、`BrushClips`、笔触纹理 | GUID/动画路径/URP Shader 引用需逐项检查，勿覆盖目标工程现有资产 |
+| `Assets/Scenes/MainScene.unity` | `BrushGestureHandler.gestureLinePrefab` 已从 `GustureLine` 改绑 `DrawingPrefab` 的 LineRenderer；画板、相机、动画绑定不动 | 仅 MainScene 的场景绑定切换；进入 Play 后须确认线能生成、识别退出能清理 |
+| `Assets/Prefabs/Okami/DrawingPrefab.prefab` | 导入源预制体；Layer 从源工程第 8 层改成目标 `BrushLine` 第 10 层，Sorting Layer 改用目标已有的 `UI` / Order `10`，`Cast Shadows` 设为 Off；其余 LineRenderer 参数沿用源资源 | 宽度倍率 `3`、`Texture Mode = Tile` 可能比旧线更粗或产生重复纹理；Game 视图尚未验证 |
+| `Assets/Art/Materials/Brush/Brush.mat`、`Assets/Art/Shaders/Brush Shader.shadergraph` | 保留源资源及 GUID，作为新预制体的材质与 Shader | Unity 导入、Shader Graph 编译及 URP 下外观尚未验证；若粉色先查 Console 和引用 |
+| `Assets/Art/Images/brushTexture.png`、`brushTexture_light.png`、`brushTexture2.psd` | 保留源纹理及 GUID；前两张是材质覆盖值，PSD 是 Graph 默认纹理引用 | 缺任一依赖可能导致材质/Graph 引用丢失；不需要另建纹理或材质 |
+| `Assets/Prefabs/Okami/GustureLine.prefab`、`GestureLineMat.mat` | 本次未删除、未作为新笔迹的依赖，保留作回退 | 回退时只改 `Gesture Line Prefab` 一处引用，勿同时生成两种笔迹 |
+| `BrushGestureHandler.cs`、`BrushGameManager.cs`、`Player.prefab` | 本次切换不修改这些脚本或预制体；沿用现有输入、相机与画板 | 其他未提交改动属于工作区现状，勿用源工程脚本覆盖 |
 
-最小可用版本是：**先修正主相机遮罩 → 绑静态毛笔 → 校验现有墨迹 → 加两块静态镇纸**。弹出动画、运笔 Blend Tree、纹理化墨迹是第二轮表现优化，不应阻塞核心验收。
+本次只切换笔迹外观链路，不新增相机、输入脚本、画板或镇纸。先按 5.4 在 Unity Play 模式验收；若新 Graph 不兼容，可按 5.3 第 3 步回退到旧笔迹预制体。
