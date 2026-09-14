@@ -6,8 +6,14 @@ public class PlayerCameraController : MonoBehaviour
     public float mouseSensitivity = 100f;
     public float xRotation = 0f;
     public Transform playerBody;
+    public Vector3 InitialLocalPosition { get; private set; }
 
     private float mouseX, mouseY;
+
+    void Awake()
+    {
+        InitialLocalPosition = transform.localPosition;
+    }
 
     void Start()
     {
@@ -17,6 +23,9 @@ public class PlayerCameraController : MonoBehaviour
 
     void OnDestroy()
     {
+        Camera camera = GetComponent<Camera>();
+        if (camera != null)
+            CameraShake.Stop(camera);
         SceneManager.sceneLoaded -= OnSceneLoaded;
     }
 
@@ -63,6 +72,11 @@ public class PlayerCameraController : MonoBehaviour
     public void ForceReset(bool enabledState, bool resetPlayerBody = true)
     {
         Debug.Log("=== CameraController.ForceReset 被调用 ===");
+
+        Camera camera = GetComponent<Camera>();
+        if (camera != null)
+            CameraShake.Stop(camera);
+        transform.localPosition = InitialLocalPosition;
 
         // 1. 启用/禁用组件
         enabled = enabledState;

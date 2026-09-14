@@ -17,6 +17,5 @@ public class BombAction : MonoBehaviour, IBrushAction
         GameObject bomb = Instantiate(bombPrefab, worldPosition, Quaternion.identity);
         bomb.transform.localScale = Vector3.zero;
         bomb.transform.DOScale(spawnScale, spawnDuration).SetEase(Ease.OutBack).SetUpdate(true);
-        CameraShake.Shake(0.3f, 0.5f);
     }
 }

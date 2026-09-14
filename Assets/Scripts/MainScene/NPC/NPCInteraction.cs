@@ -174,6 +174,9 @@ public class NPCInteraction : MonoBehaviour
             PlayerControl.iscanplay = false;
         }
 
+        // 避免把未结束的笔业震动偏移保存为对话返回位置
+        CameraShake.Stop(mainCamera);
+
         // 保存原始摄像机位置
         originalCamPosition = mainCamera.transform.position;
         originalCamRotation = mainCamera.transform.rotation;
