@@ -1,0 +1,8 @@
+{
+  "name": "Game.Tests.EditMode",
+  "references": ["Game.Story"],
+  "includePlatforms": ["Editor"],
+  "optionalUnityReferences": ["TestAssemblies"],
+  "autoReferenced": false,
+  "allowUnsafeCode": false
+}
