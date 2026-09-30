@@ -85,7 +85,8 @@ public class GameFlowManager : MonoBehaviour
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        Log($"场景加载完成: {scene.name}, 模式: {mode}");
+        string sceneRole = scene.name == mainSceneName ? "主场景" : "其他场景";
+        Log($"{sceneRole}加载完成: {scene.name}, 模式: {mode}");
     }
 
     /// <summary>

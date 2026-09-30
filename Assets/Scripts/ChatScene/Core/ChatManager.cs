@@ -59,8 +59,6 @@ public class ChatManager : MonoBehaviour
 
     public ScrollRect scrollRect;
 
-    private string backendUrl = "http://localhost:5000/api/chat";
-
     public System.Action OnRequestClose;
     public System.Action OnRequestShowHistory;
 

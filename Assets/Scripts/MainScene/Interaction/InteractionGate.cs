@@ -1,8 +1,10 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.SceneManagement;
 
 public class InteractionGate : MonoBehaviour
 {
@@ -147,19 +149,47 @@ public class InteractionGate : MonoBehaviour
 
     private bool EvaluateConditions()
     {
-        if (StoryProgressionManager.Instance == null)
+        if (gateMode == GateMode.Manual)
+        {
+            return canInteract;
+        }
+
+        bool shouldCheckProgress = gateMode == GateMode.ProgressBased || checkProgress;
+        bool shouldCheckScene = gateMode == GateMode.SceneBased || checkScene;
+
+        if (shouldCheckScene && !string.IsNullOrEmpty(requiredScene))
+        {
+            Scene scene = SceneManager.GetSceneByName(requiredScene);
+            if (!scene.IsValid() || !scene.isLoaded)
+            {
+                return false;
+            }
+        }
+
+        if (shouldCheckProgress && StoryProgressionManager.Instance == null)
         {
             Debug.LogWarning("[InteractionGate] StoryProgressionManager未找到");
             return true;
         }
 
-        if (checkProgress && !string.IsNullOrEmpty(progressKey))
+        if (shouldCheckProgress && !string.IsNullOrEmpty(progressKey))
         {
             int currentProgress = StoryProgressionManager.Instance.GetProgress(progressKey);
             if (currentProgress < requiredProgress)
             {
                 return false;
             }
+        }
+
+        if (gateMode != GateMode.FlagBased)
+        {
+            return true;
+        }
+
+        if (StoryProgressionManager.Instance == null)
+        {
+            Debug.LogWarning("[InteractionGate] StoryProgressionManager未找到");
+            return true;
         }
 
         if (requiredFlags == null || requiredFlags.Count == 0)
@@ -295,6 +325,7 @@ public class InteractionGate : MonoBehaviour
     {
         if (promptUI != null)
         {
+            SetUIText(promptUI, interactPromptText);
             promptUI.SetActive(true);
         }
     }
@@ -311,7 +342,20 @@ public class InteractionGate : MonoBehaviour
     {
         if (failMessageUI != null)
         {
+            SetUIText(failMessageUI, failMessage);
             StartCoroutine(ShowFailMessageCoroutine());
+        }
+    }
+
+    private static void SetUIText(GameObject target, string message)
+    {
+        if (target == null || string.IsNullOrEmpty(message))
+            return;
+
+        TMP_Text textComponent = target.GetComponentInChildren<TMP_Text>(true);
+        if (textComponent != null)
+        {
+            textComponent.text = message;
         }
     }
 

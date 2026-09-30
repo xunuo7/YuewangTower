@@ -495,8 +495,24 @@ public class OptimizedSceneManager : MonoBehaviour
         // 2. 执行卸载
         AsyncOperation asyncUnload = SceneManager.UnloadSceneAsync(sceneName);
 
-        while (asyncUnload != null && !asyncUnload.isDone)
+        if (asyncUnload == null)
         {
+            Debug.LogError($"场景卸载请求创建失败: {sceneName}");
+            yield break;
+        }
+
+        float unloadStartedAt = Time.realtimeSinceStartup;
+        bool timeoutReported = false;
+
+        while (!asyncUnload.isDone)
+        {
+            if (!timeoutReported && sceneUnloadTimeout > 0f &&
+                Time.realtimeSinceStartup - unloadStartedAt >= sceneUnloadTimeout)
+            {
+                Debug.LogWarning($"场景卸载超过 {sceneUnloadTimeout:F1} 秒，继续等待: {sceneName}");
+                timeoutReported = true;
+            }
+
             yield return null;
         }
 
@@ -507,6 +523,8 @@ public class OptimizedSceneManager : MonoBehaviour
         // 4. 更新状态
         loadedScenes.Remove(sceneName);
         currentLoadedScenes = loadedScenes.Count;
+
+        OnSceneUnloaded?.Invoke(sceneName);
 
         if (debugLogs) Debug.Log($"场景卸载完成: {sceneName}");
     }

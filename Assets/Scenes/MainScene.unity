@@ -967,7 +967,7 @@ MonoBehaviour:
   requiredScene: 
   checkScene: 0
   showInteractPrompt: 1
-  interactPromptText: "\u6309E\u4EA4\u4E92"
+  interactPromptText: "\u6309E\u952E\u5F00\u95E8"
   successActions:
   - type: 0
     target: inYueWangTower
@@ -978,7 +978,7 @@ MonoBehaviour:
     value: 
     delay: 0
   showFailUI: 1
-  failMessage: "\u6761\u4EF6\u672A\u6EE1\u8DB3"
+  failMessage: "\u5B8C\u6210\u5FA1\u9A6C\u65B9\u53EF\u8FDB\u5165"
   failActions: []
   OnInteractionAllowed:
     m_PersistentCalls:
