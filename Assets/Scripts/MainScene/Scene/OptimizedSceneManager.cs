@@ -454,7 +454,16 @@ public class OptimizedSceneManager : MonoBehaviour
             if (asyncLoad.progress >= 0.9f)
             {
                 // 等待一帧，确保场景准备就绪
+#if UNITY_EDITOR
+                // Unity Editor 批处理模式不会恢复 WaitForEndOfFrame。
+                // 命令行测试中改为等待普通帧，交互式运行仍保持原行为。
+                if (Application.isBatchMode)
+                    yield return null;
+                else
+                    yield return new WaitForEndOfFrame();
+#else
                 yield return new WaitForEndOfFrame();
+#endif
                 asyncLoad.allowSceneActivation = true;
             }
 

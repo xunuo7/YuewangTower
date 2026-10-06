@@ -1,0 +1,64 @@
+name: Unity automated tests
+
+"on":
+  workflow_dispatch:
+  push:
+    branches:
+      - TestBeta
+      - main
+      - master
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unity-tests-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: EditMode and PlayMode
+    runs-on:
+      - self-hosted
+      - windows
+      - x64
+      - unity-2022.3.62f3c1
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out repository and Git LFS files
+        uses: actions/checkout@v6
+        with:
+          clean: true
+          lfs: true
+
+      - name: Verify runner prerequisites
+        shell: powershell
+        env:
+          UNITY_EDITOR_PATH: D:\unity\2022.3.62f3c1\Editor\Unity.exe
+        run: |
+          if (-not (Test-Path -LiteralPath $env:UNITY_EDITOR_PATH -PathType Leaf)) {
+            throw "Unity executable not found: $env:UNITY_EDITOR_PATH"
+          }
+
+          git lfs version
+          Write-Host "Unity executable: $env:UNITY_EDITOR_PATH"
+
+      - name: Run Unity EditMode and PlayMode tests
+        shell: powershell
+        env:
+          UNITY_EDITOR_PATH: D:\unity\2022.3.62f3c1\Editor\Unity.exe
+        run: |
+          .\Tools\RunUnityTests.ps1 `
+            -UnityPath $env:UNITY_EDITOR_PATH `
+            -TestPlatform Both `
+            -TimeoutSeconds 900
+
+      - name: Upload Unity test reports and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unity-test-results-${{ github.run_number }}
+          path: TestResults/
+          if-no-files-found: warn
+          retention-days: 14

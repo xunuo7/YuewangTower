@@ -24,14 +24,7 @@ public class MainSceneSmokeTests
     [UnityTest]
     public IEnumerator MainScene_InitializesExpectedManagers()
     {
-        if (SceneManager.GetActiveScene().name != "MainScene")
-        {
-            AsyncOperation loadOperation = SceneManager.LoadSceneAsync("MainScene", LoadSceneMode.Single);
-            Assert.That(loadOperation, Is.Not.Null, "无法开始加载 MainScene。");
-            yield return loadOperation;
-        }
-
-        Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("MainScene"));
+        yield return PlayModeTestUtilities.LoadFreshMainScene();
 
         float timeoutAt = Time.realtimeSinceStartup + 5f;
         while (Time.realtimeSinceStartup < timeoutAt &&

@@ -1,0 +1,108 @@
+param(
+    [string]$UnityPath = "D:\unity\2022.3.62f3c1\Editor\Unity.exe",
+    [ValidateSet("Both", "EditMode", "PlayMode")]
+    [string]$TestPlatform = "Both",
+    [int]$TimeoutSeconds = 900
+)
+
+$ErrorActionPreference = "Stop"
+
+$projectRoot = Split-Path -Parent $PSScriptRoot
+$resultDirectory = Join-Path $projectRoot "TestResults"
+New-Item -ItemType Directory -Path $resultDirectory -Force | Out-Null
+
+if (-not (Test-Path -LiteralPath $UnityPath -PathType Leaf)) {
+    throw "Unity executable not found: $UnityPath"
+}
+
+$minimumExpectedTests = @{
+    EditMode = 7
+    PlayMode = 3
+}
+
+function Invoke-UnityTestPlatform {
+    param(
+        [Parameter(Mandatory = $true)]
+        [ValidateSet("EditMode", "PlayMode")]
+        [string]$Platform
+    )
+
+    $resultPath = Join-Path $resultDirectory "$Platform-results.xml"
+    $logPath = Join-Path $resultDirectory "$Platform.log"
+    Remove-Item -LiteralPath $resultPath -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $logPath -Force -ErrorAction SilentlyContinue
+
+    $arguments = '-batchmode -nographics ' +
+        '-projectPath "' + $projectRoot + '" ' +
+        '-runTests -testPlatform ' + $Platform + ' ' +
+        '-testResults "' + $resultPath + '" ' +
+        '-logFile "' + $logPath + '"'
+
+    Write-Host "Running $Platform tests..."
+    $process = Start-Process -FilePath $UnityPath -ArgumentList $arguments -PassThru -WindowStyle Hidden
+    $startedAt = Get-Date
+    $resultObservedAt = $null
+    $stoppedAfterResult = $false
+
+    while (-not $process.HasExited) {
+        if ((Test-Path -LiteralPath $resultPath -PathType Leaf) -and $null -eq $resultObservedAt) {
+            $resultObservedAt = Get-Date
+        }
+
+        if ($null -ne $resultObservedAt -and ((Get-Date) - $resultObservedAt).TotalSeconds -ge 30) {
+            Write-Warning "Unity did not exit within 30 seconds after writing $Platform results. Stopping PID $($process.Id)."
+            Stop-Process -Id $process.Id -Force
+            $stoppedAfterResult = $true
+            break
+        }
+
+        if (((Get-Date) - $startedAt).TotalSeconds -ge $TimeoutSeconds) {
+            Stop-Process -Id $process.Id -Force
+            throw "$Platform exceeded the timeout of $TimeoutSeconds seconds. Log: $logPath"
+        }
+
+        Start-Sleep -Seconds 1
+    }
+
+    $process.WaitForExit()
+    $exitCode = $null
+    if (-not $stoppedAfterResult) {
+        $exitCode = $process.ExitCode
+    }
+
+    if (-not (Test-Path -LiteralPath $resultPath -PathType Leaf)) {
+        throw "$Platform did not produce a result file. Unity exit code: $exitCode; log: $logPath"
+    }
+
+    [xml]$document = Get-Content -LiteralPath $resultPath -Raw
+    $testRun = $document.'test-run'
+    $total = [int]$testRun.total
+    $passed = [int]$testRun.passed
+    $failed = [int]$testRun.failed
+    $inconclusive = [int]$testRun.inconclusive
+    $minimum = $minimumExpectedTests[$Platform]
+
+    Write-Host "$Platform`: total $total, passed $passed, failed $failed, inconclusive $inconclusive"
+
+    if ($total -lt $minimum) {
+        throw "$Platform discovered $total tests, fewer than the expected minimum of $minimum. Result: $resultPath"
+    }
+
+    if ($failed -gt 0 -or $inconclusive -gt 0) {
+        throw "$Platform has failed or inconclusive tests. Result: $resultPath; log: $logPath"
+    }
+
+    if (-not $stoppedAfterResult -and $exitCode -ne 0) {
+        throw "$Platform results passed, but Unity exited with code $exitCode. Log: $logPath"
+    }
+}
+
+if ($TestPlatform -eq "Both" -or $TestPlatform -eq "EditMode") {
+    Invoke-UnityTestPlatform -Platform "EditMode"
+}
+
+if ($TestPlatform -eq "Both" -or $TestPlatform -eq "PlayMode") {
+    Invoke-UnityTestPlatform -Platform "PlayMode"
+}
+
+Write-Host "All Unity tests passed. Results: $resultDirectory"

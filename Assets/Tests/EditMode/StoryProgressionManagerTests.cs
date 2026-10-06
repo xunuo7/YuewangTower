@@ -1,3 +1,4 @@
+using System;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -22,7 +23,7 @@ public class StoryProgressionManagerTests
     {
         if (testObject != null)
         {
-            Object.DestroyImmediate(testObject);
+            UnityEngine.Object.DestroyImmediate(testObject);
         }
     }
 
@@ -60,5 +61,63 @@ public class StoryProgressionManagerTests
         manager.AdvanceToAct(2);
 
         Assert.That(manager.CurrentAct, Is.EqualTo(2));
+    }
+
+    [Test]
+    public void AddProgress_AccumulatesFromCurrentValue()
+    {
+        manager.SetProgress("collectibles", 2);
+
+        manager.AddProgress("collectibles", 3);
+
+        Assert.That(manager.GetProgress("collectibles"), Is.EqualTo(5));
+    }
+
+    [Test]
+    public void SetFlag_RaisesEventOnlyWhenValueChanges()
+    {
+        int eventCount = 0;
+        string changedKey = null;
+        bool changedValue = false;
+        Action<string, bool> handler = (key, value) =>
+        {
+            eventCount++;
+            changedKey = key;
+            changedValue = value;
+        };
+
+        StoryProgressionManager.OnFlagChanged += handler;
+        try
+        {
+            manager.SetFlag("event_flag", true);
+            manager.SetFlag("event_flag", true);
+
+            Assert.That(eventCount, Is.EqualTo(1));
+            Assert.That(changedKey, Is.EqualTo("event_flag"));
+            Assert.That(changedValue, Is.True);
+        }
+        finally
+        {
+            StoryProgressionManager.OnFlagChanged -= handler;
+        }
+    }
+
+    [Test]
+    public void TriggerEvent_RaisesStoryEventWithMatchingId()
+    {
+        string receivedEventId = null;
+        Action<string> handler = eventId => receivedEventId = eventId;
+
+        StoryProgressionManager.OnStoryEventTriggered += handler;
+        try
+        {
+            manager.TriggerEvent("test_story_event");
+
+            Assert.That(receivedEventId, Is.EqualTo("test_story_event"));
+        }
+        finally
+        {
+            StoryProgressionManager.OnStoryEventTriggered -= handler;
+        }
     }
 }
