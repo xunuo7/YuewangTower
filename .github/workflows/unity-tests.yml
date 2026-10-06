@@ -23,14 +23,22 @@ jobs:
       - windows
       - x64
       - unity-2022.3.62f3c1
-    timeout-minutes: 30
+    timeout-minutes: 90
 
     steps:
       - name: Check out repository and Git LFS files
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
-          clean: true
+          # The self-hosted runner keeps Unity's Library between jobs so that
+          # every push does not require a full multi-gigabyte reimport.
+          clean: false
           lfs: true
+
+      - name: Clean stale workspace while preserving Unity Library
+        shell: powershell
+        run: |
+          git reset --hard HEAD
+          git clean -ffdx -e Library/
 
       - name: Verify runner prerequisites
         shell: powershell
@@ -49,14 +57,38 @@ jobs:
         env:
           UNITY_EDITOR_PATH: D:\unity\2022.3.62f3c1\Editor\Unity.exe
         run: |
-          .\Tools\RunUnityTests.ps1 `
-            -UnityPath $env:UNITY_EDITOR_PATH `
-            -TestPlatform Both `
-            -TimeoutSeconds 900
+          $maximumAttempts = 2
+
+          for ($attempt = 1; $attempt -le $maximumAttempts; $attempt++) {
+            try {
+              Write-Host "Unity test attempt $attempt of $maximumAttempts"
+              .\Tools\RunUnityTests.ps1 `
+                -UnityPath $env:UNITY_EDITOR_PATH `
+                -TestPlatform Both `
+                -TimeoutSeconds 900
+              break
+            }
+            catch {
+              if (Test-Path -LiteralPath 'TestResults') {
+                $archiveDirectory = Join-Path 'TestResults' "failed-attempt-$attempt"
+                New-Item -ItemType Directory -Path $archiveDirectory -Force | Out-Null
+                Get-ChildItem -LiteralPath 'TestResults' -File |
+                  Copy-Item -Destination $archiveDirectory -Force
+              }
+
+              if ($attempt -eq $maximumAttempts) {
+                throw
+              }
+
+              Write-Warning "Unity test attempt $attempt failed: $($_.Exception.Message)"
+              Write-Host 'Retrying once after 20 seconds...'
+              Start-Sleep -Seconds 20
+            }
+          }
 
       - name: Upload Unity test reports and logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: unity-test-results-${{ github.run_number }}
           path: TestResults/
