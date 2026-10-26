@@ -22,7 +22,6 @@ jobs:
       - self-hosted
       - windows
       - x64
-      - unity-2022.3.62f3c1
     timeout-minutes: 90
 
     steps:
@@ -43,7 +42,7 @@ jobs:
       - name: Verify runner prerequisites
         shell: powershell
         env:
-          UNITY_EDITOR_PATH: D:\unity\2022.3.62f3c1\Editor\Unity.exe
+          UNITY_EDITOR_PATH: D:\unity\6000.3.17f1\Editor\Unity.exe
         run: |
           if (-not (Test-Path -LiteralPath $env:UNITY_EDITOR_PATH -PathType Leaf)) {
             throw "Unity executable not found: $env:UNITY_EDITOR_PATH"
@@ -55,7 +54,7 @@ jobs:
       - name: Run Unity EditMode and PlayMode tests
         shell: powershell
         env:
-          UNITY_EDITOR_PATH: D:\unity\2022.3.62f3c1\Editor\Unity.exe
+          UNITY_EDITOR_PATH: D:\unity\6000.3.17f1\Editor\Unity.exe
         run: |
           $maximumAttempts = 2
 

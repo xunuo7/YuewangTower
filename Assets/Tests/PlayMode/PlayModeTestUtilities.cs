@@ -23,7 +23,7 @@ internal static class PlayModeTestUtilities
         Time.timeScale = 1f;
 
         var objectsToDestroy = new HashSet<GameObject>();
-        foreach (MonoBehaviour component in UnityEngine.Object.FindObjectsOfType<MonoBehaviour>(true))
+        foreach (MonoBehaviour component in UnityEngine.Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.InstanceID))
         {
             if (component != null && Array.IndexOf(PersistentManagerTypeNames, component.GetType().Name) >= 0)
             {
@@ -53,7 +53,7 @@ internal static class PlayModeTestUtilities
 
     public static MonoBehaviour FindComponent(string typeName)
     {
-        foreach (MonoBehaviour component in UnityEngine.Object.FindObjectsOfType<MonoBehaviour>(true))
+        foreach (MonoBehaviour component in UnityEngine.Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.InstanceID))
         {
             if (component != null && component.GetType().Name == typeName)
             {

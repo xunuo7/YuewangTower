@@ -1,4 +1,5 @@
 using UnityEngine;
+using YuewangTower.Input;
 using DG.Tweening;
 
 public class CameraController : MonoBehaviour
@@ -50,37 +51,37 @@ public class CameraController : MonoBehaviour
         if (target == null) return;
 
         // === 1. 鼠标左键拖动旋转（原功能，完全保留）===
-        if (Input.GetMouseButton(0))
+        if (GameInput.Primary.IsPressed())
         {
-            angleX += Input.GetAxis("Mouse X") * rotateSpeed;
-            angleY -= Input.GetAxis("Mouse Y") * rotateSpeed;
+            angleX += GameInput.Look.ReadValue<Vector2>().x * rotateSpeed;
+            angleY -= GameInput.Look.ReadValue<Vector2>().y * rotateSpeed;
             angleY = Mathf.Clamp(angleY, minAngle, maxAngle);
         }
 
         // === 2. 新增：按键控制旋转（WASD/方向键，不影响原功能）===
-        if (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow))
+        if (GameInput.InspectMove.ReadValue<Vector2>().y > 0f)
         {
             angleY += rotateSpeed;
             angleY = Mathf.Clamp(angleY, minAngle, maxAngle);
         }
-        if (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow))
+        if (GameInput.InspectMove.ReadValue<Vector2>().y < 0f)
         {
             angleY -= rotateSpeed;
             angleY = Mathf.Clamp(angleY, minAngle, maxAngle);
         }
-        if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow))
+        if (GameInput.InspectMove.ReadValue<Vector2>().x < 0f)
         {
             angleX -= rotateSpeed;
             angleX = Mathf.Repeat(angleX, 360f); // 水平方向无限旋转
         }
-        if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow))
+        if (GameInput.InspectMove.ReadValue<Vector2>().x > 0f)
         {
             angleX += rotateSpeed;
             angleX = Mathf.Repeat(angleX, 360f); // 水平方向无限旋转
         }
 
         // === 3. 滚轮缩放（原功能，完全保留）===
-        float scroll = Input.GetAxis("Mouse ScrollWheel");
+        float scroll = GameInput.Scroll.ReadValue<float>();
         if (Mathf.Abs(scroll) > 0.001f)
         {
             targetDistance -= scroll * zoomSpeed;

@@ -1,4 +1,5 @@
 using UnityEngine;
+using YuewangTower.Input;
 using TMPro;
 
 public class TowerVideoTrigger : MonoBehaviour
@@ -37,7 +38,7 @@ public class TowerVideoTrigger : MonoBehaviour
 
         DetectPlayer();
 
-        if (playerInRange && Input.GetKeyDown(KeyCode.E) && !hasTriggered)
+        if (playerInRange && GameInput.Interact.WasPressedThisFrame() && !hasTriggered)
         {
             TriggerVideo();
         }

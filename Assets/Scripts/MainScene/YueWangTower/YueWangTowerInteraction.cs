@@ -153,7 +153,7 @@ public class YueWangTowerInteraction : MonoBehaviour
 
     private Transform FindPlayer()
     {
-        PlayerControl pc = FindObjectOfType<PlayerControl>();
+        PlayerControl pc = FindFirstObjectByType<PlayerControl>();
         return pc?.transform;
     }
 
@@ -538,7 +538,7 @@ public class YueWangTowerInteraction : MonoBehaviour
 
     private Transform FindCanvasTransform()
     {
-        Canvas canvas = FindObjectOfType<Canvas>();
+        Canvas canvas = FindFirstObjectByType<Canvas>();
         return canvas != null ? canvas.transform : null;
     }
 

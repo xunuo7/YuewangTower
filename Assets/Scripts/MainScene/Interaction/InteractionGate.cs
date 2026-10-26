@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using YuewangTower.Input;
 using UnityEngine.Events;
 using UnityEngine.SceneManagement;
 
@@ -94,7 +95,7 @@ public class InteractionGate : MonoBehaviour
 
     private void Update()
     {
-        if (isPlayerInRange && Input.GetKeyDown(KeyCode.E))
+        if (isPlayerInRange && GameInput.Interact.WasPressedThisFrame())
         {
             TryInteract();
         }

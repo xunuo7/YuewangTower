@@ -31,7 +31,7 @@ public class YuSceneCompletionListener : MonoBehaviour
 
     private void FindSuccessPanel()
     {
-        GameUIController uiController = FindObjectOfType<GameUIController>();
+        GameUIController uiController = FindFirstObjectByType<GameUIController>();
         if (uiController != null)
             successPanel = uiController.ui_success;
     }

@@ -12,7 +12,7 @@ public class TriggerBridge : MonoBehaviour
     {
         if (cachedManager == null)
         {
-            cachedManager = FindObjectOfType<YueWangTowerInteraction>();
+            cachedManager = FindFirstObjectByType<YueWangTowerInteraction>();
         }
         return cachedManager;
     }

@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using YuewangTower.Input;
 
 public class China_CTR : MonoBehaviour
 {
@@ -78,19 +79,19 @@ public class China_CTR : MonoBehaviour
         float topY = Camera.main.WorldToScreenPoint(ListBones[ListBones.Length - 1].position).y;
 
         //获取是哪一段的骨骼被bouse瞄准
-        int index = (int)((Input.mousePosition.y - bottomY) / (topY - bottomY) * ListBones.Length);
+        int index = (int)((GameInput.Pointer.ReadValue<Vector2>().y - bottomY) / (topY - bottomY) * ListBones.Length);
         //限制
         index = Mathf.Clamp(index, 0, ListBones.Length - 1);
 
         //左键放大，右键缩小
         float scaleValue = ListBones[index].localScale.x;
         /*按下鼠标左键*/
-        if (Input.GetMouseButton(0))
+        if (GameInput.Primary.IsPressed())
         {
             scaleValue += Time.deltaTime * fSpeed;
         }
         /*按下右键*/
-        if (Input.GetMouseButton(1))
+        if (GameInput.Secondary.IsPressed())
         {
             scaleValue -= Time.deltaTime * fSpeed;
         }

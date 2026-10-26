@@ -3,6 +3,7 @@ using System.IO;
 using DG.Tweening;
 using PDollarGestureRecognizer;
 using UnityEngine;
+using YuewangTower.Input;
 
 public class BrushGestureHandler : MonoBehaviour
 {
@@ -54,9 +55,9 @@ public class BrushGestureHandler : MonoBehaviour
     {
         if (!BrushGameManager.IsDrawing) return;
 
-        Vector3 mousePos = Input.mousePosition;
+        Vector3 mousePos = (Vector3)GameInput.Pointer.ReadValue<Vector2>();
 
-        if (Input.GetMouseButtonDown(0))
+        if (GameInput.Primary.WasPressedThisFrame())
         {
             if (!IsPointerOverDrawingSurface(mousePos))
                 return;
@@ -78,7 +79,7 @@ public class BrushGestureHandler : MonoBehaviour
             vertexCount = 0;
         }
 
-        if (Input.GetMouseButton(0) && currentLine != null && IsPointerOverDrawingSurface(mousePos))
+        if (GameInput.Primary.IsPressed() && currentLine != null && IsPointerOverDrawingSurface(mousePos))
         {
             currentPoints.Add(new Point(mousePos.x, -mousePos.y, strokeId));
 

@@ -1,4 +1,5 @@
 using UnityEngine;
+using YuewangTower.Input;
 using UnityEngine.SceneManagement;
 
 public class PlayerCameraController : MonoBehaviour
@@ -47,8 +48,8 @@ public class PlayerCameraController : MonoBehaviour
             return;
         }
 
-        mouseX = Input.GetAxis("Mouse X") * mouseSensitivity * Time.deltaTime;
-        mouseY = Input.GetAxis("Mouse Y") * mouseSensitivity * Time.deltaTime;
+        mouseX = GameInput.Look.ReadValue<Vector2>().x * mouseSensitivity * Time.deltaTime;
+        mouseY = GameInput.Look.ReadValue<Vector2>().y * mouseSensitivity * Time.deltaTime;
 
         xRotation -= mouseY;
         xRotation = Mathf.Clamp(xRotation, -70f, 70f);
@@ -57,7 +58,7 @@ public class PlayerCameraController : MonoBehaviour
             playerBody.Rotate(Vector3.up * mouseX);
         transform.localRotation = Quaternion.Euler(xRotation, 0, 0);
 
-        if (Input.GetKeyDown(KeyCode.LeftAlt))
+        if (GameInput.ToggleCursor.WasPressedThisFrame())
         {
             Cursor.lockState = Cursor.lockState == CursorLockMode.Locked ?
                 CursorLockMode.None : CursorLockMode.Locked;

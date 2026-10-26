@@ -1,4 +1,5 @@
 using UnityEngine;
+using YuewangTower.Input;
 using TMPro;
 
 public class UIManager : MonoBehaviour
@@ -29,15 +30,15 @@ public class UIManager : MonoBehaviour
     {
         Panel.SetActive(false);
         if (playerControl == null)
-            playerControl = FindObjectOfType<PlayerControl>();
+            playerControl = FindFirstObjectByType<PlayerControl>();
         if (cameraController == null)
-            cameraController = FindObjectOfType<PlayerCameraController>();
+            cameraController = FindFirstObjectByType<PlayerCameraController>();
     }
 
     void Update()
     {
         // �س��ر����
-        if (isPanelOpen && Input.GetKeyDown(KeyCode.Return))
+        if (isPanelOpen && GameInput.CloseExhibit.WasPressedThisFrame())
         {
             ClosePanel();
         }

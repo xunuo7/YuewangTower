@@ -1,4 +1,5 @@
 using UnityEngine;
+using YuewangTower.Input;
 using UnityEngine.SceneManagement;
 
 public class PlayerControl : MonoBehaviour
@@ -84,10 +85,10 @@ public class PlayerControl : MonoBehaviour
         capsuleCollider = GetComponent<CapsuleCollider>();
 
         rigidbody.freezeRotation = true;
-        originalDrag = rigidbody.drag;
+        originalDrag = rigidbody.linearDamping;
         airDrag = 0f;
         groundDrag = 5f;
-        rigidbody.drag = groundDrag;
+        rigidbody.linearDamping = groundDrag;
     }
 
     void OnEnable()
@@ -128,7 +129,7 @@ public class PlayerControl : MonoBehaviour
             }
             else
             {
-                rigidbody.velocity = Vector3.zero;
+                rigidbody.linearVelocity = Vector3.zero;
                 rigidbody.angularVelocity = Vector3.zero;
             }
         }
@@ -147,28 +148,27 @@ public class PlayerControl : MonoBehaviour
         horizontalInput = 0f;
         verticalInput = 0f;
 
-        if (Input.GetKey(KeyCode.W)) verticalInput = 1f;
-        if (Input.GetKey(KeyCode.S)) verticalInput = -1f;
-        if (Input.GetKey(KeyCode.D)) horizontalInput = 1f;
-        if (Input.GetKey(KeyCode.A)) horizontalInput = -1f;
-        if (Input.GetKeyDown(KeyCode.Space)) lastJumpInputTime = Time.time;
+        Vector2 movement = GameInput.Move.ReadValue<Vector2>();
+        horizontalInput = movement.x;
+        verticalInput = movement.y;
+        if (GameInput.Jump.WasPressedThisFrame()) lastJumpInputTime = Time.time;
 
         CheckGround();
         HandleJump();
         ViewMove();
 
-        if (Input.GetKeyDown(KeyCode.LeftShift))
+        if (GameInput.Sprint.WasPressedThisFrame())
             move_speed = baseMoveSpeed * 2;
-        else if (Input.GetKeyUp(KeyCode.LeftShift))
+        else if (GameInput.Sprint.WasReleasedThisFrame())
             move_speed = baseMoveSpeed;
 
         #region 视角缩放
-        if (Input.GetKey(KeyCode.Z))
+        if (GameInput.ZoomIn.IsPressed())
         {
             fov -= zoomSensitivity * Time.deltaTime * 5f;
             fov = Mathf.Clamp(fov, minFov, maxFov);
         }
-        else if (Input.GetKey(KeyCode.X))
+        else if (GameInput.ZoomOut.IsPressed())
         {
             fov += zoomSensitivity * Time.deltaTime * 5f;
             fov = Mathf.Clamp(fov, minFov, maxFov);
@@ -210,7 +210,7 @@ public class PlayerControl : MonoBehaviour
             isGrounded = Physics.Raycast(bottomCenter, Vector3.down, checkDistance + 0.1f, groundLayer);
         }
 
-        rigidbody.drag = isGrounded ? groundDrag : airDrag;
+        rigidbody.linearDamping = isGrounded ? groundDrag : airDrag;
     }
 
     private void HandleMovement()
@@ -229,20 +229,20 @@ public class PlayerControl : MonoBehaviour
             Vector3 moveDir = (cameraForward * verticalInput + cameraRight * horizontalInput).normalized;
             float controlFactor = isGrounded ? 1f : airControlFactor;
             Vector3 targetVelocity = moveDir * move_speed;
-            Vector3 currentVelocity = rigidbody.velocity;
+            Vector3 currentVelocity = rigidbody.linearVelocity;
             Vector3 newHorizontalVelocity = Vector3.Lerp(
                 new Vector3(currentVelocity.x, 0, currentVelocity.z),
                 targetVelocity,
                 controlFactor * Time.fixedDeltaTime * 10f);
             newHorizontalVelocity.y = currentVelocity.y;
-            rigidbody.velocity = newHorizontalVelocity;
+            rigidbody.linearVelocity = newHorizontalVelocity;
         }
         else if (isGrounded)
         {
-            Vector3 vel = rigidbody.velocity;
+            Vector3 vel = rigidbody.linearVelocity;
             vel.x *= 0.9f;
             vel.z *= 0.9f;
-            rigidbody.velocity = vel;
+            rigidbody.linearVelocity = vel;
         }
     }
 
@@ -259,27 +259,27 @@ public class PlayerControl : MonoBehaviour
 
     private void PerformJump()
     {
-        Vector3 vel = rigidbody.velocity;
+        Vector3 vel = rigidbody.linearVelocity;
         vel.y = jumpForce;
-        rigidbody.velocity = vel;
+        rigidbody.linearVelocity = vel;
         isGrounded = false;
     }
 
     private void ImproveFallPhysics()
     {
-        if (rigidbody.velocity.y < 0)
-            rigidbody.velocity += Vector3.up * Physics.gravity.y * (fallMultiplier - 1) * Time.fixedDeltaTime;
-        else if (rigidbody.velocity.y > 0 && !Input.GetKey(KeyCode.Space))
-            rigidbody.velocity += Vector3.up * Physics.gravity.y * (lowJumpMultiplier - 1) * Time.fixedDeltaTime;
+        if (rigidbody.linearVelocity.y < 0)
+            rigidbody.linearVelocity += Vector3.up * Physics.gravity.y * (fallMultiplier - 1) * Time.fixedDeltaTime;
+        else if (rigidbody.linearVelocity.y > 0 && !GameInput.Jump.IsPressed())
+            rigidbody.linearVelocity += Vector3.up * Physics.gravity.y * (lowJumpMultiplier - 1) * Time.fixedDeltaTime;
     }
 
     private void LimitFallSpeed()
     {
-        if (rigidbody.velocity.y < -maxFallSpeed)
+        if (rigidbody.linearVelocity.y < -maxFallSpeed)
         {
-            Vector3 vel = rigidbody.velocity;
+            Vector3 vel = rigidbody.linearVelocity;
             vel.y = -maxFallSpeed;
-            rigidbody.velocity = vel;
+            rigidbody.linearVelocity = vel;
         }
     }
 
@@ -289,30 +289,30 @@ public class PlayerControl : MonoBehaviour
 
         if (mouseleftRot)
         {
-            if (Input.GetMouseButton(0))
+            if (GameInput.Primary.IsPressed())
             {
                 inputtime += Time.deltaTime;
                 if (inputtime >= 0.5f)
                 {
-                    transform.Rotate(0, Input.GetAxis("Mouse X") * speedX, 0);
-                    rotationY -= Input.GetAxis("Mouse Y") * speedY;
+                    transform.Rotate(0, GameInput.Look.ReadValue<Vector2>().x * speedX, 0);
+                    rotationY -= GameInput.Look.ReadValue<Vector2>().y * speedY;
                     rotationY = Mathf.Clamp(rotationY, minimumY, maximumY);
                     MainCamera.localEulerAngles = new Vector3(rotationY, 0, 0);
                 }
             }
         }
-        if (Input.GetMouseButtonUp(0))
+        if (GameInput.Primary.WasReleasedThisFrame())
             inputtime = 0;
 
-        if (Input.GetMouseButtonDown(1))
+        if (GameInput.Secondary.WasPressedThisFrame())
         {
             rotationY = MainCamera.localEulerAngles.x;
             if (rotationY >= 300) rotationY -= 360;
         }
-        if (Input.GetMouseButton(1))
+        if (GameInput.Secondary.IsPressed())
         {
-            transform.Rotate(0, Input.GetAxis("Mouse X") * speedX, 0);
-            rotationY -= Input.GetAxis("Mouse Y") * speedY;
+            transform.Rotate(0, GameInput.Look.ReadValue<Vector2>().x * speedX, 0);
+            rotationY -= GameInput.Look.ReadValue<Vector2>().y * speedY;
             rotationY = Mathf.Clamp(rotationY, minimumY, maximumY);
             MainCamera.localEulerAngles = new Vector3(rotationY, 0, 0);
         }
@@ -331,7 +331,7 @@ public class PlayerControl : MonoBehaviour
 
         if (rigidbody != null)
         {
-            rigidbody.velocity = Vector3.zero;
+            rigidbody.linearVelocity = Vector3.zero;
             rigidbody.angularVelocity = Vector3.zero;
         }
 

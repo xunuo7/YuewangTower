@@ -1,6 +1,7 @@
 using System.Collections;
 using DG.Tweening;
 using UnityEngine;
+using YuewangTower.Input;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
@@ -49,6 +50,7 @@ public class BrushGameManager : MonoBehaviour
     {
         if (Instance != null) { Destroy(gameObject); return; }
         Instance = this;
+        GameInput.ConfigureDrawModeKey(toggleKey);
         gestureHandler = GetComponent<BrushGestureHandler>();
 
         if (drawModeVolume != null)
@@ -65,7 +67,7 @@ public class BrushGameManager : MonoBehaviour
 
     void Update()
     {
-        if (Input.GetKeyDown(toggleKey))
+        if (GameInput.DrawMode.WasPressedThisFrame())
         {
             if (IsDrawing || snapshotInProgress || !PlayerControl.iscanplay) return;
             if (DialoguesModern.Instance != null && DialoguesModern.Instance.IsDialogueActive) return;
@@ -73,7 +75,7 @@ public class BrushGameManager : MonoBehaviour
             cancelSnapshot = false;
             StartCoroutine(CaptureSnapshotThenEnter());
         }
-        else if (Input.GetKeyUp(toggleKey))
+        else if (GameInput.DrawMode.WasReleasedThisFrame())
         {
             if (snapshotInProgress)
                 cancelSnapshot = true;
@@ -99,7 +101,7 @@ public class BrushGameManager : MonoBehaviour
         }
 
         snapshotInProgress = false;
-        if (!cancelSnapshot && Input.GetKey(toggleKey))
+        if (!cancelSnapshot && GameInput.DrawMode.IsPressed())
             EnterDrawMode();
     }
 
@@ -110,16 +112,16 @@ public class BrushGameManager : MonoBehaviour
         if (mainCamera == null) mainCamera = Camera.main;
         if (mainCamera == null) return;
 
-        Vector3 mousePos = Input.mousePosition;
+        Vector3 mousePos = (Vector3)GameInput.Pointer.ReadValue<Vector2>();
         mousePos.z = 0.4f;
         brushCursor.position = Vector3.Lerp(brushCursor.position, mainCamera.ScreenToWorldPoint(mousePos), 0.5f);
         ClampPosition(brushCursor);
 
         if (brushAnimator != null && brushAnimator.gameObject.activeSelf)
         {
-            brushAnimator.SetFloat("X", Mathf.Lerp(brushAnimator.GetFloat("X"), Input.GetAxis("Mouse X") * 2, 0.07f));
-            brushAnimator.SetFloat("Y", Mathf.Lerp(brushAnimator.GetFloat("Y"), Input.GetAxis("Mouse Y") * 2, 0.07f));
-            brushAnimator.SetBool("isDrawing", Input.GetMouseButton(0));
+            brushAnimator.SetFloat("X", Mathf.Lerp(brushAnimator.GetFloat("X"), GameInput.Look.ReadValue<Vector2>().x * 2, 0.07f));
+            brushAnimator.SetFloat("Y", Mathf.Lerp(brushAnimator.GetFloat("Y"), GameInput.Look.ReadValue<Vector2>().y * 2, 0.07f));
+            brushAnimator.SetBool("isDrawing", GameInput.Primary.IsPressed());
         }
     }
 

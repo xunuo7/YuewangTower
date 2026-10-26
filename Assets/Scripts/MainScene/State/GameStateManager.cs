@@ -330,7 +330,7 @@ public class NPCGameStateManager : MonoBehaviour
         // 3. 恢复玩家控制
         PlayerControl.iscanplay = true;
 
-        PlayerControl playerControl = FindObjectOfType<PlayerControl>();
+        PlayerControl playerControl = FindFirstObjectByType<PlayerControl>();
         if (playerControl != null)
         {
             playerControl.ForceReset(true, true);
@@ -358,7 +358,7 @@ public class NPCGameStateManager : MonoBehaviour
         DebugLog("[关闭所有对话UI]");
 
         // 查找所有 DialoguesModern 组件
-        DialoguesModern[] allDialoguesModern = FindObjectsOfType<DialoguesModern>(true);
+        DialoguesModern[] allDialoguesModern = FindObjectsByType<DialoguesModern>(FindObjectsInactive.Include, FindObjectsSortMode.InstanceID);
         foreach (DialoguesModern dialogue in allDialoguesModern)
         {
             if (dialogue.gameObject.activeSelf)

@@ -1,4 +1,5 @@
 ﻿using UnityEngine;
+using YuewangTower.Input;
 
 
 /// <summary>
@@ -62,7 +63,7 @@ public class Ui3DCamera : MonoBehaviour
         // 如果没有旋转点，不执行旋转和缩放
         if (!pivot) return;
         // 获取鼠标滚轮的偏移
-        var scroll = Input.GetAxis("Mouse ScrollWheel");
+        var scroll = GameInput.Scroll.ReadValue<float>();
         // 如果有值，就将targetDistance增大、缩小，就是距离摄像机的远近
         if (scroll > 0.0f) targetDistance -= zoomSpeed;
         else if (scroll < 0.0f)
@@ -72,15 +73,15 @@ public class Ui3DCamera : MonoBehaviour
         targetDistance = Mathf.Clamp(targetDistance, minDistance, maxDistance);
 
         // 如果按下鼠标右键，或者（鼠标左键的同时按下左边的ctrl) 或者 
-        if (Input.GetMouseButton(1) || (Input.GetMouseButton(0) && (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl))))
+        if (GameInput.Secondary.IsPressed() || (GameInput.Primary.IsPressed() && GameInput.OrbitModifier.IsPressed()))
         {
             // 获取水平方向的偏移值
-            targetX += Input.GetAxis("Mouse X") * xSpeed * 0.02f;
+            targetX += GameInput.Look.ReadValue<Vector2>().x * xSpeed * 0.02f;
 
             // 如果允许Y轴偏移，获取鼠标在y轴上的偏移，记录改变的摄像机y轴的角度
             if (allowYTilt)
             {
-                targetY -= Input.GetAxis("Mouse Y") * ySpeed * 0.02f;
+                targetY -= GameInput.Look.ReadValue<Vector2>().y * ySpeed * 0.02f;
                 //targetY = ClampAngle(targetY, yMinLimit, yMaxLimit);
                 targetY = Mathf.Clamp(targetY, yMinLimit, yMaxLimit);
             }

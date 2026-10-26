@@ -1,0 +1,62 @@
+# Unity 6.3 LTS 迁移记录
+
+迁移日期：2026-10-22；最近验证：2026-10-26。迁移分支：`codex/unity-6.3-migration`。
+
+基线提交为 `1245b21`，原编辑器为 `2022.3.62f3c1`。目标编辑器已实际运行：`6000.3.17f1 (cf0352b38e81)`。本次保留原有四个构建场景、对象层级、脚本 GUID、相机及 URP 资源绑定。
+
+## 已完成的迁移
+
+- `ProjectSettings/ProjectVersion.txt` 声明目标版本。原中国版版本号中的 `c1` 导致 Unity 6 包管理器的自动升级解析失败，已按实际安装的目标编辑器更新声明。
+- 按目标编辑器的内置兼容清单更新开发工具包 `1.0.2`、URP `17.3.0`、Timeline `1.8.12`、uGUI `2.0.0`、Visual Scripting `1.9.11`。TextMeshPro 使用 uGUI 内提供的实现，移除独立旧包声明；保留现有字体资源和 GUID。
+- 保留官方 Newtonsoft `3.2.1` 和 glTFast `6.14.1`。`Packages/packages-lock.json` 已由目标编辑器解析更新。
+- Rigidbody 的旧 `velocity`、`drag` 调用迁移为 `linearVelocity`、`linearDamping`。对象查找 API 使用新版接口，集合查找保留原有 InstanceID 排序语义。
+- 修正 `_Sandbox/TMP_Examples` 下两份旧示例的 UV 类型与网格写入方式，保留新版 TextMeshPro 的四维 UV 数据。
+- TMP Essential Resources 已更新，编辑器主场景画面已观察到中文按钮正常显示。后续键鼠迁移记录见 `InputSystem迁移.md`；用户安装的 Input System `1.19.0` 和 Newtonsoft `3.2.2` 已保留。
+- 现有 URP 全局设置迁移至新版序列化格式，关闭兼容模式；运行时检查确认 Render Graph 已启用。材质保留原 Shader 引用，URP 升级器更新相关材质版本。
+- 四个现有构建场景已通过目标编辑器打开并保存；场景脚本 GUID 集合相对基线无变化。
+- `Tools/RunUnityTests.ps1` 和 GitHub Actions 的编辑器路径更新为目标版本。测试脚本增加版本核对，避免使用其他版本打开迁移后的项目。工作流使用仓库现有的 Windows x64 自托管 runner，不再以旧编辑器版本标签限制调度。
+- 新增编辑器工具 `UnityMigrationValidation`，菜单为 `Tools > Validation > Validate Build Scenes`，检查构建场景中的缺失脚本与 Renderer 材质 Shader，并生成报告；同时提供四场景 Windows 构建验证入口。
+
+## 实测结果
+
+| 检查 | 2022 基线 | Unity 6000.3.17f1 |
+| --- | --- | --- |
+| EditMode 剧情进度测试 | 7/7 通过 | 7/7 通过，退出码 0 |
+| PlayMode 主场景初始化、聊天场景往返、楼层传送 | 3/3 通过 | 3/3 通过，退出码 0 |
+| 四个构建场景打开与保存 | 主场景编辑器画面已观察 | 4/4 成功 |
+| 场景 Renderer 材质 Shader 检查 | 未做同项基线扫描 | 四场景均未报告错误 |
+| Render Graph | URP 14 | 已启用 |
+| 四场景 Windows 开发构建 | 未验证 | 首次构建成功、0 错误；TMP 资源和输入更新后未重建 |
+| 新版编辑器主场景画面及运行 | 不适用 | 编辑器画面和中文按钮已观察；迁移后的完整玩法未验证 |
+
+2022 基线 EditMode 保存了通过结果，但停滞在退出阶段；在日志已进入关闭阶段、结果保存超过 30 秒后结束了该基线进程。新版两组测试均正常退出。
+
+测试输出位于 `Logs/Unity6Migration/`，不纳入源代码提交：`2022-EditMode.xml`、`2022-PlayMode.xml`、`6000.3.17f1-EditMode.xml`、`6000.3.17f1-PlayMode.xml`。场景报告为 `scene-validation.json`，构建日志为 `6000.3.17f1-WindowsBuild.log`。
+
+## 2026-10-26 提交前验证与待修复画面
+
+- 重新执行构建场景检查，四场景均可读取，Render Graph 已启用；缺失脚本仍为下表三处。重新执行 PlayMode 测试，3/3 通过、0 失败，结果为 `Logs/Unity6Migration/20261026-PlayMode.xml`。
+- 人工运行已观察到主菜单和中文文本显示、驭马开始及失败界面、陶艺上色和烧制按钮、烧制完成界面与返回入口可以响应。陶艺塑形效果、驭马暂停及转向尚未充分验证，在线 AI、语音和 Quest 3 真机仍未验证。
+- 人工运行确认仍有画面问题：陶艺初始陶坯和烧制粒子呈紫红色；选择纹样后陶坯呈灰色；聊天角色部分头发呈紫红色；马身存在异常密集高光。三份陶艺纹样材质的 `_BaseMap` 与 `_MainTex` 引用为空，后续需由用户在 Inspector 核对和修复。
+- 自动检查只扫描 Renderer 材质 Shader 是否为空、是否为错误 Shader 及 `isSupported`，未覆盖所有实际渲染通道、Terrain 和运行时材质。报告中 `shaderProblems` 为空不能作为画面全部正常的依据。
+- 本次提交保存上述迁移状态，尚未开展 Shader、材质和贴图的专项修复；后续由用户操作、Codex 提供核查和指导。
+
+## 基线已有的缺失脚本
+
+以下为 Hierarchy 中的 GameObject 路径及其预制体来源，不是新脚本类名。三处对应的脚本 GUID 均已出现在基线 `1245b21` 的预制体中，且在该提交已跟踪的 `.meta` 中找不到对应 GUID；迁移未删除这些组件或猜测其替代实现。
+
+| 场景中的对象 | 项目预制体资源 | 缺失脚本 GUID |
+| --- | --- | --- |
+| `MainScene`：`Canvas/MenuPanel` | `Assets/Prefabs/MainScene/Canvas.prefab` | `6e820aaac05183d47aee65ddddb3d645` |
+| `YuScene`：`LoadManager` | `Assets/Prefabs/YuScene/OtherPanel/LoadManager.prefab` | `63aad4ae4d3101744bc14820af6ab665` |
+| `YuScene`：`Canvas/学习界面/详情展示 Variant/详情介绍/分段（2）` | `Assets/Prefabs/YuScene/StudyPanel/详情展示 Variant.prefab` | `5b89c95f197aa134c833ff9f55983437` |
+
+## 环境情况与未验证范围
+
+- 首次包下载遇到本机共享 UPM 缓存的 `EBADF` 写入错误。为完成首次解析，曾仅对一个升级进程设置 `UPM_CACHE_ROOT=D:\project\华迪杯\.utmp\unity6-upm-cache`；旧缓存未搬移或删除，未更改用户的全局缓存配置。随后不设置该变量的正常进程已完成场景检查和两组测试；共享缓存仍有元数据写入警告，之后新增包时若再次下载失败，需要独立处理该本机缓存问题。
+- 部分旧 TextMeshPro 示例仍使用弃用属性，存在非阻塞编译警告。
+- GitHub Actions runner `YuewangTower-Windows` 在检查时离线，远程 CI 执行未验证。
+- 尚未接入 OpenXR、XR Interaction Toolkit 或 Meta XR SDK；Quest 3 的 Android ARM64 构建、控制器交互、双眼显示和真机帧率均未验证。
+- 本次自动化测试未覆盖所有玩法的完整通关、在线 AI 服务、全部语音功能、所有未引用示例资源以及 Quest 3 体验。
+
+迁移前的 `main`、`TestBeta` 基线仍为 `1245b21`。切换回旧分支时需使用其对应的 2022 编辑器；Unity 6 分支使用 `6000.3.17f1`。

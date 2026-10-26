@@ -1,4 +1,5 @@
 using UnityEngine;
+using YuewangTower.Input;
 using UnityEngine.SceneManagement;
 
 public class GameUIController : MonoBehaviour
@@ -13,7 +14,7 @@ public class GameUIController : MonoBehaviour
     private move_control playerMove;
     private void Awake()
     {
-        playerMove = FindObjectOfType<move_control>();
+        playerMove = FindFirstObjectByType<move_control>();
         if (playerMove != null) playerMove.enabled = false;
     }
 
@@ -24,7 +25,7 @@ public class GameUIController : MonoBehaviour
 
     void Update()
     {
-        if (Input.GetKeyDown(KeyCode.Space))
+        if (GameInput.Pause.WasPressedThisFrame())
         {
             PauseGame();
         }

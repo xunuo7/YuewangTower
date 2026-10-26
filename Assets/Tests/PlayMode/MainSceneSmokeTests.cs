@@ -12,7 +12,7 @@ public class MainSceneSmokeTests
 {
     private static bool HasManagerComponent(string typeName)
     {
-        foreach (var component in Object.FindObjectsOfType<MonoBehaviour>(true))
+        foreach (var component in Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.InstanceID))
         {
             if (component != null && component.GetType().Name == typeName)
                 return true;

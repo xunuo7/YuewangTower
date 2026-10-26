@@ -8,7 +8,7 @@ public class BrushSystemActivator : MonoBehaviour
     void Awake()
     {
         if (brushGameManager == null)
-            brushGameManager = FindObjectOfType<BrushGameManager>();
+            brushGameManager = FindFirstObjectByType<BrushGameManager>();
 
         if (brushGameManager == null)
             Debug.LogError("[Brush] BrushGameManager not found in scene");

@@ -1,5 +1,5 @@
 param(
-    [string]$UnityPath = "D:\unity\2022.3.62f3c1\Editor\Unity.exe",
+    [string]$UnityPath = "D:\unity\6000.3.17f1\Editor\Unity.exe",
     [ValidateSet("Both", "EditMode", "PlayMode")]
     [string]$TestPlatform = "Both",
     [int]$TimeoutSeconds = 900
@@ -13,6 +13,14 @@ New-Item -ItemType Directory -Path $resultDirectory -Force | Out-Null
 
 if (-not (Test-Path -LiteralPath $UnityPath -PathType Leaf)) {
     throw "Unity executable not found: $UnityPath"
+}
+
+$versionFile = Join-Path $projectRoot "ProjectSettings\ProjectVersion.txt"
+$versionMatch = [regex]::Match((Get-Content -LiteralPath $versionFile -Raw), '(?m)^m_EditorVersion: (.+)$')
+$expectedVersion = $versionMatch.Groups[1].Value.Trim()
+$actualVersion = (Get-Item -LiteralPath $UnityPath).VersionInfo.ProductVersion.Split('_')[0]
+if ([string]::IsNullOrWhiteSpace($expectedVersion) -or $actualVersion -ne $expectedVersion) {
+    throw "Unity version mismatch: project requires $expectedVersion; selected editor is $actualVersion ($UnityPath)."
 }
 
 $minimumExpectedTests = @{

@@ -108,7 +108,7 @@ public class TowerTeleportManager : MonoBehaviour
             Rigidbody rb = player.GetComponent<Rigidbody>();
             if (rb != null)
             {
-                rb.velocity = Vector3.zero;
+                rb.linearVelocity = Vector3.zero;
                 rb.angularVelocity = Vector3.zero;
             }
 
@@ -144,7 +144,7 @@ public class TowerTeleportManager : MonoBehaviour
 
     private PlayerControl FindPlayer()
     {
-        PlayerControl player = FindObjectOfType<PlayerControl>();
+        PlayerControl player = FindFirstObjectByType<PlayerControl>();
         if (player == null)
             Debug.LogWarning("[TowerTeleport] 未找到PlayerControl");
         return player;
@@ -152,7 +152,7 @@ public class TowerTeleportManager : MonoBehaviour
 
     private PlayerCameraController FindCameraController()
     {
-        PlayerCameraController camCtrl = FindObjectOfType<PlayerCameraController>();
+        PlayerCameraController camCtrl = FindFirstObjectByType<PlayerCameraController>();
         return camCtrl;
     }
 }

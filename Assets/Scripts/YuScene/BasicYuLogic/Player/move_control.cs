@@ -1,4 +1,5 @@
 ﻿using UnityEngine;
+using YuewangTower.Input;
 
 public class move_control : MonoBehaviour
 {
@@ -11,6 +12,7 @@ public class move_control : MonoBehaviour
 
     private Vector3 startPosition;
     private Quaternion startRotation;
+    private float horizontalInput;
     private bool isGameEnded;  // 防止重复触发
 
     private void Awake()
@@ -22,7 +24,10 @@ public class move_control : MonoBehaviour
 
     void Update()
     {
-        float x = Input.GetAxis("Horizontal");
+        float target = GameInput.InspectMove.ReadValue<Vector2>().x;
+        if (target != 0f && Mathf.Sign(target) != Mathf.Sign(horizontalInput)) horizontalInput = 0f;
+        horizontalInput = Mathf.MoveTowards(horizontalInput, target, 3f * Time.deltaTime);
+        float x = horizontalInput;
         transform.Translate(x * turnSpeed * Time.deltaTime, 0, speed * Time.deltaTime);
     }
 
