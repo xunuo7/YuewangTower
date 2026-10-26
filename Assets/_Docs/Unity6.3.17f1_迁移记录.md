@@ -15,7 +15,7 @@
 - 现有 URP 全局设置迁移至新版序列化格式，关闭兼容模式；运行时检查确认 Render Graph 已启用。材质保留原 Shader 引用，URP 升级器更新相关材质版本。
 - 四个现有构建场景已通过目标编辑器打开并保存；场景脚本 GUID 集合相对基线无变化。
 - `Tools/RunUnityTests.ps1` 和 GitHub Actions 的编辑器路径更新为目标版本。测试脚本增加版本核对，避免使用其他版本打开迁移后的项目。工作流使用仓库现有的 Windows x64 自托管 runner，不再以旧编辑器版本标签限制调度。
-- 新增编辑器工具 `UnityMigrationValidation`，菜单为 `Tools > Validation > Validate Build Scenes`，检查构建场景中的缺失脚本与 Renderer 材质 Shader，并生成报告；同时提供四场景 Windows 构建验证入口。
+- 迁移期间曾使用临时编辑器工具检查构建场景中的缺失脚本与 Renderer 材质 Shader，并执行四场景 Windows 构建验证。2026-10-26 已按用户要求移除这些临时工具，历史报告保留在 `Logs/Unity6Migration/`。
 
 ## 实测结果
 
@@ -40,6 +40,15 @@
 - 人工运行确认仍有画面问题：陶艺初始陶坯和烧制粒子呈紫红色；选择纹样后陶坯呈灰色；聊天角色部分头发呈紫红色；马身存在异常密集高光。三份陶艺纹样材质的 `_BaseMap` 与 `_MainTex` 引用为空，后续需由用户在 Inspector 核对和修复。
 - 自动检查只扫描 Renderer 材质 Shader 是否为空、是否为错误 Shader 及 `isSupported`，未覆盖所有实际渲染通道、Terrain 和运行时材质。报告中 `shaderProblems` 为空不能作为画面全部正常的依据。
 - 本次提交保存上述迁移状态，尚未开展 Shader、材质和贴图的专项修复；后续由用户操作、Codex 提供核查和指导。
+
+## 2026-10-26 后续修复与工具清理
+
+- 已恢复详情介绍背景 `Assets/Art/Sprites/UI/水墨古风极简边框墨渍墨迹标题框.png` 及原 `.meta`，保留 GUID `c57e5893f3b59e943848cb5312985b2c`。资源来自 `fd6f4bd` 的历史文件，YuScene 中的 Raw Image 引用已恢复。
+- 灵雨的部分材质由用户在指导下改为 URP 材质；`新建材质.mat` 重命名为 `发带2.mat`，保留原 GUID。此前修复状态已提交并推送为 `c15d75b`。
+- 已修复 `Everiment/玩家/3D Models at 3dxy` 的马身、鬃毛、尾巴和马蹄材质。三张颜色图使用 Default、sRGB；清除误用颜色图的 Normal Map。复用现有 `HORBODY.mat`，新增 `HORAIR.mat`、`HORCASCO.mat`，通过 `file.fbx` 的材质重映射绑定。眼睛材质保持原配置。
+- 材质校验确认模型资源和打开的 YuScene 各有 7 个相关 Renderer 绑定正确，报告为 `Logs/Unity6Migration/yu-horse-materials.json`。编辑器及 Play Mode 场景视图已观察到棕色马身、黑色鬃尾；用户随后确认显示正常。完整玩法及 Quest 3 真机仍未验证。
+- 已移除本次新增的临时迁移/验证菜单脚本、临时启动脚本及本地诊断脚本和 Process Monitor 工具。删除前以管理员权限备份并核对明确清单中的 15 个文件：源、备份均为 2,282,621 字节，逐文件 SHA-256 一致。清理报告为 `Logs/Unity6Migration/repair-tools-cleanup.json`，备份及报告均不纳入 Git。
+- 保留运行时 `GameInput`、输入 Actions、输入测试、原有 `MaterialURPConverter` 和 `Tools/RunUnityTests.ps1`。
 
 ## 基线已有的缺失脚本
 
