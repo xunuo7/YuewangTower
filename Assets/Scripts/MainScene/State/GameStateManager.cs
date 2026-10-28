@@ -37,7 +37,6 @@ public class NPCGameStateManager : MonoBehaviour
     // 状态变量
     private NPCSessionState currentNPCSession = null;
     private bool isReturningFromMiniGame = false;
-    private bool isFirstLoad = true;
     private bool isRestoringState = false;
 
     #region 单例和初始化
@@ -252,11 +251,6 @@ public class NPCGameStateManager : MonoBehaviour
     private void OnUnitySceneLoaded(Scene scene, LoadSceneMode mode)
     {
         DebugLog($"Unity场景加载: {scene.name}, 模式={mode}");
-
-        if (isFirstLoad && scene.name != miniGameSceneName)
-        {
-            isFirstLoad = false;
-        }
 
         // 如果是从小游戏返回
         if (isReturningFromMiniGame && scene.name != miniGameSceneName)

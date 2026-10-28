@@ -18,7 +18,6 @@ public class ChatManager : MonoBehaviour
 
     #region 动画控制
     [SerializeField] private Animator m_Animator;
-    [SerializeField] private bool m_IsVoiceMode = true;
     [SerializeField] private bool m_CreateVoiceMode = false;
     #endregion
 
@@ -42,7 +41,6 @@ public class ChatManager : MonoBehaviour
     private const string COLOR_LINGYU = "green";
     private const string COLOR_THINKING = "#808080";
     private string m_PendingAiPrefix = "";
-    private string m_CurrentAiResponse = "";
     #endregion
 
     #region 历史记录
@@ -90,7 +88,6 @@ public class ChatManager : MonoBehaviour
         inputField.text = "";
         displayText.text += $"\n<color={COLOR_VISITOR}>访客:</color> {_msg}\n";
         m_PendingAiPrefix = $"<color={COLOR_LINGYU}>灵雨:</color> ";
-        m_CurrentAiResponse = "";
         displayText.text += $"<color={COLOR_THINKING}>灵雨: 思考中...</color>";
 
         DeepSeekDialogueManager.GetInstance().SendMessageToDeepSeek(_msg, CallBack);
@@ -114,7 +111,6 @@ public class ChatManager : MonoBehaviour
         inputField.text = "";
         displayText.text += $"\n<color={COLOR_VISITOR}>访客:</color> {_msg}\n";
         m_PendingAiPrefix = $"<color={COLOR_LINGYU}>灵雨:</color> ";
-        m_CurrentAiResponse = "";
         displayText.text += $"<color={COLOR_THINKING}>灵雨: 思考中...</color>";
 
         SetAnimator("state", 1);
@@ -140,14 +136,6 @@ public class ChatManager : MonoBehaviour
         m_ChatHistory.Add(_response);
 
         SpeakText(_response);
-
-        m_CurrentAiResponse = _response;
-
-        if (!m_IsVoiceMode)
-        {
-            StartTypeWords(_response);
-            return;
-        }
 
         StartTypeWords(_response);
     }
@@ -254,7 +242,6 @@ public class ChatManager : MonoBehaviour
         }
 
         m_PendingAiPrefix = "";
-        m_CurrentAiResponse = "";
         SetAnimator("state", 0);
     }
 

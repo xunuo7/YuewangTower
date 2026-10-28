@@ -143,18 +143,4 @@ public class MenuButtonManager : MonoBehaviour
         Application.Quit();
     }
 
-    /// <summary>
-    /// 隐藏所有面板
-    /// </summary>
-    private void HideAllPanels()
-    {
-        if (menuPanel != null)
-            menuPanel.SetActive(false);
-
-        if (startPanel != null)
-            startPanel.SetActive(false);
-
-        if (settingPanel != null)
-            settingPanel.SetActive(false);
-    }
 }

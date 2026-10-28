@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Xml.Serialization;
+﻿using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -10,11 +7,6 @@ public class ShowText : MonoBehaviour
     [SerializeField] private int letterPerSecond;//显示的速度
     private Text dialogText;
     public string dialog;
-
-    private void Start()
-    {
-
-    }
 
     private void Awake()
     {
@@ -31,7 +23,6 @@ public class ShowText : MonoBehaviour
             dialogText.text += letter;
             yield return new WaitForSeconds(1f / letterPerSecond);//字体显示停顿时间
         }
-        //FindObjectOfType<GameStart>().animator.SetInteger("",0);
     }
 
 }

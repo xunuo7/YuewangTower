@@ -506,6 +506,5 @@ Shader "Stone/Concrete_dust_road/Tiles" {
             ENDCG
         }
     }
-    FallBack "Standard (Roughness setup)"
     CustomEditor "ShaderForgeMaterialInspector"
 }

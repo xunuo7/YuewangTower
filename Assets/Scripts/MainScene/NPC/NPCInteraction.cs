@@ -199,7 +199,6 @@ public class NPCInteraction : MonoBehaviour
         {
             if (dialoguesModern != null)
             {
-                dialoguesModern.SetNPCID(npcID);
                 dialoguesModern.SetNPCInteraction(this);
             }
             dialogueBridge.TriggerDialogue();
@@ -207,7 +206,6 @@ public class NPCInteraction : MonoBehaviour
         // 如果没有桥接器，使用直接方式
         else if (dialoguesModern != null)
         {
-            dialoguesModern.SetNPCID(npcID);
             dialoguesModern.SetNPCInteraction(this);
             dialoguesModern.gameObject.SetActive(true);
 

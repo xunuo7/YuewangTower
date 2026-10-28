@@ -34,7 +34,6 @@ public class DialoguesModern : MonoBehaviour
     private int currentIndex = 0;
     private bool isTyping = false;
     private Coroutine typingCoroutine;
-    private string currentNPCID = "";
     private NPCInteraction currentNPCInteraction;
 
     private bool isDialogueActive = false;
@@ -86,10 +85,6 @@ public class DialoguesModern : MonoBehaviour
     {
         if (returnButton != null) returnButton.SetActive(false);
         if (GameButton != null) GameButton.SetActive(false);
-    }
-
-    void Update()
-    {
     }
 
     void LoadDialogues()
@@ -277,14 +272,6 @@ public class DialoguesModern : MonoBehaviour
         }
 
         isTyping = false;
-    }
-
-    /// <summary>
-    /// 设置当前NPC的ID
-    /// </summary>
-    public void SetNPCID(string npcID)
-    {
-        currentNPCID = npcID;
     }
 
     /// <summary>

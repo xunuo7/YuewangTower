@@ -118,12 +118,6 @@ public class ChatSceneVisibilityManager : MonoBehaviour
         Log("游戏重置，隐藏AI按钮");
     }
 
-    private void ShowAIButton()
-    {
-        if (aiButton != null)
-            aiButton.SetActive(true);
-    }
-
     private void HideAIButton()
     {
         if (aiButton != null)

@@ -31,11 +31,6 @@ public class PlayerControl : MonoBehaviour
     #endregion
 
     Transform MainCamera;
-    private Vector3 startplayerPos;
-    private Quaternion startplayerRot;
-    private Vector3 startcameraPos;
-    private Quaternion startcameraRot;
-
     new Rigidbody rigidbody;
     private float baseMoveSpeed;
 
@@ -71,13 +66,9 @@ public class PlayerControl : MonoBehaviour
 
         if (MainCamera != null)
         {
-            startcameraPos = MainCamera.position;
-            startcameraRot = MainCamera.rotation;
             fov = MainCamera.GetComponent<Camera>().fieldOfView;
             defaultFov = fov;
         }
-        startplayerPos = transform.position;
-        startplayerRot = transform.rotation;
 
         rigidbody = GetComponent<Rigidbody>();
         baseMoveSpeed = move_speed;

@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using UnityEngine;
 using System.Collections.Generic;
 
@@ -55,40 +54,6 @@ public class NPCDialogueStoryBridge : MonoBehaviour
     public event Action OnDialogueStarted;
     public event Action OnDialogueEnded;
     public event Action<string> OnConditionFailed;
-
-    private void Start()
-    {
-        RegisterToStorySystem();
-    }
-
-    private void OnDestroy()
-    {
-        UnsubscribeFromStoryEvents();
-    }
-
-    private void RegisterToStorySystem()
-    {
-        if (StoryProgressionManager.Instance != null)
-        {
-            StoryProgressionManager.OnFlagChanged += OnFlagChanged;
-        }
-        else
-        {
-            Debug.LogWarning("[NPCDialogueStoryBridge] StoryProgressionManager.Instance 为空，跳过注册");
-        }
-    }
-
-    private void UnsubscribeFromStoryEvents()
-    {
-        if (StoryProgressionManager.Instance != null)
-        {
-            StoryProgressionManager.OnFlagChanged -= OnFlagChanged;
-        }
-    }
-
-    private void OnFlagChanged(string flagKey, bool value)
-    {
-    }
 
     public void TriggerDialogue()
     {

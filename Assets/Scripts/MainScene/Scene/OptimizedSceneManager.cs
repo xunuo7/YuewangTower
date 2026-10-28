@@ -443,14 +443,8 @@ public class OptimizedSceneManager : MonoBehaviour
         asyncLoad.allowSceneActivation = false;
         loadingOperations[sceneName] = asyncLoad;
 
-        float progress = 0f;
         while (!asyncLoad.isDone)
         {
-            progress = Mathf.Clamp01(asyncLoad.progress / 0.9f);
-
-            // 更新加载界面进度
-            UpdateLoadingProgress(progress);
-
             if (asyncLoad.progress >= 0.9f)
             {
                 // 等待一帧，确保场景准备就绪
@@ -942,17 +936,6 @@ public class OptimizedSceneManager : MonoBehaviour
         {
             loadingScreenInstance.SetActive(false);
         }
-    }
-
-    /// <summary>
-    /// 更新加载进度
-    /// </summary>
-    private void UpdateLoadingProgress(float progress)
-    {
-        if (loadingScreenInstance == null) return;
-
-        // 可以在这里添加进度条更新逻辑
-        // 例如：loadingScreenInstance.GetComponent<LoadingScreen>().UpdateProgress(progress);
     }
 
     #endregion
