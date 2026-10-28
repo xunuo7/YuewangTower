@@ -40,7 +40,10 @@ function Invoke-UnityTestPlatform {
     Remove-Item -LiteralPath $resultPath -Force -ErrorAction SilentlyContinue
     Remove-Item -LiteralPath $logPath -Force -ErrorAction SilentlyContinue
 
-    $arguments = '-batchmode -nographics ' +
+    # EditMode 可无图形运行；PlayMode 需要真实图形设备，否则场景中的
+    # RenderTexture 在 NullGfxDevice 下创建失败并被测试框架视为错误。
+    $graphicsArgument = if ($Platform -eq 'EditMode') { '-nographics ' } else { '' }
+    $arguments = '-batchmode ' + $graphicsArgument +
         '-projectPath "' + $projectRoot + '" ' +
         '-runTests -testPlatform ' + $Platform + ' ' +
         '-testResults "' + $resultPath + '" ' +
