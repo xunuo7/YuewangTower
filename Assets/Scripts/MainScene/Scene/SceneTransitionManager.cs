@@ -5,8 +5,8 @@ using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// 场景过渡管理器 - 提供淡入淡出过渡效果
-/// 支持：协程方式、事件回调、异步加载整合
+/// 场景过渡管理器：只保留淡入淡出（ScreenFader）和 Canvas 配置。
+/// 场景加载/卸载/返回统一由 OptimizedSceneManager 负责。
 /// </summary>
 public class SceneTransitionManager : MonoBehaviour
 {
@@ -29,12 +29,9 @@ public class SceneTransitionManager : MonoBehaviour
     [Header("调试")]
     [SerializeField] private bool logTransitions = true;
 
-    private float currentAlpha = 0f;
-    private bool isFading = false;
-    private Action onFadeOutComplete;
-    private Action onFadeInComplete;
+    private ScreenFader fader;
 
-    public bool IsFading => isFading;
+    public bool IsFading => fader != null && fader.IsFading;
 
     private void Awake()
     {
@@ -43,6 +40,7 @@ public class SceneTransitionManager : MonoBehaviour
             Instance = this;
             DontDestroyOnLoad(gameObject);
             SetupCanvas();
+            fader = new ScreenFader(this, fadeCanvas, fadeImage, fadeColor, minFadeDisplayTime, Log);
         }
         else
         {
@@ -53,14 +51,10 @@ public class SceneTransitionManager : MonoBehaviour
     private void SetupCanvas()
     {
         if (fadeCanvas == null && autoCreateCanvas)
-        {
             CreateFadeCanvas();
-        }
 
         if (fadeCanvas != null)
-        {
             fadeCanvas.gameObject.SetActive(false);
-        }
 
         ApplyCustomImage();
     }
@@ -102,82 +96,24 @@ public class SceneTransitionManager : MonoBehaviour
 
     public void FadeOut(Action onComplete = null)
     {
-        if (isFading)
+        if (fader == null)
         {
-            Log("正在过渡中，忽略FadeOut请求");
+            onComplete?.Invoke();
             return;
         }
 
-        onFadeOutComplete = onComplete;
-        StartCoroutine(FadeOutCoroutine());
+        fader.FadeOut(fadeDuration, onComplete);
     }
 
     public void FadeIn(Action onComplete = null)
     {
-        if (isFading)
+        if (fader == null)
         {
-            Log("正在过渡中，忽略FadeIn请求");
+            onComplete?.Invoke();
             return;
         }
 
-        onFadeInComplete = onComplete;
-        StartCoroutine(FadeInCoroutine());
-    }
-
-    private IEnumerator FadeOutCoroutine()
-    {
-        isFading = true;
-        fadeCanvas.gameObject.SetActive(true);
-
-        float elapsed = 0f;
-        float startAlpha = currentAlpha;
-
-        while (elapsed < fadeDuration)
-        {
-            elapsed += Time.unscaledDeltaTime;
-            currentAlpha = Mathf.Lerp(startAlpha, 1f, elapsed / fadeDuration);
-            fadeImage.color = new Color(fadeColor.r, fadeColor.g, fadeColor.b, currentAlpha);
-            yield return null;
-        }
-
-        currentAlpha = 1f;
-        fadeImage.color = new Color(fadeColor.r, fadeColor.g, fadeColor.b, 1f);
-
-        Log("淡出完成");
-
-        if (minFadeDisplayTime > 0)
-            yield return new WaitForSecondsRealtime(minFadeDisplayTime);
-
-        isFading = false;
-        onFadeOutComplete?.Invoke();
-        onFadeOutComplete = null;
-    }
-
-    private IEnumerator FadeInCoroutine()
-    {
-        isFading = true;
-        fadeCanvas.gameObject.SetActive(true);
-
-        float elapsed = 0f;
-        float startAlpha = currentAlpha;
-
-        while (elapsed < fadeDuration)
-        {
-            elapsed += Time.unscaledDeltaTime;
-            currentAlpha = Mathf.Lerp(startAlpha, 0f, elapsed / fadeDuration);
-            fadeImage.color = new Color(fadeColor.r, fadeColor.g, fadeColor.b, currentAlpha);
-            yield return null;
-        }
-
-        currentAlpha = 0f;
-        fadeImage.color = new Color(fadeColor.r, fadeColor.g, fadeColor.b, 0f);
-        fadeCanvas.gameObject.SetActive(false);
-
-        isFading = false;
-        Log("淡入完成");
-
-        onFadeInComplete?.Invoke();
-        onFadeInComplete = null;
+        fader.FadeIn(fadeDuration, onComplete);
     }
 
     public void LoadSceneWithTransition(string sceneName, Action onSceneLoaded = null)
@@ -188,20 +124,16 @@ public class SceneTransitionManager : MonoBehaviour
     private IEnumerator LoadSceneRoutine(string sceneName, Action onSceneLoaded)
     {
         FadeOut();
-        yield return new WaitUntil(() => !isFading || currentAlpha >= 0.99f);
+        yield return new WaitUntil(() => !IsFading || (fader != null && fader.CurrentAlpha >= 0.99f));
         yield return new WaitForSeconds(0.1f);
 
         AsyncOperation asyncLoad = SceneManager.LoadSceneAsync(sceneName);
         while (!asyncLoad.isDone)
-        {
             yield return null;
-        }
 
         Log($"场景加载完成: {sceneName}");
-
         yield return null;
         onSceneLoaded?.Invoke();
-
         FadeIn();
     }
 
@@ -213,20 +145,16 @@ public class SceneTransitionManager : MonoBehaviour
     private IEnumerator UnloadSceneRoutine(string sceneName, Action onSceneUnloaded)
     {
         FadeOut();
-        yield return new WaitUntil(() => !isFading || currentAlpha >= 0.99f);
+        yield return new WaitUntil(() => !IsFading || (fader != null && fader.CurrentAlpha >= 0.99f));
         yield return new WaitForSeconds(0.1f);
 
         AsyncOperation asyncUnload = SceneManager.UnloadSceneAsync(sceneName);
         while (!asyncUnload.isDone)
-        {
             yield return null;
-        }
 
         Log($"场景卸载完成: {sceneName}");
-
         yield return null;
         onSceneUnloaded?.Invoke();
-
         FadeIn();
     }
 
@@ -238,20 +166,15 @@ public class SceneTransitionManager : MonoBehaviour
     private IEnumerator ReturnToMainRoutine(Action onReturned)
     {
         FadeOut();
-        yield return new WaitUntil(() => !isFading || currentAlpha >= 0.99f);
+        yield return new WaitUntil(() => !IsFading || (fader != null && fader.CurrentAlpha >= 0.99f));
         yield return new WaitForSeconds(0.1f);
 
         if (OptimizedSceneManager.Instance != null)
-        {
             OptimizedSceneManager.Instance.ReturnToMainScene();
-        }
         else
-        {
             SceneManager.LoadScene("MainScene");
-        }
 
         yield return new WaitForSeconds(0.3f);
-
         onReturned?.Invoke();
         FadeIn();
     }
@@ -264,10 +187,7 @@ public class SceneTransitionManager : MonoBehaviour
     public void SetFadeColor(Color color)
     {
         fadeColor = color;
-        if (fadeImage != null)
-        {
-            fadeImage.color = new Color(fadeColor.r, fadeColor.g, fadeColor.b, currentAlpha);
-        }
+        fader?.SetColor(color);
     }
 
     private void Log(string message)
