@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using Unity.Profiling;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 
 /// <summary>
@@ -275,7 +276,10 @@ public class OptimizedSceneManager : MonoBehaviour
         if (reload)
         {
             using (LoadActivateMarker.Auto())
+            {
                 ClearSubSceneLighting(sceneName);
+                SyncAdditiveSceneComponents(sceneName);
+            }
 
             if (debugLogs)
                 Debug.Log($"[SceneFlow] 子场景重新加载完成: {sceneName}");
@@ -287,6 +291,7 @@ public class OptimizedSceneManager : MonoBehaviour
         {
             DisableMainSceneCamera();
             ClearSubSceneLighting(sceneName);
+            SyncAdditiveSceneComponents(sceneName);
         }
 
         yield return new WaitForSeconds(minLoadDelay);
@@ -333,6 +338,7 @@ public class OptimizedSceneManager : MonoBehaviour
     private void RecoverMainSceneState()
     {
         EnableMainSceneCamera();
+        RestoreMainSceneComponents();
 
         Scene mainScene = SceneManager.GetSceneByName(mainSceneName);
         if (mainScene.IsValid())
@@ -584,6 +590,55 @@ public class OptimizedSceneManager : MonoBehaviour
                 if (cam.CompareTag("MainCamera"))
                     cam.enabled = false;
             }
+        }
+    }
+
+    /// <summary>
+    /// 叠加场景激活后只保留一套全局单例组件：EventSystem 用主场景的，
+    /// AudioListener 用子场景的（存在时），避免每帧重复告警。
+    /// </summary>
+    private void SyncAdditiveSceneComponents(string subSceneName)
+    {
+        Scene subScene = SceneManager.GetSceneByName(subSceneName);
+        Scene mainScene = SceneManager.GetSceneByName(mainSceneName);
+
+        SetComponentsEnabled<EventSystem>(subScene, false);
+        SetComponentsEnabled<AudioListener>(mainScene, !HasEnabledComponent<AudioListener>(subScene));
+    }
+
+    private void RestoreMainSceneComponents()
+    {
+        Scene mainScene = SceneManager.GetSceneByName(mainSceneName);
+        SetComponentsEnabled<AudioListener>(mainScene, true);
+        SetComponentsEnabled<EventSystem>(mainScene, true);
+    }
+
+    private static bool HasEnabledComponent<T>(Scene scene) where T : Behaviour
+    {
+        if (!scene.IsValid())
+            return false;
+
+        foreach (GameObject obj in scene.GetRootGameObjects())
+        {
+            foreach (T component in obj.GetComponentsInChildren<T>(true))
+            {
+                if (component.enabled)
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static void SetComponentsEnabled<T>(Scene scene, bool enabled) where T : Behaviour
+    {
+        if (!scene.IsValid())
+            return;
+
+        foreach (GameObject obj in scene.GetRootGameObjects())
+        {
+            foreach (T component in obj.GetComponentsInChildren<T>(true))
+                component.enabled = enabled;
         }
     }
 
