@@ -28,13 +28,11 @@ public class ChatSceneVisibilityManager : MonoBehaviour
 
         HideAIButton();
         SubscribeToSceneEvents();
-        SubscribeToGameEvents();
     }
 
     private void OnDestroy()
     {
         UnsubscribeFromSceneEvents();
-        UnsubscribeFromGameEvents();
     }
 
     private void SubscribeToSceneEvents()
@@ -52,22 +50,6 @@ public class ChatSceneVisibilityManager : MonoBehaviour
         {
             OptimizedSceneManager.Instance.OnSceneLoaded -= OnSubSceneLoaded;
             OptimizedSceneManager.Instance.OnReturnedToMain -= OnReturnedToMain;
-        }
-    }
-
-    private void SubscribeToGameEvents()
-    {
-        if (GameFlowManager.Instance != null)
-        {
-            GameFlowManager.OnGameReset += OnGameReset;
-        }
-    }
-
-    private void UnsubscribeFromGameEvents()
-    {
-        if (GameFlowManager.Instance != null)
-        {
-            GameFlowManager.OnGameReset -= OnGameReset;
         }
     }
 
@@ -111,11 +93,6 @@ public class ChatSceneVisibilityManager : MonoBehaviour
     {
         isInSubScene = false;
         Log("返回主场景");
-    }
-
-    private void OnGameReset()
-    {
-        Log("游戏重置，隐藏AI按钮");
     }
 
     private void HideAIButton()

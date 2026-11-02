@@ -367,25 +367,4 @@ public class InteractionGate : MonoBehaviour
         failMessageUI.SetActive(false);
     }
 
-    public bool IsInteractionAllowed()
-    {
-        CheckConditions();
-        return canInteract;
-    }
-
-    public void ForceUnlock()
-    {
-        canInteract = true;
-        OnInteractionAllowed?.Invoke();
-    }
-
-    public void ForceLock()
-    {
-        canInteract = false;
-    }
-
-    public string GetGateId()
-    {
-        return gateId;
-    }
 }

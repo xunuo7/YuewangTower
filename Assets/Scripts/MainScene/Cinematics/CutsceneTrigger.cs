@@ -21,7 +21,6 @@ public class CutsceneTrigger : MonoBehaviour
     [Header("事件")]
     public UnityEvent OnCutsceneStarted;
     public UnityEvent OnCutsceneFinished;
-    public UnityEvent OnTriggerFailed;
     public UnityEvent OnConditionsNotMet;
 
     private bool hasTriggered = false;
@@ -236,22 +235,6 @@ public class CutsceneTrigger : MonoBehaviour
     private void OnTriggerExit(Collider other)
     {
         if (triggerType == TriggerType.OnTriggerExit && other.CompareTag("Player"))
-        {
-            TryTrigger();
-        }
-    }
-
-    public void OnButtonPressed()
-    {
-        if (triggerType == TriggerType.OnButtonClick)
-        {
-            TryTrigger();
-        }
-    }
-
-    public void TriggerFromEvent(string eventId)
-    {
-        if (triggerType == TriggerType.OnEvent)
         {
             TryTrigger();
         }

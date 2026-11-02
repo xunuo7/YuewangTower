@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -16,11 +15,6 @@ public class GameFlowManager : MonoBehaviour
 
     [Header("调试")]
     [SerializeField] private bool logFlowEvents = true;
-
-    public static event Action OnGameStarted;
-    public static event Action OnGamePaused;
-    public static event Action OnGameResumed;
-    public static event Action OnGameReset;
 
     private bool isGameActive = false;
     private bool isPaused = false;
@@ -57,7 +51,6 @@ public class GameFlowManager : MonoBehaviour
             SceneManager.sceneLoaded += OnSceneLoaded;
 
         isGameActive = false;
-        OnGameStarted?.Invoke();
         Log("游戏流程初始化完成");
     }
 
@@ -97,7 +90,6 @@ public class GameFlowManager : MonoBehaviour
         if (isPaused) return;
         isPaused = true;
         Time.timeScale = 0f;
-        OnGamePaused?.Invoke();
         Log("游戏已暂停");
     }
 
@@ -109,7 +101,6 @@ public class GameFlowManager : MonoBehaviour
         if (!isPaused) return;
         isPaused = false;
         Time.timeScale = 1f;
-        OnGameResumed?.Invoke();
         Log("游戏已恢复");
     }
 
@@ -125,21 +116,6 @@ public class GameFlowManager : MonoBehaviour
         }
 
         Time.timeScale = 1f;
-    }
-
-    /// <summary>
-    /// 重置游戏流程
-    /// </summary>
-    public void ResetGame()
-    {
-        isGameActive = false;
-        isPaused = false;
-        Time.timeScale = 1f;
-
-        PlayerControl.iscanplay = false;
-
-        OnGameReset?.Invoke();
-        Log("游戏流程已重置");
     }
 
     private void Log(string message)
