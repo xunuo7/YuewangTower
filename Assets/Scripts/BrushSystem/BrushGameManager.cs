@@ -162,7 +162,7 @@ public class BrushGameManager : MonoBehaviour
         if (brushCursor != null)
             brushCursor.gameObject.SetActive(true);
 
-        Time.timeScale = 0f;
+        GameFlowManager.Instance?.PauseGame();
     }
 
     public void ExitDrawModeAndRecognize()
@@ -198,7 +198,7 @@ public class BrushGameManager : MonoBehaviour
         if (gestureHandler != null)
             gestureHandler.TryRecognize();
 
-        Time.timeScale = 1f;
+        GameFlowManager.Instance?.ResetTimeScale();
 
         PlayerControl.instance?.SetCanPlay(true);
 

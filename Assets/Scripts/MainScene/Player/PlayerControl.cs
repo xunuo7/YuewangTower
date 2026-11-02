@@ -7,21 +7,14 @@ public class PlayerControl : MonoBehaviour
     public static PlayerControl instance;
 
     public static bool iscanplay = false;
-    public static bool mouseleftRot = true;
 
     #region 运动参数
     public float move_speed = 5f;
-    public float speedX = 3;
-    public float speedY = 3;
     public float jumpForce = 8f;
     public float groundCheckDistance = 0.2f;
     public LayerMask groundLayer;
     public float airControlFactor = 0.8f;
     public float maxFallSpeed = 20f;
-
-    float minimumY = -60F;
-    float maximumY = 60F;
-    float rotationY = 0F;
 
     float zoomSensitivity = 2;
     float minFov = 10;
@@ -48,8 +41,6 @@ public class PlayerControl : MonoBehaviour
     private float verticalInput = 0f;
     private float fallMultiplier = 2.5f;
     private float lowJumpMultiplier = 2f;
-
-    float inputtime = 0;
 
     void Awake()
     {
@@ -107,7 +98,6 @@ public class PlayerControl : MonoBehaviour
     public void SetCanPlay(bool canPlay)
     {
         iscanplay = canPlay;
-        mouseleftRot = true;
         horizontalInput = 0f;
         verticalInput = 0f;
 
@@ -146,7 +136,6 @@ public class PlayerControl : MonoBehaviour
 
         CheckGround();
         HandleJump();
-        ViewMove();
 
         if (GameInput.Sprint.WasPressedThisFrame())
             move_speed = baseMoveSpeed * 2;
@@ -274,49 +263,12 @@ public class PlayerControl : MonoBehaviour
         }
     }
 
-    void ViewMove()
-    {
-        if (MainCamera == null) return;
-
-        if (mouseleftRot)
-        {
-            if (GameInput.Primary.IsPressed())
-            {
-                inputtime += Time.deltaTime;
-                if (inputtime >= 0.5f)
-                {
-                    transform.Rotate(0, GameInput.Look.ReadValue<Vector2>().x * speedX, 0);
-                    rotationY -= GameInput.Look.ReadValue<Vector2>().y * speedY;
-                    rotationY = Mathf.Clamp(rotationY, minimumY, maximumY);
-                    MainCamera.localEulerAngles = new Vector3(rotationY, 0, 0);
-                }
-            }
-        }
-        if (GameInput.Primary.WasReleasedThisFrame())
-            inputtime = 0;
-
-        if (GameInput.Secondary.WasPressedThisFrame())
-        {
-            rotationY = MainCamera.localEulerAngles.x;
-            if (rotationY >= 300) rotationY -= 360;
-        }
-        if (GameInput.Secondary.IsPressed())
-        {
-            transform.Rotate(0, GameInput.Look.ReadValue<Vector2>().x * speedX, 0);
-            rotationY -= GameInput.Look.ReadValue<Vector2>().y * speedY;
-            rotationY = Mathf.Clamp(rotationY, minimumY, maximumY);
-            MainCamera.localEulerAngles = new Vector3(rotationY, 0, 0);
-        }
-    }
-
-    public void ForceReset(bool canPlay, bool resetMouseRot)
+    public void ForceReset(bool canPlay)
     {
         iscanplay = canPlay;
-        mouseleftRot = resetMouseRot;
 
         horizontalInput = 0f;
         verticalInput = 0f;
-        inputtime = 0f;
         lastJumpInputTime = 0f;
         lastJumpTime = 0f;
 
@@ -324,12 +276,6 @@ public class PlayerControl : MonoBehaviour
         {
             rigidbody.linearVelocity = Vector3.zero;
             rigidbody.angularVelocity = Vector3.zero;
-        }
-
-        rotationY = 0f;
-        if (MainCamera != null)
-        {
-            MainCamera.localEulerAngles = Vector3.zero;
         }
 
         RefreshReferences();

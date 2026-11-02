@@ -1,23 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<test-run id="2" testcasecount="3" result="Passed" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-10-06 08:49:47Z" end-time="2026-10-06 08:50:00Z" duration="13.509047">
-  <test-suite type="TestSuite" id="1000" name="越王楼：盛世重光" fullname="越王楼：盛世重光" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-10-06 08:49:47Z" end-time="2026-10-06 08:50:00Z" duration="13.509047" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
-    <properties />
-    <test-suite type="Assembly" id="1007" name="Game.Tests.PlayMode.dll" fullname="D:/project/华迪杯/Library/ScriptAssemblies/Game.Tests.PlayMode.dll" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-10-06 08:49:47Z" end-time="2026-10-06 08:50:00Z" duration="13.504878" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+<test-run id="2" testcasecount="3" result="Passed" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-02 11:35:14Z" end-time="2026-11-02 11:35:46Z" duration="31.5665313">
+  <test-suite type="TestSuite" id="1011" name="越王楼：盛世重光" fullname="越王楼：盛世重光" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-11-02 11:35:14Z" end-time="2026-11-02 11:35:46Z" duration="31.566531" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1007" name="Game.Tests.PlayMode.dll" fullname="D:/project/越王楼/Library/ScriptAssemblies/Game.Tests.PlayMode.dll" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-11-02 11:35:14Z" end-time="2026-11-02 11:35:46Z" duration="31.561094" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
       <properties>
-        <property name="_PID" value="14996" />
+        <property name="_PID" value="26728" />
         <property name="_APPDOMAIN" value="Unity Child Domain" />
         <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
       </properties>
-      <test-suite type="TestFixture" id="1001" name="MainSceneSmokeTests" fullname="MainSceneSmokeTests" classname="MainSceneSmokeTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-10-06 08:49:47Z" end-time="2026-10-06 08:49:59Z" duration="11.845471" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <test-suite type="TestFixture" id="1001" name="MainSceneSmokeTests" fullname="MainSceneSmokeTests" classname="MainSceneSmokeTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-11-02 11:35:14Z" end-time="2026-11-02 11:35:41Z" duration="26.941929" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
         <properties />
-        <test-case id="1002" name="MainScene_InitializesExpectedManagers" fullname="MainSceneSmokeTests.MainScene_InitializesExpectedManagers" methodname="MainScene_InitializesExpectedManagers" classname="MainSceneSmokeTests" runstate="Runnable" seed="1233528416" result="Passed" start-time="2026-10-06 08:49:47Z" end-time="2026-10-06 08:49:59Z" duration="11.835807" asserts="0">
+        <test-case id="1002" name="MainScene_InitializesExpectedManagers" fullname="MainSceneSmokeTests.MainScene_InitializesExpectedManagers" methodname="MainScene_InitializesExpectedManagers" classname="MainSceneSmokeTests" runstate="Runnable" seed="2016833647" result="Passed" start-time="2026-11-02 11:35:14Z" end-time="2026-11-02 11:35:41Z" duration="26.925990" asserts="0">
           <properties>
             <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
           </properties>
-          <output><![CDATA[The referenced script (Unknown) on this Behaviour is missing!
-The referenced script (Unknown) on this Behaviour is missing!
-"node_0" mesh has over 2,097,152 triangles in it, and is using the Fast Midphase option. This might cause certain collisions to not be detected correctly due to an issue in the physics engine. If you observe that in your project, a workaround could be to turn off the Fast Midphase option for this particular mesh.
-DontDestroyOnLoad only works for root GameObjects or components on root GameObjects.
+          <output><![CDATA[DontDestroyOnLoad only works for root GameObjects or components on root GameObjects.
 DontDestroyOnLoad only works for root GameObjects or components on root GameObjects.
 [Story] StoryProgressionManager 初始化完成，当前Act: 1
 DontDestroyOnLoad only works for root GameObjects or components on root GameObjects.
@@ -37,15 +39,15 @@ DontDestroyOnLoad only works for root GameObjects or components on root GameObje
 ]]></output>
         </test-case>
       </test-suite>
-      <test-suite type="TestFixture" id="1005" name="MainSceneTowerTeleportTests" fullname="MainSceneTowerTeleportTests" classname="MainSceneTowerTeleportTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-10-06 08:49:59Z" end-time="2026-10-06 08:49:59Z" duration="0.754816" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <test-suite type="TestFixture" id="1005" name="MainSceneTowerTeleportTests" fullname="MainSceneTowerTeleportTests" classname="MainSceneTowerTeleportTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-11-02 11:35:41Z" end-time="2026-11-02 11:35:45Z" duration="3.527659" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
         <properties />
-        <test-case id="1006" name="FloorThree_InvalidFloor_AndExit_FollowConfiguredTargets" fullname="MainSceneTowerTeleportTests.FloorThree_InvalidFloor_AndExit_FollowConfiguredTargets" methodname="FloorThree_InvalidFloor_AndExit_FollowConfiguredTargets" classname="MainSceneTowerTeleportTests" runstate="Runnable" seed="614056567" result="Passed" start-time="2026-10-06 08:49:59Z" end-time="2026-10-06 08:49:59Z" duration="0.750088" asserts="0">
+        <test-case id="1006" name="FloorThree_InvalidFloor_AndExit_FollowConfiguredTargets" fullname="MainSceneTowerTeleportTests.FloorThree_InvalidFloor_AndExit_FollowConfiguredTargets" methodname="FloorThree_InvalidFloor_AndExit_FollowConfiguredTargets" classname="MainSceneTowerTeleportTests" runstate="Runnable" seed="900427197" result="Passed" start-time="2026-11-02 11:35:41Z" end-time="2026-11-02 11:35:45Z" duration="3.516543" asserts="0">
           <properties>
             <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
           </properties>
           <output><![CDATA[[ChatSceneVisibility] AIButton 显示
-The referenced script (Unknown) on this Behaviour is missing!
-The referenced script (Unknown) on this Behaviour is missing!
 DontDestroyOnLoad only works for root GameObjects or components on root GameObjects.
 DontDestroyOnLoad only works for root GameObjects or components on root GameObjects.
 [Story] StoryProgressionManager 初始化完成，当前Act: 1
@@ -75,7 +77,7 @@ DontDestroyOnLoad only works for root GameObjects or components on root GameObje
 === CameraController.ForceReset 完成 ===
 [TowerTeleport] 传送完成，当前塔层: 3
 [TowerTeleport] 无效的楼层: 0
-[SceneTransition] 正在过渡中，忽略FadeOut请求
+[SceneTransition] 正在过渡中，忽略 FadeOut 请求
 [SceneTransition] 淡入完成
 [TowerTeleport] 玩家已传送到: Cube, 位置: (573.66, 50.49, 654.37)
 === CameraController.ForceReset 被调用 ===
@@ -89,15 +91,15 @@ DontDestroyOnLoad only works for root GameObjects or components on root GameObje
 ]]></output>
         </test-case>
       </test-suite>
-      <test-suite type="TestFixture" id="1003" name="SceneLoadingTests" fullname="SceneLoadingTests" classname="SceneLoadingTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-10-06 08:49:59Z" end-time="2026-10-06 08:50:00Z" duration="0.903365" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <test-suite type="TestFixture" id="1003" name="SceneLoadingTests" fullname="SceneLoadingTests" classname="SceneLoadingTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-11-02 11:35:45Z" end-time="2026-11-02 11:35:46Z" duration="1.089866" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
         <properties />
-        <test-case id="1004" name="LoadChatScene_ThenReturn_UnloadsSubSceneAndRaisesEvents" fullname="SceneLoadingTests.LoadChatScene_ThenReturn_UnloadsSubSceneAndRaisesEvents" methodname="LoadChatScene_ThenReturn_UnloadsSubSceneAndRaisesEvents" classname="SceneLoadingTests" runstate="Runnable" seed="1441099698" result="Passed" start-time="2026-10-06 08:49:59Z" end-time="2026-10-06 08:50:00Z" duration="0.902036" asserts="0">
+        <test-case id="1004" name="LoadChatScene_ThenReturn_UnloadsSubSceneAndRaisesEvents" fullname="SceneLoadingTests.LoadChatScene_ThenReturn_UnloadsSubSceneAndRaisesEvents" methodname="LoadChatScene_ThenReturn_UnloadsSubSceneAndRaisesEvents" classname="SceneLoadingTests" runstate="Runnable" seed="2041083123" result="Passed" start-time="2026-11-02 11:35:45Z" end-time="2026-11-02 11:35:46Z" duration="1.088134" asserts="0">
           <properties>
             <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
           </properties>
           <output><![CDATA[[ChatSceneVisibility] AIButton 显示
-The referenced script (Unknown) on this Behaviour is missing!
-The referenced script (Unknown) on this Behaviour is missing!
 DontDestroyOnLoad only works for root GameObjects or components on root GameObjects.
 DontDestroyOnLoad only works for root GameObjects or components on root GameObjects.
 [Story] StoryProgressionManager 初始化完成，当前Act: 1
@@ -117,10 +119,9 @@ DontDestroyOnLoad only works for root GameObjects or components on root GameObje
 [Story] Flag设置: inYueWangTower = False
 [Story] Flag设置: cutscene2_triggered = False
 主场景已加载: MainScene
-开始加载子场景: ChatScene
-[SaveMainScenePlayerState] 已保存相机位置: (500.00, 13.50, 500.00)
-[SaveMainScenePlayerState] 已保存玩家状态: 位置=(500.00, 11.50, 500.00), 旋转=(0.00000, 1.00000, 0.00000, 0.00000)
-开始异步加载: ChatScene
+[SceneFlow] 开始 LoadSubScene(ChatScene)
+[SceneFlow] 已保存玩家状态: 位置=(500.00, 11.70, 500.00), 旋转=(0.00000, 1.00000, 0.00000, 0.00000)
+[SceneFlow] 开始异步加载: ChatScene
 There can be only one active Event System.
 [GameFlow] 其他场景加载完成: ChatScene, 模式: Additive
 [GameFlow] 其他场景加载完成: ChatScene, 模式: Additive
@@ -130,8 +131,13 @@ CameraController 场景已加载: ChatScene, 重新查找playerBody
 已重新设置playerBody引用（主场景查找）: Player
 MiniGameExit 初始化完成
 There are 2 event systems in the scene. Please ensure there is always exactly one event system in the scene
-场景激活: ChatScene
-已清除子场景 ChatScene 的光照影响
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
 There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
 There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
 There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
@@ -144,28 +150,29 @@ There are 2 audio listeners in the scene. Please ensure there is always exactly 
 There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
 There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
 There are 2 event systems in the scene. Please ensure there is always exactly one event system in the scene
-子场景加载完成: ChatScene，当前场景数: 2
+[SceneFlow] 场景激活: ChatScene
+[SceneFlow] 已清除子场景 ChatScene 的光照影响
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 event systems in the scene. Please ensure there is always exactly one event system in the scene
+[SceneFlow] 子场景加载完成: ChatScene，当前场景数: 2
 [ChatSceneVisibility] 子场景加载: ChatScene，隐藏AI按钮
 [NPCInteraction] 场景加载: ChatScene, miniGameSceneName=ChinaScene, 是否匹配=False
 [NPCInteraction] 场景加载: ChatScene, miniGameSceneName=, 是否匹配=False
 [NPCInteraction] 场景加载: ChatScene, miniGameSceneName=YuScene, 是否匹配=False
-开始返回主场景，当前子场景: ChatScene
-已启用主场景的MainCamera
-开始异步卸载: ChatScene
+[SceneFlow] 结束 LoadSubScene(ChatScene)，耗时 0.66s
+[SceneFlow] 开始 ReturnToMain
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 event systems in the scene. Please ensure there is always exactly one event system in the scene
+[SceneFlow] 已启用主场景 MainCamera
+[SceneFlow] 开始异步卸载: ChatScene
 There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
 [NPCInteraction] 场景卸载: ChatScene
 [NPCInteraction] 场景卸载: ChatScene
 [NPCInteraction] 场景卸载: ChatScene
-场景卸载完成: ChatScene
-[RestoreMainScenePlayerState] 开始恢复, hasSavedPlayerState=True, savedPos=(500.00, 11.50, 500.00)
-[RestoreMainScenePlayerState] 检查对象: Directional Light
-[RestoreMainScenePlayerState] 检查对象: Terrain
-[RestoreMainScenePlayerState] 检查对象: Player
-[RestoreMainScenePlayerState] 找到PlayerControl: Player, 当前Pos=(500.00, 12.00, 500.00)
-[RestoreMainScenePlayerState] 已恢复玩家位置: (500.00, 11.50, 500.00)
-[RestoreMainScenePlayerState] 已恢复Player控制: Player
-[RestoreMainScenePlayerState] 找到PlayerCameraController: Main Camera, 当前Pos=(500.00, 13.50, 500.00), xRotation=0
-[RestoreMainScenePlayerState] 已恢复玩家位置: (500.00, 11.50, 500.00)
+[SceneFlow] 场景卸载完成: ChatScene
+[SceneFlow] 已启用主场景 MainCamera
 === CameraController.ForceReset 被调用 ===
 组件启用状态: True
 鼠标状态: 锁定=None, 可见=False
@@ -173,13 +180,15 @@ There are 2 audio listeners in the scene. Please ensure there is always exactly 
 强制重新查找playerBody引用
 已重新设置playerBody引用（主场景查找）: Player
 === CameraController.ForceReset 完成 ===
-[RestoreMainScenePlayerState] 已调用ForceReset, 之后Pos=(500.00, 13.50, 500.00), xRotation=0
-已刷新主场景光照
-已返回主场景，当前场景数: 1
+[SceneFlow] 玩家和相机状态已恢复
+[SceneFlow] 已刷新主场景光照
+[SceneFlow] 已返回主场景，当前场景数: 1
 [ChatSceneVisibility] 返回主场景
 [NPCInteraction] 返回主场景
 [NPCInteraction] 返回主场景
 [NPCInteraction] 返回主场景
+[SceneFlow] 结束 ReturnToMain，耗时 0.19s
+Saving results to: C:/Users/20586/AppData/LocalLow/DefaultCompany/越王楼：盛世重光\TestResults.xml
 ]]></output>
         </test-case>
       </test-suite>

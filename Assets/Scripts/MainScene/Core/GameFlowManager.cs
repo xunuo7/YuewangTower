@@ -114,6 +114,20 @@ public class GameFlowManager : MonoBehaviour
     }
 
     /// <summary>
+    /// 强制恢复时间缩放，供场景返回/重置等流程使用。
+    /// </summary>
+    public void ResetTimeScale()
+    {
+        if (isPaused)
+        {
+            ResumeGame();
+            return;
+        }
+
+        Time.timeScale = 1f;
+    }
+
+    /// <summary>
     /// 重置游戏流程
     /// </summary>
     public void ResetGame()

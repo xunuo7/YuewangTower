@@ -1,50 +1,90 @@
 <?xml version="1.0" encoding="utf-8"?>
-<test-run id="2" testcasecount="7" result="Passed" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-10-03 12:14:36Z" end-time="2026-10-03 12:14:36Z" duration="0.0376696">
-  <test-suite type="TestSuite" id="1015" name="越王楼：盛世重光" fullname="越王楼：盛世重光" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-10-03 12:14:36Z" end-time="2026-10-03 12:14:36Z" duration="0.037670" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
-    <properties />
-    <test-suite type="Assembly" id="1024" name="Game.Tests.EditMode.dll" fullname="D:/project/华迪杯/Library/ScriptAssemblies/Game.Tests.EditMode.dll" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-10-03 12:14:36Z" end-time="2026-10-03 12:14:36Z" duration="0.026159" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+<test-run id="2" testcasecount="12" result="Passed" total="12" passed="12" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-02 11:34:47Z" end-time="2026-11-02 11:34:53Z" duration="5.8629057">
+  <test-suite type="TestSuite" id="1000" name="越王楼：盛世重光" fullname="越王楼：盛世重光" runstate="Runnable" testcasecount="12" result="Passed" start-time="2026-11-02 11:34:47Z" end-time="2026-11-02 11:34:53Z" duration="5.862906" total="12" passed="12" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1009" name="Game.Tests.EditMode.dll" fullname="D:/project/越王楼/Library/ScriptAssemblies/Game.Tests.EditMode.dll" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-11-02 11:34:35Z" end-time="2026-11-02 11:34:35Z" duration="0.027769" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
       <properties>
-        <property name="_PID" value="19640" />
+        <property name="_PID" value="22476" />
         <property name="_APPDOMAIN" value="Unity Child Domain" />
         <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
       </properties>
-      <test-suite type="TestFixture" id="1016" name="StoryProgressionManagerTests" fullname="StoryProgressionManagerTests" classname="StoryProgressionManagerTests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-10-03 12:14:36Z" end-time="2026-10-03 12:14:36Z" duration="0.025227" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <test-suite type="TestFixture" id="1001" name="StoryProgressionManagerTests" fullname="StoryProgressionManagerTests" classname="StoryProgressionManagerTests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-11-02 11:34:35Z" end-time="2026-11-02 11:34:35Z" duration="0.026762" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
         <properties />
-        <test-case id="1021" name="AddProgress_AccumulatesFromCurrentValue" fullname="StoryProgressionManagerTests.AddProgress_AccumulatesFromCurrentValue" methodname="AddProgress_AccumulatesFromCurrentValue" classname="StoryProgressionManagerTests" runstate="Runnable" seed="1546166107" result="Passed" start-time="2026-10-03 12:14:36Z" end-time="2026-10-03 12:14:36Z" duration="0.010642" asserts="0">
+        <test-case id="1006" name="AddProgress_AccumulatesFromCurrentValue" fullname="StoryProgressionManagerTests.AddProgress_AccumulatesFromCurrentValue" methodname="AddProgress_AccumulatesFromCurrentValue" classname="StoryProgressionManagerTests" runstate="Runnable" seed="1984631094" result="Passed" start-time="2026-11-02 11:34:35Z" end-time="2026-11-02 11:34:35Z" duration="0.012055" asserts="0">
           <properties />
           <output><![CDATA[[Story] Progress设置: collectibles = 2
 [Story] Progress设置: collectibles = 5
 ]]></output>
         </test-case>
-        <test-case id="1020" name="AdvanceToAct_UpdatesCurrentAct" fullname="StoryProgressionManagerTests.AdvanceToAct_UpdatesCurrentAct" methodname="AdvanceToAct_UpdatesCurrentAct" classname="StoryProgressionManagerTests" runstate="Runnable" seed="1224145573" result="Passed" start-time="2026-10-03 12:14:36Z" end-time="2026-10-03 12:14:36Z" duration="0.000772" asserts="0">
+        <test-case id="1005" name="AdvanceToAct_UpdatesCurrentAct" fullname="StoryProgressionManagerTests.AdvanceToAct_UpdatesCurrentAct" methodname="AdvanceToAct_UpdatesCurrentAct" classname="StoryProgressionManagerTests" runstate="Runnable" seed="1226142745" result="Passed" start-time="2026-11-02 11:34:35Z" end-time="2026-11-02 11:34:35Z" duration="0.000668" asserts="0">
           <properties />
           <output><![CDATA[[Story] 剧情推进至 Act 2: Act 2
 ]]></output>
         </test-case>
-        <test-case id="1019" name="CheckCondition_SupportsBooleanAndIntegerValues" fullname="StoryProgressionManagerTests.CheckCondition_SupportsBooleanAndIntegerValues" methodname="CheckCondition_SupportsBooleanAndIntegerValues" classname="StoryProgressionManagerTests" runstate="Runnable" seed="729011160" result="Passed" start-time="2026-10-03 12:14:36Z" end-time="2026-10-03 12:14:36Z" duration="0.002401" asserts="0">
+        <test-case id="1004" name="CheckCondition_SupportsBooleanAndIntegerValues" fullname="StoryProgressionManagerTests.CheckCondition_SupportsBooleanAndIntegerValues" methodname="CheckCondition_SupportsBooleanAndIntegerValues" classname="StoryProgressionManagerTests" runstate="Runnable" seed="1215477107" result="Passed" start-time="2026-11-02 11:34:35Z" end-time="2026-11-02 11:34:35Z" duration="0.002171" asserts="0">
           <properties />
           <output><![CDATA[[Story] Flag设置: door_open = True
 [Story] Progress设置: horse_game_score = 2
 ]]></output>
         </test-case>
-        <test-case id="1022" name="SetFlag_RaisesEventOnlyWhenValueChanges" fullname="StoryProgressionManagerTests.SetFlag_RaisesEventOnlyWhenValueChanges" methodname="SetFlag_RaisesEventOnlyWhenValueChanges" classname="StoryProgressionManagerTests" runstate="Runnable" seed="81864991" result="Passed" start-time="2026-10-03 12:14:36Z" end-time="2026-10-03 12:14:36Z" duration="0.000888" asserts="0">
+        <test-case id="1007" name="SetFlag_RaisesEventOnlyWhenValueChanges" fullname="StoryProgressionManagerTests.SetFlag_RaisesEventOnlyWhenValueChanges" methodname="SetFlag_RaisesEventOnlyWhenValueChanges" classname="StoryProgressionManagerTests" runstate="Runnable" seed="1881947373" result="Passed" start-time="2026-11-02 11:34:35Z" end-time="2026-11-02 11:34:35Z" duration="0.000949" asserts="0">
           <properties />
           <output><![CDATA[[Story] Flag设置: event_flag = True
 ]]></output>
         </test-case>
-        <test-case id="1017" name="SetFlag_ThenGetFlag_ReturnsUpdatedValue" fullname="StoryProgressionManagerTests.SetFlag_ThenGetFlag_ReturnsUpdatedValue" methodname="SetFlag_ThenGetFlag_ReturnsUpdatedValue" classname="StoryProgressionManagerTests" runstate="Runnable" seed="805626001" result="Passed" start-time="2026-10-03 12:14:36Z" end-time="2026-10-03 12:14:36Z" duration="0.000548" asserts="0">
+        <test-case id="1002" name="SetFlag_ThenGetFlag_ReturnsUpdatedValue" fullname="StoryProgressionManagerTests.SetFlag_ThenGetFlag_ReturnsUpdatedValue" methodname="SetFlag_ThenGetFlag_ReturnsUpdatedValue" classname="StoryProgressionManagerTests" runstate="Runnable" seed="1861947618" result="Passed" start-time="2026-11-02 11:34:35Z" end-time="2026-11-02 11:34:35Z" duration="0.000502" asserts="0">
           <properties />
           <output><![CDATA[[Story] Flag设置: test_flag = True
 ]]></output>
         </test-case>
-        <test-case id="1018" name="SetProgress_ThenGetProgress_ReturnsUpdatedValue" fullname="StoryProgressionManagerTests.SetProgress_ThenGetProgress_ReturnsUpdatedValue" methodname="SetProgress_ThenGetProgress_ReturnsUpdatedValue" classname="StoryProgressionManagerTests" runstate="Runnable" seed="1778680541" result="Passed" start-time="2026-10-03 12:14:36Z" end-time="2026-10-03 12:14:36Z" duration="0.000505" asserts="0">
+        <test-case id="1003" name="SetProgress_ThenGetProgress_ReturnsUpdatedValue" fullname="StoryProgressionManagerTests.SetProgress_ThenGetProgress_ReturnsUpdatedValue" methodname="SetProgress_ThenGetProgress_ReturnsUpdatedValue" classname="StoryProgressionManagerTests" runstate="Runnable" seed="59665031" result="Passed" start-time="2026-11-02 11:34:35Z" end-time="2026-11-02 11:34:35Z" duration="0.000473" asserts="0">
           <properties />
           <output><![CDATA[[Story] Progress设置: test_progress = 3
 ]]></output>
         </test-case>
-        <test-case id="1023" name="TriggerEvent_RaisesStoryEventWithMatchingId" fullname="StoryProgressionManagerTests.TriggerEvent_RaisesStoryEventWithMatchingId" methodname="TriggerEvent_RaisesStoryEventWithMatchingId" classname="StoryProgressionManagerTests" runstate="Runnable" seed="1207075049" result="Passed" start-time="2026-10-03 12:14:36Z" end-time="2026-10-03 12:14:36Z" duration="0.000715" asserts="0">
+        <test-case id="1008" name="TriggerEvent_RaisesStoryEventWithMatchingId" fullname="StoryProgressionManagerTests.TriggerEvent_RaisesStoryEventWithMatchingId" methodname="TriggerEvent_RaisesStoryEventWithMatchingId" classname="StoryProgressionManagerTests" runstate="Runnable" seed="532125729" result="Passed" start-time="2026-11-02 11:34:35Z" end-time="2026-11-02 11:34:35Z" duration="0.000653" asserts="0">
           <properties />
           <output><![CDATA[[Story] 事件触发: test_story_event
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+    <test-suite type="Assembly" id="1017" name="Game.Tests.Input.dll" fullname="D:/project/越王楼/Library/ScriptAssemblies/Game.Tests.Input.dll" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-11-02 11:34:47Z" end-time="2026-11-02 11:34:53Z" duration="5.776782" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="22476" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestFixture" id="1010" name="DesktopInputTests" fullname="DesktopInputTests" classname="DesktopInputTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-11-02 11:34:47Z" end-time="2026-11-02 11:34:47Z" duration="0.290693" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1013" name="ArrowKeys_OperateInspectionWithoutMovingMainPlayer" fullname="DesktopInputTests.ArrowKeys_OperateInspectionWithoutMovingMainPlayer" methodname="ArrowKeys_OperateInspectionWithoutMovingMainPlayer" classname="DesktopInputTests" runstate="Runnable" seed="89849023" result="Passed" start-time="2026-11-02 11:34:35Z" end-time="2026-11-02 11:34:39Z" duration="4.018422" asserts="0">
+          <properties />
+        </test-case>
+        <test-case id="1014" name="BrushKeyOverride_PreservesExistingInspectorCustomization" fullname="DesktopInputTests.BrushKeyOverride_PreservesExistingInspectorCustomization" methodname="BrushKeyOverride_PreservesExistingInspectorCustomization" classname="DesktopInputTests" runstate="Runnable" seed="1415909201" result="Passed" start-time="2026-11-02 11:34:39Z" end-time="2026-11-02 11:34:41Z" duration="2.760295" asserts="0">
+          <properties />
+        </test-case>
+        <test-case id="1011" name="KeyboardActions_KeepPressHoldAndReleaseSemantics" fullname="DesktopInputTests.KeyboardActions_KeepPressHoldAndReleaseSemantics" methodname="KeyboardActions_KeepPressHoldAndReleaseSemantics" classname="DesktopInputTests" runstate="Runnable" seed="1091180041" result="Passed" start-time="2026-11-02 11:34:41Z" end-time="2026-11-02 11:34:44Z" duration="2.814306" asserts="0">
+          <properties />
+        </test-case>
+        <test-case id="1012" name="MouseActions_PreservePositionAndLegacySensitivity" fullname="DesktopInputTests.MouseActions_PreservePositionAndLegacySensitivity" methodname="MouseActions_PreservePositionAndLegacySensitivity" classname="DesktopInputTests" runstate="Runnable" seed="1251608046" result="Passed" start-time="2026-11-02 11:34:44Z" end-time="2026-11-02 11:34:47Z" duration="2.790458" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1015" name="SceneInputTests" fullname="SceneInputTests" classname="SceneInputTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-11-02 11:34:47Z" end-time="2026-11-02 11:34:53Z" duration="5.484777" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1016" name="BuildSceneEventSystems_UseNewUIInputWithPersistentActionReferences" fullname="SceneInputTests.BuildSceneEventSystems_UseNewUIInputWithPersistentActionReferences" methodname="BuildSceneEventSystems_UseNewUIInputWithPersistentActionReferences" classname="SceneInputTests" runstate="Runnable" seed="1794607716" result="Passed" start-time="2026-11-02 11:34:47Z" end-time="2026-11-02 11:34:53Z" duration="5.484115" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[Saving results to: C:/Users/20586/AppData/LocalLow/DefaultCompany/越王楼：盛世重光\TestResults.xml
 ]]></output>
         </test-case>
       </test-suite>

@@ -63,10 +63,7 @@ public class OptimizedSceneManager : MonoBehaviour
 
     private Vector3 savedPlayerPosition;
     private Quaternion savedPlayerRotation;
-    private Vector3 savedCameraPosition;
     private bool hasSavedPlayerState;
-    private bool useOverrideCameraPosition;
-    private Vector3 overrideCameraPosition;
 
     public string CurrentSubScene => currentSubScene;
     public string MainSceneName => mainSceneName;
@@ -181,15 +178,6 @@ public class OptimizedSceneManager : MonoBehaviour
         StartCoroutine(TransitionRoutine(currentSubScene, TransitionKind.Reload));
     }
 
-    public void SetOverrideCameraPosition(Vector3 position)
-    {
-        useOverrideCameraPosition = true;
-        overrideCameraPosition = position;
-
-        if (debugLogs)
-            Debug.Log($"[SceneFlow] 已设置相机覆盖位置: {position}");
-    }
-
     private IEnumerator TransitionRoutine(string targetScene, TransitionKind kind)
     {
         state = kind == TransitionKind.Return ? FlowState.Returning : FlowState.LoadingSub;
@@ -271,7 +259,13 @@ public class OptimizedSceneManager : MonoBehaviour
 
         if (!SceneManager.GetSceneByName(sceneName).isLoaded)
         {
-            Debug.LogError($"[SceneFlow] 场景加载失败，保持主场景: {sceneName}");
+            Debug.LogError($"[SceneFlow] 场景加载失败，恢复主场景: {sceneName}");
+            HideLoadingScreen();
+
+            if (string.IsNullOrEmpty(currentSubScene))
+                RecoverMainSceneState();
+
+            FadeIn();
             yield break;
         }
 
@@ -280,6 +274,9 @@ public class OptimizedSceneManager : MonoBehaviour
 
         if (reload)
         {
+            using (LoadActivateMarker.Auto())
+                ClearSubSceneLighting(sceneName);
+
             if (debugLogs)
                 Debug.Log($"[SceneFlow] 子场景重新加载完成: {sceneName}");
 
@@ -305,6 +302,8 @@ public class OptimizedSceneManager : MonoBehaviour
 
     private IEnumerator ReturnFlow()
     {
+        GameFlowManager.Instance?.ResetTimeScale();
+
         using (LoadActivateMarker.Auto())
             EnableMainSceneCamera();
 
@@ -318,23 +317,7 @@ public class OptimizedSceneManager : MonoBehaviour
         yield return StartCoroutine(UnloadSceneRoutine(subScene));
 
         currentSubScene = string.Empty;
-
-        Scene mainScene = SceneManager.GetSceneByName(mainSceneName);
-        if (mainScene.IsValid())
-            SceneManager.SetActiveScene(mainScene);
-
-        using (RestoreMarker.Auto())
-            RestoreMainScenePlayerState();
-
-        RestoreMainSceneLightingState();
-
-        if (Time.timeScale != 1f)
-        {
-            Time.timeScale = 1f;
-
-            if (debugLogs)
-                Debug.Log("[SceneFlow] 已重置 Time.timeScale 为 1");
-        }
+        RecoverMainSceneState();
 
         yield return new WaitForSeconds(minLoadDelay);
         HideLoadingScreen();
@@ -345,6 +328,20 @@ public class OptimizedSceneManager : MonoBehaviour
 
         OnReturnedToMain?.Invoke();
         FadeIn();
+    }
+
+    private void RecoverMainSceneState()
+    {
+        EnableMainSceneCamera();
+
+        Scene mainScene = SceneManager.GetSceneByName(mainSceneName);
+        if (mainScene.IsValid())
+            SceneManager.SetActiveScene(mainScene);
+
+        using (RestoreMarker.Auto())
+            RestoreMainScenePlayerState();
+
+        RestoreMainSceneLightingState();
     }
 
     private IEnumerator LoadSceneAdditiveRoutine(string sceneName)
@@ -634,33 +631,6 @@ public class OptimizedSceneManager : MonoBehaviour
             hasSavedPlayerState = true;
             player.SetCanPlay(false);
 
-            if (useOverrideCameraPosition)
-            {
-                savedCameraPosition = overrideCameraPosition;
-                useOverrideCameraPosition = false;
-
-                if (debugLogs)
-                    Debug.Log($"[SceneFlow] 使用覆盖相机位置: {savedCameraPosition}");
-            }
-            else
-            {
-                PlayerCameraController camCtrl = FindCameraControllerInScene(mainScene);
-                if (camCtrl != null)
-                {
-                    savedCameraPosition = camCtrl.transform.position;
-
-                    if (debugLogs)
-                        Debug.Log($"[SceneFlow] 已保存相机位置: {savedCameraPosition}");
-                }
-                else
-                {
-                    savedCameraPosition = Vector3.zero;
-
-                    if (debugLogs)
-                        Debug.LogWarning("[SceneFlow] 未找到 CameraController，相机位置设为原点");
-                }
-            }
-
             if (debugLogs)
                 Debug.Log($"[SceneFlow] 已保存玩家状态: 位置={savedPlayerPosition}, 旋转={savedPlayerRotation}");
 
@@ -669,22 +639,6 @@ public class OptimizedSceneManager : MonoBehaviour
 
         if (debugLogs)
             Debug.LogWarning("未在主场景中找到 PlayerControl");
-    }
-
-    private PlayerCameraController FindCameraControllerInScene(Scene targetScene)
-    {
-        if (!targetScene.IsValid())
-            return null;
-
-        GameObject[] rootObjects = targetScene.GetRootGameObjects();
-        foreach (GameObject obj in rootObjects)
-        {
-            PlayerCameraController camCtrl = obj.GetComponentInChildren<PlayerCameraController>();
-            if (camCtrl != null)
-                return camCtrl;
-        }
-
-        return null;
     }
 
     private PlayerControl FindPlayerControlInScene(Scene targetScene)

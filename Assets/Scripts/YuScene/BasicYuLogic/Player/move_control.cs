@@ -38,13 +38,13 @@ public class move_control : MonoBehaviour
         if (other.CompareTag("barrier"))
         {
             isGameEnded = true;
-            Time.timeScale = 0;
+            GameFlowManager.Instance?.PauseGame();
             GameOver.SetActive(true);
         }
         else if (other.CompareTag("Finish"))
         {
             isGameEnded = true;
-            Time.timeScale = 0;
+            GameFlowManager.Instance?.PauseGame();
             SuccessPanel.SetActive(true);
         }
     }

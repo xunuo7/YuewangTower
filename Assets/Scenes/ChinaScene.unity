@@ -1478,7 +1478,7 @@ PrefabInstance:
     - target: {fileID: 5074512353664290214, guid: c9d6edf40236ba44db95caf273978d5f, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 10302, guid: 0000000000000000f000000000000000, type: 0}
+      objectReference: {fileID: 2100000, guid: fb6f46a5dac64388a21a961094c73e98, type: 2}
     - target: {fileID: 5074512353664290214, guid: c9d6edf40236ba44db95caf273978d5f, type: 3}
       propertyPath: 'm_Materials.Array.data[1]'
       value: 
@@ -3991,8 +3991,8 @@ Transform:
   m_GameObject: {fileID: 2013994518}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 0, y: -0.7, z: 0}
+  m_LocalScale: {x: 2, y: 1.5, z: 2}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1268413132}

@@ -327,7 +327,7 @@ public class NPCGameStateManager : MonoBehaviour
         PlayerControl playerControl = FindFirstObjectByType<PlayerControl>();
         if (playerControl != null)
         {
-            playerControl.ForceReset(true, true);
+            playerControl.ForceReset(true);
         }
 
         // 4. 恢复光标状态

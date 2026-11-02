@@ -4,7 +4,8 @@ using UnityEngine.SceneManagement;
 
 public class PlayerCameraController : MonoBehaviour
 {
-    public float mouseSensitivity = 100f;
+    // Look 输入已在 Input Actions 中按 0.1 缩放；直接乘像素 delta，避免帧率影响手感。
+    public float mouseSensitivity = 4.2f;
     public float xRotation = 0f;
     public Transform playerBody;
     public Vector3 InitialLocalPosition { get; private set; }
@@ -48,8 +49,9 @@ public class PlayerCameraController : MonoBehaviour
             return;
         }
 
-        mouseX = GameInput.Look.ReadValue<Vector2>().x * mouseSensitivity * Time.deltaTime;
-        mouseY = GameInput.Look.ReadValue<Vector2>().y * mouseSensitivity * Time.deltaTime;
+        Vector2 look = GameInput.Look.ReadValue<Vector2>();
+        mouseX = look.x * mouseSensitivity;
+        mouseY = look.y * mouseSensitivity;
 
         xRotation -= mouseY;
         xRotation = Mathf.Clamp(xRotation, -70f, 70f);

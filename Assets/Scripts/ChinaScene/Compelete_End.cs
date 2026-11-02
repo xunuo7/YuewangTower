@@ -31,7 +31,7 @@ public class Compelete_End : MonoBehaviour
         yield return new WaitForSeconds(0.5f);
 
         End.SetActive(true);
-        Time.timeScale = 0f;
+        GameFlowManager.Instance?.PauseGame();
 
         print_Button.gameObject.SetActive(false);
         print_Button.Scroll.SetActive(false);
@@ -41,7 +41,7 @@ public class Compelete_End : MonoBehaviour
 
     public void Reset()
     {
-        Time.timeScale = 1.0f;
+        GameFlowManager.Instance?.ResetTimeScale();
 
         if (OptimizedSceneManager.Instance != null)
         {

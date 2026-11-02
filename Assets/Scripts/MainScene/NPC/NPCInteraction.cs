@@ -336,11 +336,6 @@ public class NPCInteraction : MonoBehaviour
             Debug.LogError("[OnMiniGameButtonClick] dialoguesModern 为空！请检查 Inspector 中的赋值");
         }
 
-        if (OptimizedSceneManager.Instance != null)
-        {
-            OptimizedSceneManager.Instance.SetOverrideCameraPosition(originalCamPosition);
-        }
-
         LoadMiniGame();
     }
 

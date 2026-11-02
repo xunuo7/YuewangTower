@@ -20,7 +20,7 @@ public class GameUIController : MonoBehaviour
 
     private void Start()
     {
-        Time.timeScale = 1; 
+        GameFlowManager.Instance?.ResetTimeScale(); 
     }
 
     void Update()
@@ -38,29 +38,29 @@ public class GameUIController : MonoBehaviour
         ui_start.SetActive(false);
         ui_pause.SetActive(false);
         ui_success.SetActive(false); 
-        Time.timeScale = 1;
+        GameFlowManager.Instance?.ResetTimeScale();
         if (playerMove != null) playerMove.enabled = true;
     }
     public void RestartGame()//结束面板中[重新开始]Button,暂停面板中[退出游戏]Button,但是都有点问题，后续需要优化结构
     {
         SceneManager.LoadScene("YuScene");
-        Time.timeScale = 1;
+        GameFlowManager.Instance?.ResetTimeScale();
         ui_gameover.SetActive(false);
         ui_success.SetActive(false);
     }
     public void PauseGame()
     {
         ui_pause.SetActive(true);
-        Time.timeScale = 0;
+        GameFlowManager.Instance?.PauseGame();
     }
     public void ReturnToGame()//暂停界面中[继续游戏]Button
     {
         ui_pause.SetActive(false);
-        Time.timeScale = 1;
+        GameFlowManager.Instance?.ResetTimeScale();
     }
     public void ShowStartPanel()//开始面板中[开始游戏]Button
     {
-        Time.timeScale = 0;
+        GameFlowManager.Instance?.PauseGame();
         study_panel.SetActive(false);
         ui_start.SetActive(true);
         ui_pause.SetActive(false);
@@ -87,6 +87,6 @@ public class GameUIController : MonoBehaviour
         // game_panel 按需处理（通常常驻，无需改变）
 
         // 4. 重置时间缩放 → 开始面板显示时游戏暂停
-        Time.timeScale = 0;
+        GameFlowManager.Instance?.PauseGame();
     }
 }

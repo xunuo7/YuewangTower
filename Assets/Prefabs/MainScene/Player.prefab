@@ -579,7 +579,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 96039d155e7cf19448f88e36188a9cdc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  mouseSensitivity: 250
+  mouseSensitivity: 4.2
   xRotation: 0
   playerBody: {fileID: 9060615327692846981}
 --- !u!114 &6067977905352978078
