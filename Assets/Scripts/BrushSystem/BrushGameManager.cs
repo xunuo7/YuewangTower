@@ -35,9 +35,6 @@ public class BrushGameManager : MonoBehaviour
 
     public static bool IsDrawing { get; private set; }
 
-    private ColorAdjustments colorAdjustments;
-    private Vignette vignette;
-    private FilmGrain filmGrain;
     private BrushGestureHandler gestureHandler;
     private Camera mainCamera;
     private int defaultCullingMask;
@@ -55,9 +52,6 @@ public class BrushGameManager : MonoBehaviour
 
         if (drawModeVolume != null)
         {
-            drawModeVolume.profile.TryGet(out colorAdjustments);
-            drawModeVolume.profile.TryGet(out vignette);
-            drawModeVolume.profile.TryGet(out filmGrain);
             drawModeVolume.weight = 0f;
         }
 

@@ -3,8 +3,6 @@ using UnityEngine;
 
 public class BombAction : MonoBehaviour, IBrushAction
 {
-    public string GestureClass => "cherrybomb";
-
     [Header("炸弹预制体")]
     public GameObject bombPrefab;
     [Min(0.01f)] public float spawnScale = 1f;

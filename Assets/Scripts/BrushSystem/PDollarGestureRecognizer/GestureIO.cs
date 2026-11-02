@@ -27,25 +27,6 @@ namespace PDollarGestureRecognizer
             return gesture;
         }
 
-        public static Gesture ReadGestureFromFile(string fileName) {
-
-            XmlTextReader xmlReader = null;
-            Gesture gesture = null;
-
-            try {
-
-                xmlReader = new XmlTextReader(File.OpenText(fileName));
-                gesture = ReadGesture(xmlReader);
-
-            } finally {
-
-                if (xmlReader != null)
-                    xmlReader.Close();
-            }
-
-            return gesture;
-        }
-
         private static Gesture ReadGesture(XmlTextReader xmlReader)
         {
             List<Point> points = new List<Point>();

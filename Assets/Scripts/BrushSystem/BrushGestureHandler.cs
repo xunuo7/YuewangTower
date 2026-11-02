@@ -16,7 +16,6 @@ public class BrushGestureHandler : MonoBehaviour
 
     [Header("手势动作事件")]
     public UnityEngine.Events.UnityEvent<string, Vector3> OnGestureRecognized;
-    public UnityEngine.Events.UnityEvent OnGestureFailed;
 
     [Header("识别参数")]
     public float recognitionThreshold = 0.75f;
@@ -118,7 +117,6 @@ public class BrushGestureHandler : MonoBehaviour
         if (result.Score < recognitionThreshold)
         {
             ClearLines();
-            OnGestureFailed?.Invoke();
             return;
         }
 
@@ -149,15 +147,6 @@ public class BrushGestureHandler : MonoBehaviour
         }
 
         return false;
-    }
-
-    public void AddTrainingGesture(Gesture gesture)
-    {
-        if (gesture != null)
-        {
-            trainingSet.Add(gesture);
-            trainingArray = trainingSet.ToArray();
-        }
     }
 
     public void ClearLines()

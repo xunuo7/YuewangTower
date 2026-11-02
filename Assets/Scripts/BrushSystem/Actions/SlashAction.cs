@@ -2,8 +2,6 @@ using UnityEngine;
 
 public class SlashAction : MonoBehaviour, IBrushAction
 {
-    public string GestureClass => "line";
-
     [Header("切割参数")]
     public float sphereCastRadius = 3f;
     public float sphereCastDistance = 15f;
