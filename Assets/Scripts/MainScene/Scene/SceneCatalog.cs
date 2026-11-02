@@ -14,8 +14,6 @@ public sealed class SceneCatalog : ScriptableObject
     {
         public string key;
         public string sceneName;
-        public string displayName;
-        public bool allowReentry = true;
     }
 
     [SerializeField] private string mainSceneName = "MainScene";

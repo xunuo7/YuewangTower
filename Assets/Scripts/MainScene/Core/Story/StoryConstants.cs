@@ -16,17 +16,6 @@ public static class StoryFlagKeys
     /// <summary>Cutscene2已触发</summary>
     public const string CUTSCENE2_TRIGGERED = "cutscene2_triggered";
 
-    // ========== 越王楼相关 ==========
-    /// <summary>当前剧情章节</summary>
-    public const string CURRENT_ACT = "currentAct";
-
-    // ========== NPC对话相关 ==========
-    /// <summary>NPC引导对话已完成</summary>
-    public const string NPC_GUIDE_COMPLETED = "npcGuide_completed";
-
-    // ========== 游戏结局相关 ==========
-    /// <summary>游戏结束</summary>
-    public const string GAME_ENDED = "game_ended";
 }
 
 /// <summary>
@@ -36,20 +25,6 @@ public static class StoryEventIds
 {
     /// <summary>御马小游戏完成事件</summary>
     public const string YU_SCENE_COMPLETED = "yuScene_completed";
-    /// <summary>进入越王楼事件</summary>
-    public const string ENTER_YUEWANG_TOWER = "enter_yuewang_tower";
-    /// <summary>离开越王楼事件</summary>
-    public const string EXIT_YUEWANG_TOWER = "exit_yuewang_tower";
-    /// <summary>越王对话开始</summary>
-    public const string YUEWANG_DIALOGUE_START = "yuewang_dialogue_start";
-    /// <summary>越王对话结束</summary>
-    public const string YUEWANG_DIALOGUE_END = "yuewang_dialogue_end";
-    /// <summary>下雨开始</summary>
-    public const string RAIN_START = "rain_start";
-    /// <summary>下雨结束</summary>
-    public const string RAIN_END = "rain_end";
-    /// <summary>游戏结局开始</summary>
-    public const string ENDING_START = "ending_start";
 }
 
 /// <summary>
@@ -72,10 +47,4 @@ public static class SceneNames
 {
     /// <summary>主场景</summary>
     public const string MAIN = "MainScene";
-    /// <summary>越王楼场景</summary>
-    public const string YUEWANG_TOWER = "YueWangTower";
-    /// <summary>御马小游戏场景</summary>
-    public const string YU_SCENE = "YuScene";
-    /// <summary>御马小游戏场景（别名）</summary>
-    public const string MINI_GAME = "MiniGameScene";
 }

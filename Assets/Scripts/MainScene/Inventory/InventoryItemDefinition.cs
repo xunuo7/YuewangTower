@@ -30,30 +30,6 @@ public sealed class InventoryItemDefinition : ScriptableObject
     public InventoryItemCategory Category => category;
     public int MaxStack => maxStack;
 
-    public bool IsConsumable => category == InventoryItemCategory.Consumable;
-
-    public bool IsProtected =>
-        category == InventoryItemCategory.KeyItem ||
-        category == InventoryItemCategory.Quest;
-
-    public static bool IsValidItemId(string value)
-    {
-        if (string.IsNullOrEmpty(value) || value.Length != 4)
-        {
-            return false;
-        }
-
-        for (int index = 0; index < value.Length; index++)
-        {
-            if (value[index] < '0' || value[index] > '9')
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
     private void OnValidate()
     {
         itemId = itemId?.Trim() ?? string.Empty;
