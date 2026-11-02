@@ -210,19 +210,6 @@ public class StoryProgressionManager : MonoBehaviour
         return true;
     }
 
-    /// <summary>检查多个条件（所有条件都满足才返回true）</summary>
-    public bool CheckConditions(List<string> conditions)
-    {
-        if (conditions == null || conditions.Count == 0) return true;
-
-        foreach (var condition in conditions)
-        {
-            if (!CheckCondition(condition))
-                return false;
-        }
-        return true;
-    }
-
     // ========== 章节管理 ==========
 
     /// <summary>推进到指定章节</summary>
@@ -247,18 +234,6 @@ public class StoryProgressionManager : MonoBehaviour
         return $"Act {act}";
     }
 
-    /// <summary>检查是否可以进入指定章节</summary>
-    public bool CanEnterAct(int act)
-    {
-        if (storyConfig == null || storyConfig.acts == null) return true;
-
-        var actData = storyConfig.acts.Find(a => a.actNumber == act);
-        if (actData == null) return true;
-
-        // 转换条件格式并检查
-        return CheckConditions(actData.entryConditions.ConvertAll(c => $"{c.flagKey}={c.requiredValue}"));
-    }
-
     // ========== 事件系统 ==========
 
     /// <summary>触发一个事件（会被所有监听者接收）</summary>
@@ -277,36 +252,4 @@ public class StoryProgressionManager : MonoBehaviour
         }
     }
 
-    public List<string> GetAllFlags()
-    {
-        return new List<string>(flagDict.Keys);
-    }
-
-    /// <summary>重置所有Flag到初始状态</summary>
-    public void ResetAllFlags()
-    {
-        flagDict.Clear();
-        runtimeFlags.Clear();
-        Initialize();
-        Debug.Log("[Story] 所有Flag已重置");
-    }
-
-    /// <summary>获取调试信息字符串</summary>
-    public string GetDebugInfo()
-    {
-        System.Text.StringBuilder sb = new System.Text.StringBuilder();
-        sb.AppendLine("=== Story Progression Debug ===");
-        sb.AppendLine($"Current Act: {currentAct}");
-        sb.AppendLine("Flags:");
-        foreach (var kvp in flagDict)
-        {
-            sb.AppendLine($"  - {kvp.Key}: {kvp.Value}");
-        }
-        sb.AppendLine("Progress:");
-        foreach (var kvp in progressDict)
-        {
-            sb.AppendLine($"  - {kvp.Key}: {kvp.Value}");
-        }
-        return sb.ToString();
-    }
 }
