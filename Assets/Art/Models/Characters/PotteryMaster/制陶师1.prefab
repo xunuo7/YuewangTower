@@ -437,7 +437,7 @@ MonoBehaviour:
   npcID: ChinaMaster_npc
   dialoguesModern: {fileID: 0}
   cameraFocusPoint: {fileID: 3707558545090879359}
-  targetDistance: 3
+  targetDistance: -1
   clickCooldown: 0.5
   dialogueBridgeComponent: {fileID: 0}
   miniGameSceneName: ChinaScene

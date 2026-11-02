@@ -189,17 +189,17 @@ public class NPCInteraction : MonoBehaviour
         // 禁用摄像机控制器
         if (cameraController) cameraController.enabled = false;
 
-        // 计算目标位置（非正距离会让相机停在焦点上，回退到默认值）
+        // 距离为 0（或负数）时相机精确落在 focusPoint，正数时沿焦点朝向后退该距离
         Transform focus = cameraFocusPoint ? cameraFocusPoint : transform;
-        float distance = targetDistance > 0f ? targetDistance : 3f;
-        if (targetDistance <= 0f)
-            Debug.LogWarning($"[NPCInteraction] targetDistance 配置为 {targetDistance}，已按 {distance} 处理");
+        float distance = Mathf.Max(0f, targetDistance);
         Vector3 targetPos = focus.position - focus.forward * distance;
-        Vector3 lookAtPos = focus.position;
+        Quaternion targetRotation = distance > 0.001f
+            ? Quaternion.LookRotation(focus.position - targetPos)
+            : Quaternion.identity;
         Debug.Log($"[InteractionRoutine] 目标位置 | focus={focus.name}, targetDistance={distance}, targetPos={targetPos}");
 
         // 移动摄像机
-        yield return StartCoroutine(MoveCamera(targetPos, lookAtPos));
+        yield return StartCoroutine(MoveCamera(targetPos, targetRotation));
 
         // 通过对话桥接器触发对话（支持Flag分支）
         if (dialogueBridge != null)
@@ -267,9 +267,7 @@ public class NPCInteraction : MonoBehaviour
 
         if (!fromMiniGameReturn)
         {
-            Vector3 lookAtTarget = originalCamPosition + originalCamRotation * Vector3.forward;
-            Debug.Log($"[EndInteractionRoutine] lookAtTarget={lookAtTarget}");
-            yield return StartCoroutine(MoveCamera(originalCamPosition, lookAtTarget));
+            yield return StartCoroutine(MoveCamera(originalCamPosition, originalCamRotation));
         }
 
         Debug.Log($"[EndInteractionRoutine] MoveCamera完成 | 当前camera world rotation={mainCamera?.transform.rotation.eulerAngles}, localRotation={mainCamera?.transform.localRotation.eulerAngles}");
@@ -293,7 +291,7 @@ public class NPCInteraction : MonoBehaviour
         return OptimizedSceneManager.Instance != null ? OptimizedSceneManager.Instance.GetMainSceneCamera() : null;
     }
 
-    private IEnumerator MoveCamera(Vector3 targetPosition, Vector3 lookAtPosition)
+    private IEnumerator MoveCamera(Vector3 targetPosition, Quaternion targetRotation)
     {
         if (mainCamera == null)
         {
@@ -305,10 +303,9 @@ public class NPCInteraction : MonoBehaviour
         float elapsedTime = 0f;
         Vector3 startPosition = mainCamera.transform.position;
         Quaternion startRotation = mainCamera.transform.rotation;
-        Quaternion targetRotation = Quaternion.LookRotation(lookAtPosition - targetPosition);
 
         Debug.Log($"[MoveCamera] 开始 | startPos={startPosition}, startRot={startRotation.eulerAngles}");
-        Debug.Log($"[MoveCamera] 目标 | targetPos={targetPosition}, targetRot={targetRotation.eulerAngles}, lookAtPos={lookAtPosition}");
+        Debug.Log($"[MoveCamera] 目标 | targetPos={targetPosition}, targetRot={targetRotation.eulerAngles}");
 
         while (elapsedTime < duration)
         {
