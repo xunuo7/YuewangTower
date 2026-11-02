@@ -9,6 +9,7 @@ public class NPCInteraction : MonoBehaviour
     public DialoguesModern dialoguesModern;
     public Transform cameraFocusPoint;
     public float targetDistance = 3.0f;
+    public Vector3 cameraRotationOffset;
     public float clickCooldown = 0.5f;
 
     [Header("对话桥接器（可选）")]
@@ -193,9 +194,10 @@ public class NPCInteraction : MonoBehaviour
         Transform focus = cameraFocusPoint ? cameraFocusPoint : transform;
         float distance = Mathf.Max(0f, targetDistance);
         Vector3 targetPos = focus.position - focus.forward * distance;
-        Quaternion targetRotation = distance > 0.001f
+        Quaternion baseRotation = distance > 0.001f
             ? Quaternion.LookRotation(focus.position - targetPos)
             : Quaternion.identity;
+        Quaternion targetRotation = Quaternion.Euler(cameraRotationOffset) * baseRotation;
         Debug.Log($"[InteractionRoutine] 目标位置 | focus={focus.name}, targetDistance={distance}, targetPos={targetPos}");
 
         // 移动摄像机
