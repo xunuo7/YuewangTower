@@ -263,6 +263,7 @@ public class OptimizedSceneManager : MonoBehaviour
         {
             Debug.LogError($"[SceneFlow] 场景加载失败，恢复主场景: {sceneName}");
             HideLoadingScreen();
+            RestoreMainSceneComponents();
 
             if (string.IsNullOrEmpty(currentSubScene))
                 RecoverMainSceneState();
@@ -363,6 +364,11 @@ public class OptimizedSceneManager : MonoBehaviour
 
         if (debugLogs)
             Debug.Log($"[SceneFlow] 开始异步加载: {sceneName}");
+
+        // 子场景自带 EventSystem/AudioListener，加载前先停用主场景的，避免激活瞬间重复
+        Scene mainScene = SceneManager.GetSceneByName(mainSceneName);
+        SetComponentsEnabled<EventSystem>(mainScene, false);
+        SetComponentsEnabled<AudioListener>(mainScene, false);
 
         AsyncOperation asyncLoad;
         using (LoadRequestMarker.Auto())
@@ -621,6 +627,7 @@ public class OptimizedSceneManager : MonoBehaviour
         Scene mainScene = SceneManager.GetSceneByName(mainSceneName);
 
         SetComponentsEnabled<EventSystem>(subScene, false);
+        SetComponentsEnabled<EventSystem>(mainScene, true);
         SetComponentsEnabled<AudioListener>(mainScene, !HasEnabledComponent<AudioListener>(subScene));
     }
 
