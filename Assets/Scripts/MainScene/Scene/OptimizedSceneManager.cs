@@ -65,6 +65,7 @@ public class OptimizedSceneManager : MonoBehaviour
     private Vector3 savedPlayerPosition;
     private Quaternion savedPlayerRotation;
     private bool hasSavedPlayerState;
+    private Camera mainSceneCamera;
 
     public string CurrentSubScene => currentSubScene;
     public string MainSceneName => mainSceneName;
@@ -575,22 +576,39 @@ public class OptimizedSceneManager : MonoBehaviour
         }
     }
 
-    private void DisableMainSceneCamera()
+    /// <summary>
+    /// 返回主场景的 MainCamera。切换流程中直接使用该引用，避免 Camera.main 在
+    /// 摄像头启用/禁用的同一帧返回 null。
+    /// </summary>
+    public Camera GetMainSceneCamera()
     {
+        if (mainSceneCamera != null)
+            return mainSceneCamera;
+
         Scene mainScene = SceneManager.GetSceneByName(mainSceneName);
         if (!mainScene.IsValid())
-            return;
+            return null;
 
-        GameObject[] mainRootObjects = mainScene.GetRootGameObjects();
-        foreach (GameObject obj in mainRootObjects)
+        foreach (GameObject obj in mainScene.GetRootGameObjects())
         {
-            Camera[] cameras = obj.GetComponentsInChildren<Camera>();
-            foreach (Camera cam in cameras)
+            foreach (Camera cam in obj.GetComponentsInChildren<Camera>(true))
             {
                 if (cam.CompareTag("MainCamera"))
-                    cam.enabled = false;
+                {
+                    mainSceneCamera = cam;
+                    return cam;
+                }
             }
         }
+
+        return null;
+    }
+
+    private void DisableMainSceneCamera()
+    {
+        Camera cam = GetMainSceneCamera();
+        if (cam != null)
+            cam.enabled = false;
     }
 
     /// <summary>
@@ -644,20 +662,9 @@ public class OptimizedSceneManager : MonoBehaviour
 
     private void EnableMainSceneCamera()
     {
-        Scene mainScene = SceneManager.GetSceneByName(mainSceneName);
-        if (!mainScene.IsValid())
-            return;
-
-        GameObject[] mainRootObjects = mainScene.GetRootGameObjects();
-        foreach (GameObject obj in mainRootObjects)
-        {
-            Camera[] cameras = obj.GetComponentsInChildren<Camera>();
-            foreach (Camera cam in cameras)
-            {
-                if (cam.CompareTag("MainCamera"))
-                    cam.enabled = true;
-            }
-        }
+        Camera cam = GetMainSceneCamera();
+        if (cam != null)
+            cam.enabled = true;
 
         if (debugLogs)
             Debug.Log("[SceneFlow] 已启用主场景 MainCamera");

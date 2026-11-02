@@ -31,7 +31,7 @@ public class NPCInteraction : MonoBehaviour
 
     private void Start()
     {
-        mainCamera = Camera.main;
+        mainCamera = ResolveMainCamera();
 
         if (mainCamera != null)
         {
@@ -123,7 +123,7 @@ public class NPCInteraction : MonoBehaviour
 
         isInteracting = false;
 
-        mainCamera = Camera.main;
+        mainCamera = ResolveMainCamera();
         if (mainCamera != null)
         {
             cameraController = mainCamera.GetComponent<PlayerCameraController>();
@@ -163,6 +163,13 @@ public class NPCInteraction : MonoBehaviour
 
     private IEnumerator InteractionRoutine()
     {
+        mainCamera = ResolveMainCamera();
+        if (mainCamera == null)
+        {
+            Debug.LogError("[NPCInteraction] 未找到主场景 MainCamera，交互中止");
+            yield break;
+        }
+
         isInteracting = true;
 
         // 禁用玩家控制
@@ -182,11 +189,14 @@ public class NPCInteraction : MonoBehaviour
         // 禁用摄像机控制器
         if (cameraController) cameraController.enabled = false;
 
-        // 计算目标位置
+        // 计算目标位置（非正距离会让相机停在焦点上，回退到默认值）
         Transform focus = cameraFocusPoint ? cameraFocusPoint : transform;
-        Vector3 targetPos = focus.position - focus.forward * targetDistance;
+        float distance = targetDistance > 0f ? targetDistance : 3f;
+        if (targetDistance <= 0f)
+            Debug.LogWarning($"[NPCInteraction] targetDistance 配置为 {targetDistance}，已按 {distance} 处理");
+        Vector3 targetPos = focus.position - focus.forward * distance;
         Vector3 lookAtPos = focus.position;
-        Debug.Log($"[InteractionRoutine] 目标位置 | focus={focus.name}, targetDistance={targetDistance}, targetPos={targetPos}");
+        Debug.Log($"[InteractionRoutine] 目标位置 | focus={focus.name}, targetDistance={distance}, targetPos={targetPos}");
 
         // 移动摄像机
         yield return StartCoroutine(MoveCamera(targetPos, lookAtPos));
@@ -248,7 +258,7 @@ public class NPCInteraction : MonoBehaviour
     {
         Debug.Log($"[EndInteractionRoutine] 开始返回 | fromMiniGameReturn={fromMiniGameReturn}");
 
-        mainCamera = Camera.main;
+        mainCamera = ResolveMainCamera();
         if (mainCamera != null)
         {
             cameraController = mainCamera.GetComponent<PlayerCameraController>();
@@ -276,6 +286,11 @@ public class NPCInteraction : MonoBehaviour
         Cursor.visible = false;
 
         isInteracting = false;
+    }
+
+    private static Camera ResolveMainCamera()
+    {
+        return OptimizedSceneManager.Instance != null ? OptimizedSceneManager.Instance.GetMainSceneCamera() : null;
     }
 
     private IEnumerator MoveCamera(Vector3 targetPosition, Vector3 lookAtPosition)
