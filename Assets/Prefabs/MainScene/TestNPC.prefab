@@ -261,7 +261,7 @@ MonoBehaviour:
   npcID: guide_npc
   dialoguesModern: {fileID: 0}
   cameraFocusPoint: {fileID: 505666873881244487}
-  targetDistance: 0
+  targetDistance: 3
   clickCooldown: 0.5
   dialogueBridgeComponent: {fileID: 0}
   miniGameSceneName: YuScene
