@@ -1,5 +1,3 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class NPCID : MonoBehaviour
@@ -15,7 +13,7 @@ public class NPCID : MonoBehaviour
     {
         if (mainCam == null) return;
 
-        // 只计算一次方向
+        // 只锟斤拷锟斤拷一锟轿凤拷锟斤拷
         Vector3 dir = transform.position - mainCam.transform.position;
         transform.rotation = Quaternion.LookRotation(dir);
     }

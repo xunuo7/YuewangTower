@@ -39,14 +39,9 @@ public class DialoguesModern : MonoBehaviour
     private bool isDialogueActive = false;
     public string currentDialogueFile = "dialogues";
 
-    public event Action OnDialogueStarted;
     public event Action OnDialogueFinished;
-    public event Action<int, DialogueEntry> OnDialogueLineChanged;
-    public event Action<string> OnSpeakerChanged;
 
     public bool IsDialogueActive => isDialogueActive;
-    public int CurrentLineIndex => currentIndex;
-    public int TotalLines => dialogueEntries.Count;
 
     [Serializable]
     public class DialogueEntry
@@ -181,19 +176,9 @@ public class DialoguesModern : MonoBehaviour
             return;
         }
 
-        if (!isDialogueActive)
-        {
-            isDialogueActive = true;
-            OnDialogueStarted?.Invoke();
-        }
+        isDialogueActive = true;
 
         DialogueEntry entry = dialogueEntries[index];
-
-        string previousRole = currentIndex > 0 ? dialogueEntries[currentIndex - 1].roleName : "";
-        if (previousRole != entry.roleName && !string.IsNullOrEmpty(previousRole))
-        {
-            OnSpeakerChanged?.Invoke(entry.roleName);
-        }
 
         bool isRoleA = entry.roleName == "我";
 
@@ -225,8 +210,6 @@ public class DialoguesModern : MonoBehaviour
         typingCoroutine = StartCoroutine(TypewriterEffect(entry.content));
 
         UpdateButtonVisibility();
-
-        OnDialogueLineChanged?.Invoke(currentIndex, entry);
     }
 
     private void UpdateButtonVisibility()

@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 using System.Collections.Generic;
 
@@ -51,10 +50,6 @@ public class NPCDialogueStoryBridge : MonoBehaviour
     private bool hasTriggered = false;
     [SerializeField] private bool triggerOnce = true;
 
-    public event Action OnDialogueStarted;
-    public event Action OnDialogueEnded;
-    public event Action<string> OnConditionFailed;
-
     public void TriggerDialogue()
     {
         Log($"[TriggerDialogue] 被调用, triggerOnce={triggerOnce}, hasTriggered={hasTriggered}");
@@ -89,7 +84,6 @@ public class NPCDialogueStoryBridge : MonoBehaviour
             if (currentValue != condition.requiredValue)
             {
                 Log($"前置条件不满足: {condition.flagKey} = {currentValue}, 需要 = {condition.requiredValue}");
-                OnConditionFailed?.Invoke(condition.failMessage);
                 return false;
             }
         }
@@ -140,7 +134,6 @@ public class NPCDialogueStoryBridge : MonoBehaviour
         dialoguePanel.OnDialogueFinished += OnDialogueComplete;
 
         hasTriggered = true;
-        OnDialogueStarted?.Invoke();
     }
 
     private void OnDialogueComplete()
@@ -150,7 +143,6 @@ public class NPCDialogueStoryBridge : MonoBehaviour
 
         Log($"对话完成: {npcId}");
         ExecuteCompletionActions();
-        OnDialogueEnded?.Invoke();
     }
 
     private void ExecuteCompletionActions()
@@ -175,13 +167,6 @@ public class NPCDialogueStoryBridge : MonoBehaviour
     {
         hasTriggered = false;
         Log($"NPC {npcId} 触发状态已重置");
-    }
-
-    public bool HasTriggered() => hasTriggered;
-
-    public void SetDialogueFile(string dialogueFile)
-    {
-        defaultDialogueFile = dialogueFile;
     }
 
     private void Log(string message)

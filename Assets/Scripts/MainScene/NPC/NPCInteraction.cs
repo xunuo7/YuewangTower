@@ -21,7 +21,6 @@ public class NPCInteraction : MonoBehaviour
     // 私有变量
     private Camera mainCamera;
     private PlayerCameraController cameraController;
-    private Collider npcCollider;
 
     // 状态变量
     private Vector3 originalCamPosition;
@@ -38,8 +37,6 @@ public class NPCInteraction : MonoBehaviour
         {
             cameraController = mainCamera.GetComponent<PlayerCameraController>();
         }
-
-        npcCollider = GetComponent<Collider>();
 
         if (string.IsNullOrEmpty(npcID))
         {
@@ -367,49 +364,4 @@ public class NPCInteraction : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// 返回主场景按钮（可用于小游戏场景中的返回按钮）
-    /// </summary>
-    public void OnReturnToMainButtonClick()
-    {
-        ReturnToMainScene();
-    }
-
-    /// <summary>
-    /// 返回主场景
-    /// </summary>
-    public void ReturnToMainScene()
-    {
-        if (OptimizedSceneManager.Instance != null)
-        {
-            Debug.Log("[NPCInteraction] 通过OptimizedSceneManager返回主场景");
-            OptimizedSceneManager.Instance.ReturnToMainScene();
-        }
-        else
-        {
-            Debug.LogWarning("[NPCInteraction] OptimizedSceneManager未找到，使用NPCGameStateManager返回");
-
-            // 备用方案
-            if (NPCGameStateManager.Instance != null)
-            {
-                NPCGameStateManager.Instance.ReturnFromMiniGame();
-            }
-        }
-    }
-
-    /// <summary>
-    /// 检查当前是否正在交互
-    /// </summary>
-    public bool IsInteracting()
-    {
-        return isInteracting;
-    }
-
-    /// <summary>
-    /// 检查是否正在加载小游戏
-    /// </summary>
-    public bool IsMiniGameLoading()
-    {
-        return isMiniGameLoading;
-    }
 }
