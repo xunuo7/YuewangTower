@@ -542,27 +542,6 @@ public class YueWangTowerInteraction : MonoBehaviour
         return canvas != null ? canvas.transform : null;
     }
 
-    public void ForceStartFlow()
-    {
-        StartCoroutine(FullFlowSequence());
-    }
-
-    private IEnumerator FullFlowSequence()
-    {
-        if (VideoManager.Instance != null)
-        {
-            VideoManager.Instance.Play(yueWangVideoKey);
-            yield return new WaitUntil(() => !VideoManager.Instance.IsPlaying);
-        }
-
-        Debug.Log("[YueWangTower] 流程启动完成");
-    }
-
-    public bool IsInTowerState() => IsInTower;
-    public bool HasTriggeredYueWangDialogue() => hasTriggeredExitDialogue;
-    public bool IsYuSceneCompleted()
-        => StoryProgressionManager.Instance?.GetFlag(StoryFlagKeys.YU_SCENE_COMPLETED) ?? false;
-
     [ContextMenu("测试进入越王楼")]
     public void TestEnterTower() => TryEnterTower();
 

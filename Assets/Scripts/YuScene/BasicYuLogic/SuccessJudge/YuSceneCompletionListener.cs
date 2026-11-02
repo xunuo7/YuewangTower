@@ -19,8 +19,6 @@ public class YuSceneCompletionListener : MonoBehaviour
 
     private bool hasTriggered = false;
 
-    public event Action OnYuSceneCompleted;
-
     private void Start()
     {
         if (autoFindSuccessUI && successPanel == null)
@@ -57,8 +55,6 @@ public class YuSceneCompletionListener : MonoBehaviour
             StoryProgressionManager.Instance.TriggerEvent(StoryEventIds.YU_SCENE_COMPLETED);
             Log($"已设置Flag: {storyFlagKey} = true");
         }
-
-        OnYuSceneCompleted?.Invoke();
     }
 
     private void Log(string message)

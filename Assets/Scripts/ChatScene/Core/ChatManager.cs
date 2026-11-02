@@ -12,7 +12,6 @@ public class ChatManager : MonoBehaviour
     [SerializeField] private GameObject m_ChatPanel;
     public TMP_InputField inputField;
     [SerializeField] private TMP_Text displayText;
-    [SerializeField] private AudioSource m_AudioSource;
     [SerializeField] private Button m_CommitMsgBtn;
     #endregion
 
@@ -54,11 +53,6 @@ public class ChatManager : MonoBehaviour
     private Dictionary<int, int> m_UserIndexToRobotIndex = new Dictionary<int, int>();
     private int m_CurrentExpandedIndex = -1;
     #endregion
-
-    public ScrollRect scrollRect;
-
-    public System.Action OnRequestClose;
-    public System.Action OnRequestShowHistory;
 
     private void Awake()
     {
@@ -254,8 +248,6 @@ public class ChatManager : MonoBehaviour
 
         ClearChatBox();
         StartCoroutine(GetHistoryChatInfo());
-
-        OnRequestShowHistory?.Invoke();
     }
 
     public void BackChatMode()
@@ -264,8 +256,6 @@ public class ChatManager : MonoBehaviour
             m_ChatPanel.SetActive(true);
         if (m_HistoryPanel != null)
             m_HistoryPanel.SetActive(false);
-
-        OnRequestClose?.Invoke();
     }
 
     private void ClearChatBox()
@@ -378,25 +368,6 @@ public class ChatManager : MonoBehaviour
         if (m_Animator == null)
             return;
         m_Animator.SetInteger(_para, _value);
-    }
-
-    public void ShowChat()
-    {
-        if (m_ChatPanel != null)
-            m_ChatPanel.SetActive(true);
-        if (m_HistoryPanel != null)
-            m_HistoryPanel.SetActive(false);
-        gameObject.SetActive(true);
-    }
-
-    public void HideChat()
-    {
-        gameObject.SetActive(false);
-    }
-
-    public bool IsChatVisible()
-    {
-        return gameObject.activeSelf && (m_ChatPanel == null || m_ChatPanel.activeSelf);
     }
 
     public void SpeakText(string text)

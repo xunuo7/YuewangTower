@@ -330,7 +330,6 @@ public class RainEffectController : MonoBehaviour
     // ========== 查询 ==========
 
     /// <summary>检查是否正在下雨</summary>
-    public bool IsRaining() => isRaining;
 
     // ========== 日志 ==========
 

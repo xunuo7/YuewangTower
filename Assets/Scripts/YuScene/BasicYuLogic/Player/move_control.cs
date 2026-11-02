@@ -8,7 +8,6 @@ public class move_control : MonoBehaviour
     public GameObject GameOver;
     public GameObject SuccessPanel;
     public Animator animator;
-    public LayerMask groundLayer;
 
     private Vector3 startPosition;
     private Quaternion startRotation;
