@@ -23,6 +23,11 @@ public class PlayerCameraController : MonoBehaviour
         SceneManager.sceneLoaded += OnSceneLoaded;
     }
 
+    void OnDisable()
+    {
+        CursorController.SetHoldMode(false);
+    }
+
     void OnDestroy()
     {
         Camera camera = GetComponent<Camera>();
@@ -44,10 +49,9 @@ public class PlayerCameraController : MonoBehaviour
 
     void Update()
     {
-        if (GameInput.ToggleCursor.WasPressedThisFrame())
-            CursorController.Toggle();
+        CursorController.SetHoldMode(PlayerControl.iscanplay && GameInput.ToggleCursor.IsPressed());
 
-        if (!enabled || !PlayerControl.iscanplay || CursorController.IsUIMode)
+        if (!PlayerControl.iscanplay || CursorController.IsUIMode)
         {
             return;
         }
