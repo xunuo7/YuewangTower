@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using YuewangTower.Input;
 
@@ -29,6 +30,7 @@ public class NPCInteraction : MonoBehaviour
     private float lastClickTime = 0f;
     private bool isInteracting = false;
     private bool isMiniGameLoading = false;
+    private Coroutine interactionCoroutine;
 
     private void Start()
     {
@@ -157,8 +159,10 @@ public class NPCInteraction : MonoBehaviour
     public void Interact()
     {
         if (isInteracting || isMiniGameLoading) return;
+        if (dialoguesModern != null && dialoguesModern.IsDialogueActive) return;
+        if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
 
-        StartCoroutine(InteractionRoutine());
+        interactionCoroutine = StartCoroutine(InteractionRoutine());
     }
 
     private IEnumerator InteractionRoutine()
@@ -200,6 +204,14 @@ public class NPCInteraction : MonoBehaviour
 
         // 移动摄像机
         yield return StartCoroutine(MoveCamera(targetPos, targetRotation));
+        interactionCoroutine = null;
+
+        // 相机移动期间可能已进入小游戏或切到子场景，此时不再补触发对话
+        if (isMiniGameLoading || IsSubSceneActive())
+        {
+            isInteracting = false;
+            yield break;
+        }
 
         // 通过对话桥接器触发对话（支持Flag分支）
         if (dialogueBridge != null)
@@ -226,7 +238,14 @@ public class NPCInteraction : MonoBehaviour
         // 解锁鼠标
         CursorController.SetUIMode(true);
 
+        interactionCoroutine = null;
         isInteracting = false;
+    }
+
+    private static bool IsSubSceneActive()
+    {
+        return OptimizedSceneManager.Instance != null &&
+               !string.IsNullOrEmpty(OptimizedSceneManager.Instance.CurrentSubScene);
     }
 
     public void EndInteraction(bool fromMiniGameReturn = false)
@@ -352,6 +371,14 @@ public class NPCInteraction : MonoBehaviour
     private void LoadMiniGame()
     {
         isMiniGameLoading = true;
+
+        if (interactionCoroutine != null)
+        {
+            StopCoroutine(interactionCoroutine);
+            interactionCoroutine = null;
+        }
+
+        isInteracting = false;
 
         if (OptimizedSceneManager.Instance != null)
         {
