@@ -1,6 +1,5 @@
 using System.Collections;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using YuewangTower.Input;
 
@@ -160,7 +159,6 @@ public class NPCInteraction : MonoBehaviour
     {
         if (isInteracting || isMiniGameLoading) return;
         if (dialoguesModern != null && dialoguesModern.IsDialogueActive) return;
-        if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
 
         interactionCoroutine = StartCoroutine(InteractionRoutine());
     }

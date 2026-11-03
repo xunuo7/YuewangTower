@@ -21,9 +21,6 @@ namespace YuewangTower.Input
 
         public static void SetHoldMode(bool held)
         {
-            if (holdUIMode == held)
-                return;
-
             holdUIMode = held;
             Apply();
         }

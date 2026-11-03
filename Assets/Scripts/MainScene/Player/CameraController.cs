@@ -49,7 +49,8 @@ public class PlayerCameraController : MonoBehaviour
 
     void Update()
     {
-        CursorController.SetHoldMode(PlayerControl.iscanplay && GameInput.ToggleCursor.IsPressed());
+        if (Application.isFocused)
+            CursorController.SetHoldMode(GameInput.ToggleCursor.IsPressed());
 
         if (!PlayerControl.iscanplay || CursorController.IsUIMode)
         {
