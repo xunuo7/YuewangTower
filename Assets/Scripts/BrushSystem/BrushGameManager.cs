@@ -124,8 +124,7 @@ public class BrushGameManager : MonoBehaviour
         if (IsDrawing) return;
         IsDrawing = true;
 
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
+        CursorController.SetUIMode(true);
 
         PlayerControl.instance?.SetCanPlay(false);
 
@@ -196,8 +195,7 @@ public class BrushGameManager : MonoBehaviour
 
         PlayerControl.instance?.SetCanPlay(true);
 
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
+        CursorController.SetUIMode(false);
 
         IsDrawing = false;
     }

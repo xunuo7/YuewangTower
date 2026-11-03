@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using System.Collections;
 using System.Collections.Generic;
+using YuewangTower.Input;
 
 public class NPCGameStateManager : MonoBehaviour
 {
@@ -331,8 +332,7 @@ public class NPCGameStateManager : MonoBehaviour
         }
 
         // 4. 恢复光标状态
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
+        CursorController.SetUIMode(false);
 
         // 5. 关闭所有对话UI
         HideAllDialogueUI();

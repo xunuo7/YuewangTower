@@ -51,7 +51,28 @@ namespace YuewangTower.Input
         {
             if (legacyKey == KeyCode.C)
                 return;
-            string keyName = legacyKey == KeyCode.Return ? "Enter" : legacyKey.ToString();
+
+            string keyName;
+            if (legacyKey >= KeyCode.Alpha0 && legacyKey <= KeyCode.Alpha9)
+            {
+                keyName = "Digit" + ((int)legacyKey - (int)KeyCode.Alpha0);
+            }
+            else if (legacyKey >= KeyCode.Keypad0 && legacyKey <= KeyCode.Keypad9)
+            {
+                keyName = "Numpad" + ((int)legacyKey - (int)KeyCode.Keypad0);
+            }
+            else
+            {
+                keyName = legacyKey switch
+                {
+                    KeyCode.Return => "Enter",
+                    KeyCode.BackQuote => "Backquote",
+                    KeyCode.Print => "PrintScreen",
+                    KeyCode.Menu => "ContextMenu",
+                    _ => legacyKey.ToString()
+                };
+            }
+
             if (Enum.TryParse(keyName, true, out Key key) && key != Key.None)
                 DrawMode.ApplyBindingOverride(0, "<Keyboard>/" + key);
             else

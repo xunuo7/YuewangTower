@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using YuewangTower.Input;
 
 public class NPCInteraction : MonoBehaviour
 {
@@ -138,8 +139,7 @@ public class NPCInteraction : MonoBehaviour
             Debug.Log($"[DelayedStateRecovery] 强制设置摄像机位置为 (0, 1, 0)");
         }
 
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
+        CursorController.SetUIMode(false);
 
         Debug.Log("[DelayedStateRecovery] 状态已恢复");
     }
@@ -224,8 +224,7 @@ public class NPCInteraction : MonoBehaviour
         }
 
         // 解锁鼠标
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
+        CursorController.SetUIMode(true);
 
         isInteracting = false;
     }
@@ -280,8 +279,7 @@ public class NPCInteraction : MonoBehaviour
             PlayerControl.iscanplay = true;
         }
 
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
+        CursorController.SetUIMode(false);
 
         isInteracting = false;
     }

@@ -19,7 +19,7 @@ public class PlayerCameraController : MonoBehaviour
 
     void Start()
     {
-        Cursor.lockState = CursorLockMode.Locked;
+        CursorController.SetUIMode(false);
         SceneManager.sceneLoaded += OnSceneLoaded;
     }
 
@@ -44,7 +44,10 @@ public class PlayerCameraController : MonoBehaviour
 
     void Update()
     {
-        if (!enabled || !PlayerControl.iscanplay)
+        if (GameInput.ToggleCursor.WasPressedThisFrame())
+            CursorController.Toggle();
+
+        if (!enabled || !PlayerControl.iscanplay || CursorController.IsUIMode)
         {
             return;
         }
@@ -60,11 +63,6 @@ public class PlayerCameraController : MonoBehaviour
             playerBody.Rotate(Vector3.up * mouseX);
         transform.localRotation = Quaternion.Euler(xRotation, 0, 0);
 
-        if (GameInput.ToggleCursor.WasPressedThisFrame())
-        {
-            Cursor.lockState = Cursor.lockState == CursorLockMode.Locked ?
-                CursorLockMode.None : CursorLockMode.Locked;
-        }
     }
 
     /// <summary>
@@ -86,8 +84,7 @@ public class PlayerCameraController : MonoBehaviour
         Debug.Log($"组件启用状态: {enabled}");
 
         // 2. 强制重置鼠标状态
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
+        CursorController.SetUIMode(false);
         Debug.Log($"鼠标状态: 锁定={Cursor.lockState}, 可见={Cursor.visible}");
 
         // 3. 重置旋转角度
