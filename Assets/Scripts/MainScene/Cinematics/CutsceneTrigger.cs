@@ -123,16 +123,16 @@ public class CutsceneTrigger : MonoBehaviour
             return;
         }
 
-        if (VideoManager.Instance == null)
+        if (!CutsceneService.IsAvailable)
         {
-            Debug.LogWarning("[CutsceneTrigger] VideoManager未找到");
+            Debug.LogWarning("[CutsceneTrigger] 过场播放实现未找到");
             return;
         }
 
         hasTriggered = true;
         isWaitingForCutscene = true;
 
-        VideoManager.Instance.Play(cutsceneId, OnVideoFinished);
+        CutsceneService.Play(cutsceneId, OnVideoFinished);
 
         OnCutsceneStarted?.Invoke();
         Debug.Log($"[CutsceneTrigger] 触发视频: {cutsceneId}");
@@ -202,10 +202,7 @@ public class CutsceneTrigger : MonoBehaviour
                 break;
 
             case PostTriggerAction.ActionType.PlayAnotherCutscene:
-                if (VideoManager.Instance != null)
-                {
-                    VideoManager.Instance.Play(action.target);
-                }
+                CutsceneService.Play(action.target);
                 break;
 
             case PostTriggerAction.ActionType.LoadScene:

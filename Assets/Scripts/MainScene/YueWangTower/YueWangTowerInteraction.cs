@@ -429,14 +429,14 @@ public class YueWangTowerInteraction : MonoBehaviour
         isPlayingCutscene = true;
         OnCutscene2Start?.Invoke();
 
-        if (VideoManager.Instance != null)
+        if (CutsceneService.IsAvailable)
         {
-            VideoManager.Instance.Play(yueWangVideoKey, OnVideoFinished);
+            CutsceneService.Play(yueWangVideoKey, OnVideoFinished);
             Debug.Log($"[YueWangTower] 播放视频: {yueWangVideoKey}");
         }
         else
         {
-            Debug.LogWarning("[YueWangTower] VideoManager 未找到，直接触发下雨");
+            Debug.LogWarning("[YueWangTower] 过场播放实现未找到，直接触发下雨");
             OnVideoFinished();
         }
     }
@@ -491,14 +491,14 @@ public class YueWangTowerInteraction : MonoBehaviour
     {
         isPlayingCutscene = false;
 
-        if (VideoManager.Instance != null)
+        if (CutsceneService.IsAvailable)
         {
-            VideoManager.Instance.Play(endingVideoKey, OnEndingVideoFinished);
+            CutsceneService.Play(endingVideoKey, OnEndingVideoFinished);
             Debug.Log($"[YueWangTower] 播放结束视频: {endingVideoKey}");
         }
         else
         {
-            Debug.Log("[YueWangTower] VideoManager 未找到，流程结束");
+            Debug.Log("[YueWangTower] 过场播放实现未找到，流程结束");
             OnEndingVideoFinished();
         }
     }

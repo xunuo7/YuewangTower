@@ -7,7 +7,7 @@ using UnityEngine.Video;
 /// 视频管理器 - 统一管理所有视频播放
 /// 使用 StreamingAssets 路径加载视频
 /// </summary>
-public class VideoManager : MonoBehaviour
+public class VideoManager : MonoBehaviour, ICutscenePlayer
 {
     public static VideoManager Instance { get; private set; }
 
