@@ -12,9 +12,6 @@ public class StoryProgressionManager : MonoBehaviour
     [Header("剧情配置")]
     [SerializeField] private StoryConfig storyConfig;
 
-    [Header("运行时数据")]
-    [SerializeField] private List<StoryFlag> runtimeFlags = new List<StoryFlag>();
-
     // 运行时Flag存储（字典用于快速访问）
     private Dictionary<string, bool> flagDict = new Dictionary<string, bool>();
     // 进度值存储（如任务完成次数等）
@@ -54,15 +51,6 @@ public class StoryProgressionManager : MonoBehaviour
         public List<StoryCondition> entryConditions;  // 进入条件
     }
 
-    /// <summary>进入条件定义</summary>
-    [System.Serializable]
-    public class StoryCondition
-    {
-        public string flagKey;        // 需要的Flag
-        public bool requiredValue;    // 需要Flag为什么值
-        public string description;    // 描述
-    }
-
     private int currentAct = 1;
 
     public int CurrentAct => currentAct;
@@ -97,18 +85,7 @@ public class StoryProgressionManager : MonoBehaviour
             }
         }
 
-        SyncRuntimeFlagsToDict();
         Debug.Log("[Story] StoryProgressionManager 初始化完成，当前Act: " + currentAct);
-    }
-
-    /// <summary>同步运行时Flag到列表（用于序列化显示）</summary>
-    private void SyncRuntimeFlagsToDict()
-    {
-        runtimeFlags.Clear();
-        foreach (var kvp in flagDict)
-        {
-            runtimeFlags.Add(new StoryFlag { key = kvp.Key, value = kvp.Value });
-        }
     }
 
     // ========== 公共API ==========
@@ -131,21 +108,9 @@ public class StoryProgressionManager : MonoBehaviour
         flagDict[key] = value;
 
         if (changed)
-        {
-            UpdateRuntimeFlags(key, value);
             Debug.Log($"[Story] Flag设置: {key} = {value}");
-        }
 
         return changed;
-    }
-
-    private void UpdateRuntimeFlags(string key, bool value)
-    {
-        var flag = runtimeFlags.Find(f => f.key == key);
-        if (flag != null)
-            flag.value = value;
-        else
-            runtimeFlags.Add(new StoryFlag { key = key, value = value });
     }
 
     /// <summary>获取Flag值</summary>

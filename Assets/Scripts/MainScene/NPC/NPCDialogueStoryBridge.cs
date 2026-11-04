@@ -80,10 +80,9 @@ public class NPCDialogueStoryBridge : MonoBehaviour
 
         foreach (var condition in preConditions)
         {
-            bool currentValue = StoryProgressionManager.Instance.GetFlag(condition.flagKey);
-            if (currentValue != condition.requiredValue)
+            if (!StoryConditionEvaluator.CheckFlag(condition.flagKey, condition.requiredValue))
             {
-                Log($"前置条件不满足: {condition.flagKey} = {currentValue}, 需要 = {condition.requiredValue}");
+                Log($"前置条件不满足: {condition.flagKey}，需要 = {condition.requiredValue}");
                 return false;
             }
         }
@@ -109,8 +108,7 @@ public class NPCDialogueStoryBridge : MonoBehaviour
 
         foreach (var mapping in flagBasedDialogues)
         {
-            bool currentValue = StoryProgressionManager.Instance.GetFlag(mapping.flagKey);
-            if (currentValue == mapping.requiredValue)
+            if (StoryConditionEvaluator.CheckFlag(mapping.flagKey, mapping.requiredValue))
             {
                 Log($"使用Flag映射对话: {mapping.flagKey}={mapping.requiredValue} -> {mapping.dialogueFile}");
                 return mapping.dialogueFile;

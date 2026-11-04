@@ -43,4 +43,26 @@ public class MainSceneSmokeTests
         Assert.That(HasManagerComponent("OptimizedSceneManager"), Is.True, "MainScene 未找到 OptimizedSceneManager。");
         Assert.That(HasManagerComponent("SceneTransitionManager"), Is.True, "MainScene 未找到 SceneTransitionManager。");
     }
+
+    [UnityTest]
+    public IEnumerator MainScene_InteractionGateKeepsSerializedStoryData()
+    {
+        yield return PlayModeTestUtilities.LoadFreshMainScene();
+
+        MonoBehaviour gate = PlayModeTestUtilities.FindComponent("InteractionGate");
+        Assert.That(gate, Is.Not.Null, "MainScene 未找到 InteractionGate。");
+
+        var conditions = PlayModeTestUtilities.GetPrivateField<System.Collections.IList>(gate, "requiredFlags");
+        Assert.That(conditions, Is.Not.Null, "requiredFlags 未序列化。");
+        Assert.That(conditions.Count, Is.EqualTo(1), "requiredFlags 数据丢失。");
+        StoryCondition condition = (StoryCondition)conditions[0];
+        Assert.That(condition.flagKey, Is.EqualTo("yuScene_completed"));
+        Assert.That(condition.requiredValue, Is.True);
+
+        var actions = PlayModeTestUtilities.GetPrivateField<System.Collections.IList>(gate, "successActions");
+        Assert.That(actions, Is.Not.Null, "successActions 未序列化。");
+        Assert.That(actions.Count, Is.EqualTo(2), "successActions 数据丢失。");
+        Assert.That(((StoryAction)actions[0]).type, Is.EqualTo(StoryActionType.SetFlag));
+        Assert.That(((StoryAction)actions[1]).type, Is.EqualTo(StoryActionType.Teleport));
+    }
 }
