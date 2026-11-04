@@ -28,19 +28,6 @@ public static class StoryEventIds
 }
 
 /// <summary>
-/// 视频文件 Key 常量定义 - 所有视频Key应在此统一管理
-/// </summary>
-public static class VideoKeys
-{
-    /// <summary>越王告别视频</summary>
-    public const string YUEWANG_FAREWELL = "Cutscene_YueWang_Farewell";
-    /// <summary>结束视频</summary>
-    public const string ENDING = "Cutscene_Ending";
-    /// <summary>越王楼二楼触发视频</summary>
-    public const string TOWER_FLOOR2 = "Cutscene_Tower_Floor2";
-}
-
-/// <summary>
 /// 场景名称常量定义
 /// </summary>
 public static class SceneNames

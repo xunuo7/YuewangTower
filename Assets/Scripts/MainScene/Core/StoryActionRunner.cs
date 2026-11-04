@@ -53,8 +53,8 @@ public static class StoryActionRunner
                 StoryProgressionManager.Instance.TriggerEvent(action.target);
                 break;
 
-            case StoryActionType.PlayCutscene:
-                CutsceneService.Play(action.target);
+            case StoryActionType.SkipCutscene:
+                CutsceneService.Skip();
                 break;
 
             case StoryActionType.LoadScene:

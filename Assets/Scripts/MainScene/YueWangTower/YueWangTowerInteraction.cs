@@ -15,10 +15,6 @@ public class YueWangTowerInteraction : MonoBehaviour
     [SerializeField] private DialoguesModern yueWangDialogues;
     [SerializeField] private string yueWangDialogueFile = "dialogues_yuewang";
 
-    [Header("视频配置")]
-    [SerializeField] private string yueWangVideoKey = VideoKeys.YUEWANG_FAREWELL;
-    [SerializeField] private string endingVideoKey = VideoKeys.ENDING;
-
     [Header("提示UI")]
     [SerializeField] private GameObject tipPanelPrefab;
     [SerializeField] private Transform tipPanelPosition;
@@ -30,8 +26,6 @@ public class YueWangTowerInteraction : MonoBehaviour
     [SerializeField] private float rainDuration = 5f;
     [SerializeField] private bool useRandomRainParams = true;
     [SerializeField] private float fixedRainIntensity = 0.7f;
-    [Header("调试跳过模式（设为1则直接下雨跳过视频）")]
-    public int skipCutsceneMode = 0;
 
     [Header("事件")]
     public UnityEvent OnEnterTower;
@@ -413,35 +407,17 @@ public class YueWangTowerInteraction : MonoBehaviour
     {
         if (hasCompletedCutscene2)
         {
-            Debug.Log("[YueWangTower] 视频已播放过，跳过");
+            Debug.Log("[YueWangTower] 过场已播放过，跳过");
             isPlayingCutscene = false;
-            return;
-        }
-
-        if (skipCutsceneMode == 1)
-        {
-            Debug.Log("[YueWangTower][跳过模式] skipCutsceneMode=1，直接触发下雨");
-            isPlayingCutscene = false;
-            OnVideoFinished();
             return;
         }
 
         isPlayingCutscene = true;
         OnCutscene2Start?.Invoke();
-
-        if (CutsceneService.IsAvailable)
-        {
-            CutsceneService.Play(yueWangVideoKey, OnVideoFinished);
-            Debug.Log($"[YueWangTower] 播放视频: {yueWangVideoKey}");
-        }
-        else
-        {
-            Debug.LogWarning("[YueWangTower] 过场播放实现未找到，直接触发下雨");
-            OnVideoFinished();
-        }
+        CutsceneService.Skip(OnCutsceneFinished);
     }
 
-    private void OnVideoFinished()
+    private void OnCutsceneFinished()
     {
         OnCutscene2End?.Invoke();
         hasCompletedCutscene2 = true;
@@ -452,7 +428,7 @@ public class YueWangTowerInteraction : MonoBehaviour
         if (enableRainAfterCutscene2)
             StartRainSequence();
         else
-            PlayEndingVideo();
+            PlayEnding();
     }
 
     private void StartRainSequence()
@@ -484,29 +460,19 @@ public class YueWangTowerInteraction : MonoBehaviour
     {
         OnRainEnd?.Invoke();
         Debug.Log("[YueWangTower] 下雨结束");
-        PlayEndingVideo();
+        PlayEnding();
     }
 
-    private void PlayEndingVideo()
+    private void PlayEnding()
     {
         isPlayingCutscene = false;
-
-        if (CutsceneService.IsAvailable)
-        {
-            CutsceneService.Play(endingVideoKey, OnEndingVideoFinished);
-            Debug.Log($"[YueWangTower] 播放结束视频: {endingVideoKey}");
-        }
-        else
-        {
-            Debug.Log("[YueWangTower] 过场播放实现未找到，流程结束");
-            OnEndingVideoFinished();
-        }
+        CutsceneService.Skip(OnEndingFinished);
     }
 
-    private void OnEndingVideoFinished()
+    private void OnEndingFinished()
     {
         OnEndingStart?.Invoke();
-        Debug.Log("[YueWangTower] 结束视频播放完成");
+        Debug.Log("[YueWangTower] 结局过场跳过");
     }
 
     private void ShowTip(string message)

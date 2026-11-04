@@ -22,7 +22,7 @@ public enum StoryActionType
     SetFlag = 0,
     AdvanceAct = 1,
     TriggerEvent = 2,
-    PlayCutscene = 3,
+    SkipCutscene = 3,
     LoadScene = 4,
     UnloadScene = 5,
     Teleport = 8

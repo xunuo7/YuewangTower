@@ -279,7 +279,6 @@ GameObject:
   - component: {fileID: 928297326518667470}
   - component: {fileID: 484175964684823264}
   - component: {fileID: 790529599129991406}
-  - component: {fileID: 1790833166386105227}
   - component: {fileID: 8252811903523681031}
   m_Layer: 5
   m_Name: MenuPanel
@@ -329,42 +328,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   MenuPanel: {fileID: 2933236025608481476}
---- !u!328 &1790833166386105227
-VideoPlayer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2933236025608481476}
-  m_Enabled: 1
-  m_VideoClip: {fileID: 32900000, guid: c2beb3baba9db074f982846d04c39517, type: 3}
-  m_TargetCameraAlpha: 1
-  m_TargetCamera3DLayout: 0
-  m_TargetCamera: {fileID: 0}
-  m_TargetTexture: {fileID: 8400000, guid: 4bced5132402bdb42928ff898b1dec67, type: 2}
-  m_TimeReference: 0
-  m_TargetMaterialRenderer: {fileID: 0}
-  m_TargetMaterialProperty: <noninit>
-  m_RenderMode: 2
-  m_AspectRatio: 2
-  m_DataSource: 0
-  m_TimeUpdateMode: 2
-  m_PlaybackSpeed: 1
-  m_AudioOutputMode: 0
-  m_TargetAudioSources:
-  - {fileID: 0}
-  m_DirectAudioVolumes:
-  - 1
-  m_Url: 
-  m_EnabledAudioTracks: 01
-  m_DirectAudioMutes: 00
-  m_ControlledAudioTrackCount: 1
-  m_PlayOnAwake: 1
-  m_SkipOnDrop: 1
-  m_Looping: 1
-  m_WaitForFirstFrame: 1
-  m_FrameReadyEventEnabled: 0
-  m_VideoShaders: []
 --- !u!114 &8252811903523681031
 MonoBehaviour:
   m_ObjectHideFlags: 0

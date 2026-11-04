@@ -2489,7 +2489,6 @@ Transform:
   - {fileID: 513982467}
   - {fileID: 71877688}
   - {fileID: 1987226754}
-  - {fileID: 917318413}
   - {fileID: 119467715}
   - {fileID: 1265898867}
   - {fileID: 566010936}
@@ -2890,53 +2889,6 @@ MonoBehaviour:
   leaveButton: {fileID: 791247800}
   settingBackButton: {fileID: 2026644835}
   useTransition: 1
---- !u!1 &917318412
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 917318413}
-  - component: {fileID: 917318414}
-  m_Layer: 0
-  m_Name: VideoManager
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &917318413
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 917318412}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 783932370}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &917318414
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 917318412}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c2333f6c43b79fd4c9e3f76bcc553a5d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  videoPlayer: {fileID: 0}
-  videoRawImage: {fileID: 553195364}
-  logVideoEvents: 1
 --- !u!1001 &928645815
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3568,8 +3520,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   yueWangDialogues: {fileID: 80418411}
   yueWangDialogueFile: dialogues_yuewang
-  yueWangVideoKey: Cutscene_YueWang_Farewell
-  endingVideoKey: Cutscene_Ending
   tipPanelPrefab: {fileID: 0}
   tipPanelPosition: {fileID: 0}
   yuSceneNotCompletedTip: "\u8BF7\u5148\u5B8C\u6210\u5FA1\u9A6C\u6E38\u620F"
@@ -3578,7 +3528,6 @@ MonoBehaviour:
   rainDuration: 5
   useRandomRainParams: 1
   fixedRainIntensity: 0.7
-  skipCutsceneMode: 1
   OnEnterTower:
     m_PersistentCalls:
       m_Calls: []

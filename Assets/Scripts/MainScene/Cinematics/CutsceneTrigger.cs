@@ -5,7 +5,6 @@ using UnityEngine.Events;
 public class CutsceneTrigger : MonoBehaviour
 {
     [Header("触发配置")]
-    [SerializeField] private string cutsceneId;
     [SerializeField] private TriggerType triggerType = TriggerType.OnStart;
     [SerializeField] private bool triggerOnce = true;
     [SerializeField] private bool autoDestroyAfterTrigger = false;
@@ -71,43 +70,27 @@ public class CutsceneTrigger : MonoBehaviour
 
     private void StartCutscene()
     {
-        if (string.IsNullOrEmpty(cutsceneId))
-        {
-            Debug.LogWarning("[CutsceneTrigger] cutsceneId为空");
-            return;
-        }
-
-        if (!CutsceneService.IsAvailable)
-        {
-            Debug.LogWarning("[CutsceneTrigger] 过场播放实现未找到");
-            return;
-        }
-
         hasTriggered = true;
         isWaitingForCutscene = true;
 
-        CutsceneService.Play(cutsceneId, OnVideoFinished);
-
         OnCutsceneStarted?.Invoke();
-        Debug.Log($"[CutsceneTrigger] 触发视频: {cutsceneId}");
+        CutsceneService.Skip(OnCutsceneFinishedCallback);
     }
 
-    private void OnVideoFinished()
+    private void OnCutsceneFinishedCallback()
     {
-        if (isWaitingForCutscene)
-        {
-            isWaitingForCutscene = false;
+        if (!isWaitingForCutscene)
+            return;
 
-            OnCutsceneFinished?.Invoke();
-            StoryActionRunner.Execute(postTriggerActions, this);
+        isWaitingForCutscene = false;
 
-            if (autoDestroyAfterTrigger)
-            {
-                Destroy(gameObject);
-            }
+        OnCutsceneFinished?.Invoke();
+        StoryActionRunner.Execute(postTriggerActions, this);
 
-            Debug.Log($"[CutsceneTrigger] 视频完成: {cutsceneId}");
-        }
+        if (autoDestroyAfterTrigger)
+            Destroy(gameObject);
+
+        Debug.Log("[CutsceneTrigger] 过场跳过");
     }
 
     private void OnTriggerEnter(Collider other)
