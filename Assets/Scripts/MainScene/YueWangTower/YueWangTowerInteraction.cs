@@ -47,12 +47,32 @@ public class YueWangTowerInteraction : MonoBehaviour
     [SerializeField] private Collider floor3ExitTrigger;
 
     private GameObject tipPanelInstance;
+
+    private enum TowerFlowState
+    {
+        Outside,
+        Floor1,
+        Floor2,
+        Floor3,
+        Dialogue,
+        Cutscene,
+        Raining,
+        Ending
+    }
+
+    private TowerFlowState flowState = TowerFlowState.Outside;
+
     private bool IsInTower => TowerTeleportManager.Instance != null
         && TowerTeleportManager.Instance.CurrentTowerLevel > 0;
-    private bool hasTriggeredExitDialogue = false;
-    private bool isInDialogue = false;
-    private bool isPlayingCutscene = false;
-    private bool hasCompletedCutscene2 = false;
+    private bool IsBusy => flowState == TowerFlowState.Dialogue
+        || flowState == TowerFlowState.Cutscene
+        || flowState == TowerFlowState.Raining;
+    private bool HasTalkedToYueWang => StoryProgressionManager.Instance != null
+        && StoryProgressionManager.Instance.GetFlag(StoryFlagKeys.YUEWANG_TALKED);
+    private bool HasCompletedCutscene2 => StoryProgressionManager.Instance != null
+        && StoryProgressionManager.Instance.GetFlag(StoryFlagKeys.CUTSCENE2_TRIGGERED);
+
+    public string CurrentFlowState => flowState.ToString();
 
     [Header("触发器检测配置")]
     [SerializeField] private float triggerDetectionRadius = 1.5f;
@@ -155,7 +175,6 @@ public class YueWangTowerInteraction : MonoBehaviour
     {
         RegisterFlags();
         SubscribeToEvents();
-        CheckInitialState();
     }
 
     private void RegisterFlags()
@@ -182,15 +201,6 @@ public class YueWangTowerInteraction : MonoBehaviour
     private void OnActChanged(int newAct)
     {
         Debug.Log($"[YueWangTower] 剧情进入 Act {newAct}");
-    }
-
-    private void CheckInitialState()
-    {
-        if (StoryProgressionManager.Instance != null)
-        {
-            hasTriggeredExitDialogue = StoryProgressionManager.Instance.GetFlag(StoryFlagKeys.YUEWANG_TALKED);
-            hasCompletedCutscene2 = StoryProgressionManager.Instance.GetFlag(StoryFlagKeys.CUTSCENE2_TRIGGERED);
-        }
     }
 
     private void OnTriggerEnter(Collider other)
@@ -280,7 +290,7 @@ public class YueWangTowerInteraction : MonoBehaviour
 
     private void TryEnterTower()
     {
-        if (isInDialogue || isPlayingCutscene) return;
+        if (IsBusy) return;
 
         if (StoryProgressionManager.Instance == null)
         {
@@ -299,6 +309,13 @@ public class YueWangTowerInteraction : MonoBehaviour
     {
         if (floor < 1 || floor > 3) return;
 
+        flowState = floor switch
+        {
+            1 => TowerFlowState.Floor1,
+            2 => TowerFlowState.Floor2,
+            _ => TowerFlowState.Floor3
+        };
+
         if (StoryProgressionManager.Instance != null)
             StoryProgressionManager.Instance.SetFlag(StoryFlagKeys.IN_YUEWANG_TOWER, true);
 
@@ -310,10 +327,10 @@ public class YueWangTowerInteraction : MonoBehaviour
 
     private void LeaveFloor(int currentFloor)
     {
-        Debug.Log($"[YueWangTower][LeaveFloor] called | currentFloor={currentFloor}, isInDialogue={isInDialogue}, isPlayingCutscene={isPlayingCutscene}");
-        if (isInDialogue || isPlayingCutscene) return;
+        Debug.Log($"[YueWangTower][LeaveFloor] called | currentFloor={currentFloor}, state={flowState}");
+        if (IsBusy) return;
 
-        if (currentFloor == 3 && !hasTriggeredExitDialogue)
+        if (currentFloor == 3 && !HasTalkedToYueWang)
         {
             TriggerYueWangDialogue();
             return;
@@ -333,6 +350,7 @@ public class YueWangTowerInteraction : MonoBehaviour
         }
         else
         {
+            flowState = destinationFloor == 1 ? TowerFlowState.Floor1 : TowerFlowState.Floor2;
             timeOfLastTeleport = Time.time;
             TowerTeleportManager.Instance.TeleportToFloor(destinationFloor);
             Debug.Log($"[YueWangTower] 离开第 {currentFloor} 层，前往第 {destinationFloor} 层");
@@ -341,6 +359,8 @@ public class YueWangTowerInteraction : MonoBehaviour
 
     private void ExitTower()
     {
+        flowState = TowerFlowState.Outside;
+
         if (StoryProgressionManager.Instance != null)
             StoryProgressionManager.Instance.SetFlag(StoryFlagKeys.IN_YUEWANG_TOWER, false);
 
@@ -352,7 +372,7 @@ public class YueWangTowerInteraction : MonoBehaviour
 
     private void TriggerYueWangDialogue()
     {
-        isInDialogue = true;
+        flowState = TowerFlowState.Dialogue;
         OnYueWangDialogueStart?.Invoke();
         Debug.Log("[YueWangTower] 触发越王对话（越王祈丰）");
 
@@ -376,8 +396,7 @@ public class YueWangTowerInteraction : MonoBehaviour
 
     public void ExitTowerFromFloor3()
     {
-        isInDialogue = false;
-        hasTriggeredExitDialogue = true;
+        flowState = TowerFlowState.Outside;
 
         if (StoryProgressionManager.Instance != null)
         {
@@ -405,14 +424,14 @@ public class YueWangTowerInteraction : MonoBehaviour
 
     private void PlayCutscene2()
     {
-        if (hasCompletedCutscene2)
+        if (HasCompletedCutscene2)
         {
             Debug.Log("[YueWangTower] 过场已播放过，跳过");
-            isPlayingCutscene = false;
+            flowState = TowerFlowState.Outside;
             return;
         }
 
-        isPlayingCutscene = true;
+        flowState = TowerFlowState.Cutscene;
         OnCutscene2Start?.Invoke();
         CutsceneService.Skip(OnCutsceneFinished);
     }
@@ -420,7 +439,6 @@ public class YueWangTowerInteraction : MonoBehaviour
     private void OnCutsceneFinished()
     {
         OnCutscene2End?.Invoke();
-        hasCompletedCutscene2 = true;
 
         if (StoryProgressionManager.Instance != null)
             StoryProgressionManager.Instance.SetFlag(StoryFlagKeys.CUTSCENE2_TRIGGERED, true);
@@ -433,6 +451,7 @@ public class YueWangTowerInteraction : MonoBehaviour
 
     private void StartRainSequence()
     {
+        flowState = TowerFlowState.Raining;
         OnRainStart?.Invoke();
         Debug.Log("[YueWangTower] 开始下雨效果");
 
@@ -465,7 +484,7 @@ public class YueWangTowerInteraction : MonoBehaviour
 
     private void PlayEnding()
     {
-        isPlayingCutscene = false;
+        flowState = TowerFlowState.Ending;
         CutsceneService.Skip(OnEndingFinished);
     }
 
