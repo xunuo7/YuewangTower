@@ -73,7 +73,7 @@ public class StoryProgressionManager : MonoBehaviour
         if (Instance == null)
         {
             Instance = this;
-            DontDestroyOnLoad(gameObject);  // 场景切换时不销毁
+            DontDestroyOnLoad(transform.root.gameObject);  // 场景切换时不销毁
             Initialize();
         }
         else

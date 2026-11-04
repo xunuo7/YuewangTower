@@ -4298,22 +4298,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: LoadManager
       objectReference: {fileID: 0}
-    - target: {fileID: 8739364302493818077, guid: 95460721d1c83ad46a09d4c4dde7a32f, type: 3}
-      propertyPath: slider
-      value: 
-      objectReference: {fileID: 1981235052}
-    - target: {fileID: 8739364302493818077, guid: 95460721d1c83ad46a09d4c4dde7a32f, type: 3}
-      propertyPath: loadScene
-      value: 
-      objectReference: {fileID: 1981235054}
-    - target: {fileID: 8739364302493818077, guid: 95460721d1c83ad46a09d4c4dde7a32f, type: 3}
-      propertyPath: loadingPanel
-      value: 
-      objectReference: {fileID: 1981235054}
-    - target: {fileID: 8739364302493818077, guid: 95460721d1c83ad46a09d4c4dde7a32f, type: 3}
-      propertyPath: loadingSlider
-      value: 
-      objectReference: {fileID: 1981235052}
     - target: {fileID: 8773018985253549598, guid: 95460721d1c83ad46a09d4c4dde7a32f, type: 3}
       propertyPath: m_LocalPosition.x
       value: 280.4925

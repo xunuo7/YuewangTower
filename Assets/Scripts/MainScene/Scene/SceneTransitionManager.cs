@@ -38,7 +38,7 @@ public class SceneTransitionManager : MonoBehaviour
         if (Instance == null)
         {
             Instance = this;
-            DontDestroyOnLoad(gameObject);
+            DontDestroyOnLoad(transform.root.gameObject);
             SetupCanvas();
             fader = new ScreenFader(this, fadeCanvas, fadeImage, fadeColor, minFadeDisplayTime, Log);
         }

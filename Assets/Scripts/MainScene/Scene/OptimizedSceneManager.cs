@@ -84,7 +84,7 @@ public class OptimizedSceneManager : MonoBehaviour
         if (Instance == null)
         {
             Instance = this;
-            DontDestroyOnLoad(gameObject);
+            DontDestroyOnLoad(transform.root.gameObject);
             ResolveCatalog();
             StartCoroutine(DelayedInitialize());
         }
