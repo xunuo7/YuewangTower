@@ -24,7 +24,7 @@ public class NPCDialogueStoryBridge : MonoBehaviour
 
     [Header("对话前置条件")]
     [SerializeField] private bool checkConditionsBeforeDialogue = false;
-    [SerializeField] private List<DialogueCondition> preConditions;
+    [SerializeField] private List<StoryCondition> preConditions;
     [SerializeField] private string conditionsFailedDialogueFile;
 
     [Header("调试")]
@@ -37,14 +37,6 @@ public class NPCDialogueStoryBridge : MonoBehaviour
         public bool requiredValue;
         public string dialogueFile;
         public string description;
-    }
-
-    [System.Serializable]
-    public class DialogueCondition
-    {
-        public string flagKey;
-        public bool requiredValue;
-        public string failMessage;
     }
 
     private bool hasTriggered = false;
@@ -78,16 +70,11 @@ public class NPCDialogueStoryBridge : MonoBehaviour
         if (StoryProgressionManager.Instance == null)
             return true;
 
-        foreach (var condition in preConditions)
-        {
-            if (!StoryConditionEvaluator.CheckFlag(condition.flagKey, condition.requiredValue))
-            {
-                Log($"前置条件不满足: {condition.flagKey}，需要 = {condition.requiredValue}");
-                return false;
-            }
-        }
+        if (StoryConditionEvaluator.AreMet(preConditions, true))
+            return true;
 
-        return true;
+        Log("前置条件不满足");
+        return false;
     }
 
     private void ShowConditionsFailedDialogue()
