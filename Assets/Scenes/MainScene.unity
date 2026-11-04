@@ -970,8 +970,10 @@ MonoBehaviour:
   gateId: YueWangTowerGate
   gateMode: 0
   requiredFlags:
-  - flagKey: yuScene_completed
+  - mode: 0
+    flagKey: yuScene_completed
     requiredValue: 1
+    requiredProgress: 1
     description: "\u5B8C\u6210\u5FA1\u9A6C\u6E38\u620F"
   requireAllFlags: 1
   progressKey: 
@@ -1432,7 +1434,6 @@ MonoBehaviour:
     startAct: 1
     initialFlags: []
     acts: []
-  runtimeFlags: []
 --- !u!1 &543642657
 GameObject:
   m_ObjectHideFlags: 0
@@ -1548,17 +1549,6 @@ Canvas:
   m_SortingLayerID: 0
   m_SortingOrder: 0
   m_TargetDisplay: 0
---- !u!114 &553195364 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 4243626827006343814, guid: a89c37a67972cf44cb447297f4c1b69d, type: 3}
-  m_PrefabInstance: {fileID: 658025219}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1344c3c82d62a2a41a3576d8abb8e3ea, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!1 &566010935
 GameObject:
   m_ObjectHideFlags: 0
@@ -1697,9 +1687,6 @@ MonoBehaviour:
   OnGestureRecognized:
     m_PersistentCalls:
       m_Calls: []
-  OnGestureFailed:
-    m_PersistentCalls:
-      m_Calls: []
   recognitionThreshold: 0.75
   recordingGestureClass: new_gesture
 --- !u!1 &656549186
@@ -1816,6 +1803,10 @@ PrefabInstance:
       propertyPath: 'm_ActiveFontFeatures.Array.data[0]'
       value: 1801810542
       objectReference: {fileID: 0}
+    - target: {fileID: 1790833166386105227, guid: a89c37a67972cf44cb447297f4c1b69d, type: 3}
+      propertyPath: m_VideoClip
+      value: 
+      objectReference: {fileID: 32900000, guid: 51bceb8a1d2dc254e9c032ba5f270f7e, type: 3}
     - target: {fileID: 2755480179944760086, guid: a89c37a67972cf44cb447297f4c1b69d, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_Target
       value: 
@@ -2858,17 +2849,6 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 928297326518667470, guid: a89c37a67972cf44cb447297f4c1b69d, type: 3}
   m_PrefabInstance: {fileID: 658025219}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &898757964 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 790529599129991406, guid: a89c37a67972cf44cb447297f4c1b69d, type: 3}
-  m_PrefabInstance: {fileID: 658025219}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 898757962}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6e820aaac05183d47aee65ddddb3d645, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!114 &898757968
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3646,19 +3626,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1270928933}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 898757964}
-        m_TargetAssemblyTypeName: InputButton, Assembly-CSharp
-        m_MethodName: InterGame
-        m_Mode: 1
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
+      m_Calls: []
 --- !u!114 &1270928933
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4920,19 +4888,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1795949496}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 898757964}
-        m_TargetAssemblyTypeName: InputButton, Assembly-CSharp
-        m_MethodName: InterGame
-        m_Mode: 1
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
+      m_Calls: []
 --- !u!114 &1795949496
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5898,19 +5854,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 2026644836}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 898757964}
-        m_TargetAssemblyTypeName: InputButton, Assembly-CSharp
-        m_MethodName: InterGame
-        m_Mode: 1
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
+      m_Calls: []
 --- !u!114 &2026644836
 MonoBehaviour:
   m_ObjectHideFlags: 0

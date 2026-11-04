@@ -278,7 +278,7 @@ GameObject:
   m_Component:
   - component: {fileID: 928297326518667470}
   - component: {fileID: 484175964684823264}
-  - component: {fileID: 790529599129991406}
+  - component: {fileID: 1790833166386105227}
   - component: {fileID: 8252811903523681031}
   m_Layer: 5
   m_Name: MenuPanel
@@ -315,19 +315,42 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2933236025608481476}
   m_CullTransparentMesh: 1
---- !u!114 &790529599129991406
-MonoBehaviour:
+--- !u!328 &1790833166386105227
+VideoPlayer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2933236025608481476}
   m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6e820aaac05183d47aee65ddddb3d645, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  MenuPanel: {fileID: 2933236025608481476}
+  m_VideoClip: {fileID: 32900000, guid: 51bceb8a1d2dc254e9c032ba5f270f7e, type: 3}
+  m_TargetCameraAlpha: 1
+  m_TargetCamera3DLayout: 0
+  m_TargetCamera: {fileID: 0}
+  m_TargetTexture: {fileID: 8400000, guid: 4bced5132402bdb42928ff898b1dec67, type: 2}
+  m_TimeReference: 0
+  m_TargetMaterialRenderer: {fileID: 0}
+  m_TargetMaterialProperty: <noninit>
+  m_RenderMode: 2
+  m_AspectRatio: 2
+  m_DataSource: 0
+  m_TimeUpdateMode: 2
+  m_PlaybackSpeed: 1
+  m_AudioOutputMode: 0
+  m_TargetAudioSources:
+  - {fileID: 0}
+  m_DirectAudioVolumes:
+  - 1
+  m_Url: 
+  m_EnabledAudioTracks: 01
+  m_DirectAudioMutes: 00
+  m_ControlledAudioTrackCount: 1
+  m_PlayOnAwake: 1
+  m_SkipOnDrop: 1
+  m_Looping: 1
+  m_WaitForFirstFrame: 1
+  m_FrameReadyEventEnabled: 0
+  m_VideoShaders: []
 --- !u!114 &8252811903523681031
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -814,19 +837,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 7433916357803801836}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 790529599129991406}
-        m_TargetAssemblyTypeName: InputButton, Assembly-CSharp
-        m_MethodName: InterGame
-        m_Mode: 1
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
+      m_Calls: []
 --- !u!1 &4849805361417904332
 GameObject:
   m_ObjectHideFlags: 0
@@ -1528,19 +1539,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 3468373400451447779}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 790529599129991406}
-        m_TargetAssemblyTypeName: InputButton, Assembly-CSharp
-        m_MethodName: InterGame
-        m_Mode: 1
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
+      m_Calls: []
 --- !u!1 &7816941833586367273
 GameObject:
   m_ObjectHideFlags: 0
@@ -2137,19 +2136,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 535520980433623864}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 790529599129991406}
-        m_TargetAssemblyTypeName: InputButton, Assembly-CSharp
-        m_MethodName: InterGame
-        m_Mode: 1
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
+      m_Calls: []
 --- !u!1001 &260723652355419898
 PrefabInstance:
   m_ObjectHideFlags: 0
