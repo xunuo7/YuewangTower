@@ -1,6 +1,6 @@
 # Unity 6.3 LTS 迁移记录
 
-迁移日期：2026-10-22；最近验证：2026-10-26。迁移分支：`codex/unity-6.3-migration`。
+迁移日期：2026-10-22；最近验证：2026-11-04。迁移分支：`codex/unity-6.3-migration`。
 
 基线提交为 `1245b21`，原编辑器为 `2022.3.62f3c1`。目标编辑器已实际运行：`6000.3.17f1 (cf0352b38e81)`。本次保留原有四个构建场景、对象层级、脚本 GUID、相机及 URP 资源绑定。
 
@@ -50,15 +50,17 @@
 - 已移除本次新增的临时迁移/验证菜单脚本、临时启动脚本及本地诊断脚本和 Process Monitor 工具。删除前以管理员权限备份并核对明确清单中的 15 个文件：源、备份均为 2,282,621 字节，逐文件 SHA-256 一致。清理报告为 `Logs/Unity6Migration/repair-tools-cleanup.json`，备份及报告均不纳入 Git。
 - 保留运行时 `GameInput`、输入 Actions、输入测试、原有 `MaterialURPConverter` 和 `Tools/RunUnityTests.ps1`。
 
-## 基线已有的缺失脚本
+## 基线已有的缺失脚本（2026-11-04 已修复）
 
-以下为 Hierarchy 中的 GameObject 路径及其预制体来源，不是新脚本类名。三处对应的脚本 GUID 均已出现在基线 `1245b21` 的预制体中，且在该提交已跟踪的 `.meta` 中找不到对应 GUID；迁移未删除这些组件或猜测其替代实现。
+以下三处缺失脚本在基线 `1245b21` 时即存在，迁移未删除这些组件。2026-11-04 已在 `Revise` 分支修复，测试日志中不再出现 `The referenced script ... is missing`。
 
-| 场景中的对象 | 项目预制体资源 | 缺失脚本 GUID |
-| --- | --- | --- |
-| `MainScene`：`Canvas/MenuPanel` | `Assets/Prefabs/MainScene/Canvas.prefab` | `6e820aaac05183d47aee65ddddb3d645` |
-| `YuScene`：`LoadManager` | `Assets/Prefabs/YuScene/OtherPanel/LoadManager.prefab` | `63aad4ae4d3101744bc14820af6ab665` |
-| `YuScene`：`Canvas/学习界面/详情展示 Variant/详情介绍/分段（2）` | `Assets/Prefabs/YuScene/StudyPanel/详情展示 Variant.prefab` | `5b89c95f197aa134c833ff9f55983437` |
+| 场景中的对象 | 项目预制体资源 | 原缺失脚本 GUID | 处理方式 |
+| --- | --- | --- | --- |
+| `MainScene`：`Canvas/MenuPanel` | `Assets/Prefabs/MainScene/Canvas.prefab` | `6e820aaac05183d47aee65ddddb3d645` | 恢复 `Assets/Scripts/MainScene/Menu/InputButton.cs`，`.meta` 沿用原 GUID，`InterGame` 按钮恢复功能 |
+| `YuScene`：`LoadManager` | `Assets/Prefabs/YuScene/OtherPanel/LoadManager.prefab` | `63aad4ae4d3101744bc14820af6ab665` | 旧脚本依赖已删除的 `SceneLoader` 与旧场景名，已由 `OptimizedSceneManager` 取代；移除预制体中的失效组件及 `YuScene` 中的属性覆盖 |
+| `YuScene`：`Canvas/学习界面/详情展示 Variant/详情介绍/分段（1）（2）` | `Assets/Prefabs/YuScene/StudyPanel/详情展示 Variant.prefab`、`Assets/Prefabs/YuScene/OtherPanel/详情展示.prefab` | `5b89c95f197aa134c833ff9f55983437` | 预制体引用改为当前 `ShowText.cs` 的 GUID `5ab29bf6f5528d94e861975977478838`，字段 `letterPerSecond`、`dialog` 保持一致 |
+
+同一轮还修复了管理器持久化：6 个管理器都是 `MainScene` 根物体 `Manager` 的子物体，原 `DontDestroyOnLoad(gameObject)` 对子物体无效并反复告警；现统一改为 `DontDestroyOnLoad(transform.root.gameObject)`。EditMode 12/12、PlayMode 3/3 通过，测试日志中 `DontDestroyOnLoad` 与缺失脚本告警均为 0。
 
 ## 环境情况与未验证范围
 
