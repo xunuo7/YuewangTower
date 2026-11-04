@@ -1,8 +1,9 @@
 using UnityEngine;
+using YuewangTower.Input;
 
 public class ExhibitData : MonoBehaviour
 {
-    [Header("Õ¹Æ·¶ÀÁ¢ÐÅÏ¢£¨Ã¿¸öÄ£ÐÍµ¥¶ÀÐÞ¸Ä£©")]
+    [Header("Õ¹Æ·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ï¢ï¿½ï¿½Ã¿ï¿½ï¿½Ä£ï¿½Íµï¿½ï¿½ï¿½ï¿½Þ¸Ä£ï¿½")]
     public string exhibitTitle;
     public string exhibitInfo;
 
@@ -12,21 +13,34 @@ public class ExhibitData : MonoBehaviour
 
     void Start()
     {
-        // ±£´æÄ£ÐÍÔÚ³¡¾°ÀïµÄÔ­Ê¼Î»ÖÃ
+        // ï¿½ï¿½ï¿½ï¿½Ä£ï¿½ï¿½ï¿½Ú³ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ô­Ê¼Î»ï¿½ï¿½
         originalPos = transform.position;
         originalRot = transform.rotation;
         originalScale = transform.localScale;
     }
 
-    // ºËÐÄ£ºÃæ°å´ò¿ªÊ±£¬½ûÖ¹µã»÷ÈÎºÎÄ£ÐÍ£¡
-    void OnMouseDown()
+    private void Update()
     {
-        if (UIManager.Instance.isPanelOpen) return;
+        if (!GameInput.Primary.WasPressedThisFrame())
+            return;
+
+        if (UIManager.Instance == null || UIManager.Instance.isPanelOpen)
+            return;
+
+        Camera camera = Camera.main;
+        if (camera == null)
+            return;
+
+        Ray ray = camera.ScreenPointToRay(GameInput.Pointer.ReadValue<Vector2>());
+        if (!Physics.Raycast(ray, out RaycastHit hit))
+            return;
+        if (hit.collider.GetComponentInParent<ExhibitData>() != this)
+            return;
 
         UIManager.Instance.OpenExhibitPanel(this);
     }
 
-    // ¶ÔÆëµ½Ô¤ÀÀÃªµã
+    // ï¿½ï¿½ï¿½ëµ½Ô¤ï¿½ï¿½Ãªï¿½ï¿½
     public void AlignToAnchor(Transform anchor)
     {
         transform.position = anchor.position;
@@ -34,7 +48,7 @@ public class ExhibitData : MonoBehaviour
         transform.localScale = anchor.localScale;
     }
 
-    // »Ö¸´³¡¾°Ô­Ê¼Î»ÖÃ
+    // ï¿½Ö¸ï¿½ï¿½ï¿½ï¿½ï¿½Ô­Ê¼Î»ï¿½ï¿½
     public void ResetToOriginal()
     {
         transform.position = originalPos;

@@ -30,9 +30,13 @@
 
 画笔脚本保留现有序列化字段 `BrushGameManager.toggleKey`，现有主场景为 C。默认绑定可在 Actions 资源修改；非默认 Inspector 字母键配置会应用运行时覆盖。
 
-## 为何暂时使用 Both
+## Input System 独享
 
-`ProjectSettings/ProjectSettings.asset` 的 `activeInputHandler: 2` 表示 Both。业务脚本的直接按键读取已经使用新版 Actions，但 `NPCInteraction` 和 `ExhibitData` 仍有原有 `OnMouseDown` 回调。迁移这些三维对象点击之前保留 Both，避免破坏现有点击交互。旧 TMP 示例和保留插件也仍有旧输入调用。
+`ProjectSettings/ProjectSettings.asset` 的 `activeInputHandler: 1` 表示仅启用新 Input System，Unity 6 的 Input Manager 弃用警告随之消失。
+
+- `NPCInteraction` 与 `ExhibitData` 的 `OnMouseDown` 已改为 `GameInput.Primary.WasPressedThisFrame()` + `Pointer` 屏幕坐标射线检测，仍按碰撞体归属判断点击对象。
+- `Assets/Plugins/_Reserved/Book-Page Curl Pro` 仍有旧 `Input.mousePosition`，但该插件未被任何场景或预制体引用，不影响运行。
+- 2026-11-04 验证：EditMode 12/12、PlayMode 4/4 通过。
 
 这次是桌面键鼠输入迁移；Quest 3 控制器、OpenXR、XR 射线交互与真机运行未验证，不能以此记录认定已支持 Quest 3 操作。
 

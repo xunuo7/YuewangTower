@@ -145,11 +145,25 @@ public class NPCInteraction : MonoBehaviour
         Debug.Log("[DelayedStateRecovery] 状态已恢复");
     }
 
-    private void OnMouseDown()
+    private void Update()
+    {
+        if (!GameInput.Primary.WasPressedThisFrame())
+            return;
+
+        TryClick();
+    }
+
+    private void TryClick()
     {
         if (BrushGameManager.Instance != null && BrushGameManager.IsDrawing) return;
-
         if (Time.time - lastClickTime < clickCooldown) return;
+
+        Camera camera = ResolveMainCamera();
+        if (camera == null) return;
+
+        Ray ray = camera.ScreenPointToRay(GameInput.Pointer.ReadValue<Vector2>());
+        if (!Physics.Raycast(ray, out RaycastHit hit)) return;
+        if (hit.collider.GetComponentInParent<NPCInteraction>() != this) return;
 
         lastClickTime = Time.time;
         Interact();
