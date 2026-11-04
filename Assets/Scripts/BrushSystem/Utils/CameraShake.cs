@@ -17,7 +17,7 @@ public static class CameraShake
 
         PlayerCameraController controller = camera.GetComponent<PlayerCameraController>();
         if (controller == null || !controller.enabled ||
-            (!PlayerControl.iscanplay && !BrushGameManager.IsDrawing))
+            (PlayerControlGate.IsBlocked(PlayerControlChannel.Move) && !BrushGameManager.IsDrawing))
             return;
 
         activeCamera = camera;

@@ -6,8 +6,6 @@ public class PlayerControl : MonoBehaviour
 {
     public static PlayerControl instance;
 
-    public static bool iscanplay = false;
-
     #region 运动参数
     public float move_speed = 5f;
     public float jumpForce = 8f;
@@ -41,6 +39,7 @@ public class PlayerControl : MonoBehaviour
     private float verticalInput = 0f;
     private float fallMultiplier = 2.5f;
     private float lowJumpMultiplier = 2f;
+    private bool wasMoveBlocked;
 
     void Awake()
     {
@@ -53,7 +52,6 @@ public class PlayerControl : MonoBehaviour
     void Start()
     {
         RefreshReferences();
-        iscanplay = true;
 
         if (MainCamera != null)
         {
@@ -95,33 +93,26 @@ public class PlayerControl : MonoBehaviour
         RefreshReferences();
     }
 
-    public void SetCanPlay(bool canPlay)
+    void Update()
     {
-        iscanplay = canPlay;
-        horizontalInput = 0f;
-        verticalInput = 0f;
+        bool moveBlocked = PlayerControlGate.IsBlocked(PlayerControlChannel.Move);
 
-        if (rigidbody != null)
+        if (moveBlocked && !wasMoveBlocked)
         {
-            if (canPlay)
-            {
-                rigidbody.isKinematic = false;
-                rigidbody.WakeUp();
-            }
-            else
+            horizontalInput = 0f;
+            verticalInput = 0f;
+
+            if (rigidbody != null)
             {
                 rigidbody.linearVelocity = Vector3.zero;
                 rigidbody.angularVelocity = Vector3.zero;
             }
         }
-    }
 
-    void Update()
-    {
-        if (!iscanplay)
-        {
+        wasMoveBlocked = moveBlocked;
+
+        if (moveBlocked)
             return;
-        }
 
         if (MainCamera == null)
             RefreshReferences();
@@ -167,7 +158,7 @@ public class PlayerControl : MonoBehaviour
 
     void FixedUpdate()
     {
-        if (!iscanplay) return;
+        if (PlayerControlGate.IsBlocked(PlayerControlChannel.Move)) return;
         HandleMovement();
         ImproveFallPhysics();
         LimitFallSpeed();
@@ -263,10 +254,8 @@ public class PlayerControl : MonoBehaviour
         }
     }
 
-    public void ForceReset(bool canPlay)
+    public void ForceReset()
     {
-        iscanplay = canPlay;
-
         horizontalInput = 0f;
         verticalInput = 0f;
         lastJumpInputTime = 0f;

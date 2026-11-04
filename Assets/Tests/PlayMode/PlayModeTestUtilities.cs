@@ -21,6 +21,7 @@ internal static class PlayModeTestUtilities
     public static IEnumerator LoadFreshMainScene()
     {
         Time.timeScale = 1f;
+        PlayerControlGate.Reset();
 
         var objectsToDestroy = new HashSet<GameObject>();
         foreach (MonoBehaviour component in UnityEngine.Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.InstanceID))

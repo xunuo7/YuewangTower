@@ -53,6 +53,7 @@ public class BrushGestureHandler : MonoBehaviour
     void Update()
     {
         if (!BrushGameManager.IsDrawing) return;
+        if (PlayerControlGate.IsBlocked(PlayerControlChannel.Draw)) return;
 
         Vector3 mousePos = (Vector3)GameInput.Pointer.ReadValue<Vector2>();
 
@@ -95,6 +96,9 @@ public class BrushGestureHandler : MonoBehaviour
 
     public void TryRecognize()
     {
+        if (PlayerControlGate.IsBlocked(PlayerControlChannel.Draw))
+            return;
+
         if (currentPoints.Count <= 0)
             return;
 

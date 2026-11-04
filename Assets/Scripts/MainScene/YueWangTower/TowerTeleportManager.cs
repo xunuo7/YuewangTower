@@ -29,8 +29,20 @@ public class TowerTeleportManager : MonoBehaviour
             Destroy(gameObject);
     }
 
+    private void OnDisable()
+    {
+        if (!isTeleporting)
+            return;
+
+        isTeleporting = false;
+        PlayerControlGate.Release(PlayerControlSource.TowerTeleport);
+    }
+
     public void TeleportToTower(int level)
     {
+        if (PlayerControlGate.IsBlocked(PlayerControlChannel.Teleport))
+            return;
+
         if (isTeleporting)
         {
             Debug.LogWarning("[TowerTeleport] 正在传送中，请稍后再试");
@@ -56,6 +68,9 @@ public class TowerTeleportManager : MonoBehaviour
 
     public void TeleportToExit()
     {
+        if (PlayerControlGate.IsBlocked(PlayerControlChannel.Teleport))
+            return;
+
         if (isTeleporting)
         {
             Debug.LogWarning("[TowerTeleport] 正在传送中，请稍后再试");
@@ -84,6 +99,9 @@ public class TowerTeleportManager : MonoBehaviour
     private IEnumerator TeleportRoutine(Transform targetPoint, int targetLevel)
     {
         isTeleporting = true;
+        PlayerControlGate.Acquire(
+            PlayerControlSource.TowerTeleport,
+            PlayerControlChannel.Move | PlayerControlChannel.Look | PlayerControlChannel.Teleport);
 
         if (SceneTransitionManager.Instance != null)
         {
@@ -98,11 +116,6 @@ public class TowerTeleportManager : MonoBehaviour
         }
 
         PlayerControl player = FindPlayer();
-        if (player != null)
-        {
-            player.SetCanPlay(false);
-        }
-
         if (player != null)
         {
             Rigidbody rb = player.GetComponent<Rigidbody>();
@@ -122,11 +135,6 @@ public class TowerTeleportManager : MonoBehaviour
 
         currentTowerLevel = targetLevel;
 
-        if (player != null)
-        {
-            player.SetCanPlay(true);
-        }
-
         PlayerCameraController camCtrl = FindCameraController();
         if (camCtrl != null)
             camCtrl.ForceReset(true);
@@ -139,6 +147,7 @@ public class TowerTeleportManager : MonoBehaviour
         }
 
         isTeleporting = false;
+        PlayerControlGate.Release(PlayerControlSource.TowerTeleport);
         Debug.Log($"[TowerTeleport] 传送完成，当前塔层: {currentTowerLevel}");
     }
 

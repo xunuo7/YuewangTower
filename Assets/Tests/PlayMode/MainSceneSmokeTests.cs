@@ -65,4 +65,24 @@ public class MainSceneSmokeTests
         Assert.That(((StoryAction)actions[0]).type, Is.EqualTo(StoryActionType.SetFlag));
         Assert.That(((StoryAction)actions[1]).type, Is.EqualTo(StoryActionType.Teleport));
     }
+
+    [UnityTest]
+    public IEnumerator MainScene_PlayerControlGateBlocksUntilGameStarts()
+    {
+        yield return PlayModeTestUtilities.LoadFreshMainScene();
+
+        Assert.That(PlayerControlGate.IsBlocked(PlayerControlChannel.Move), Is.True,
+            "未开始游戏时玩家移动应被阻塞。");
+        Assert.That(PlayerControlGate.IsBlocked(PlayerControlChannel.Look), Is.True,
+            "未开始游戏时视角应被阻塞。");
+
+        MonoBehaviour flow = PlayModeTestUtilities.FindComponent("GameFlowManager");
+        Assert.That(flow, Is.Not.Null, "MainScene 未找到 GameFlowManager。");
+        PlayModeTestUtilities.InvokePublicMethod(flow, "StartGame");
+
+        Assert.That(PlayerControlGate.IsBlocked(PlayerControlChannel.Move), Is.False,
+            "开始游戏后玩家移动应恢复。");
+        Assert.That(PlayerControlGate.IsBlocked(PlayerControlChannel.Look), Is.False,
+            "开始游戏后视角应恢复。");
+    }
 }

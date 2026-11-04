@@ -1,8 +1,8 @@
 {
-  "name": "Game.Tests.PlayMode",
-  "references": ["Game.Story"],
-  "includePlatforms": [],
-  "optionalUnityReferences": ["TestAssemblies"],
-  "autoReferenced": false,
-  "allowUnsafeCode": false
+    "name": "Game.Tests.PlayMode",
+    "references": ["Game.Story", "Game.Gameplay", "Unity.ugui"],
+    "includePlatforms": [],
+    "optionalUnityReferences": ["TestAssemblies"],
+    "autoReferenced": false,
+    "allowUnsafeCode": false
 }

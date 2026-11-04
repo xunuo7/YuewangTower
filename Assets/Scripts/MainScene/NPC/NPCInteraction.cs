@@ -29,6 +29,7 @@ public class NPCInteraction : MonoBehaviour
     private float lastClickTime = 0f;
     private bool isInteracting = false;
     private bool isMiniGameLoading = false;
+    private bool dialogueBlocked = false;
     private Coroutine interactionCoroutine;
 
     private void Start()
@@ -71,8 +72,15 @@ public class NPCInteraction : MonoBehaviour
         }
     }
 
+    private void OnDisable()
+    {
+        ReleaseDialogueBlock();
+    }
+
     private void OnDestroy()
     {
+        ReleaseDialogueBlock();
+
         // 取消订阅事件
         if (OptimizedSceneManager.Instance != null)
         {
@@ -172,6 +180,7 @@ public class NPCInteraction : MonoBehaviour
     public void Interact()
     {
         if (isInteracting || isMiniGameLoading) return;
+        if (PlayerControlGate.IsBlocked(PlayerControlChannel.Interact)) return;
         if (dialoguesModern != null && dialoguesModern.IsDialogueActive) return;
 
         interactionCoroutine = StartCoroutine(InteractionRoutine());
@@ -187,12 +196,7 @@ public class NPCInteraction : MonoBehaviour
         }
 
         isInteracting = true;
-
-        // 禁用玩家控制
-        if (PlayerControl.instance != null)
-        {
-            PlayerControl.iscanplay = false;
-        }
+        AcquireDialogueBlock();
 
         // 避免把未结束的笔业震动偏移保存为对话返回位置
         CameraShake.Stop(mainCamera);
@@ -221,6 +225,7 @@ public class NPCInteraction : MonoBehaviour
         // 相机移动期间可能已进入小游戏或切到子场景，此时不再补触发对话
         if (isMiniGameLoading || IsSubSceneActive())
         {
+            ReleaseDialogueBlock();
             isInteracting = false;
             yield break;
         }
@@ -305,14 +310,31 @@ public class NPCInteraction : MonoBehaviour
         if (cameraController) cameraController.enabled = true;
         Debug.Log($"[EndInteractionRoutine] cameraController.enabled = true | camera world rotation={mainCamera?.transform.rotation.eulerAngles}");
 
-        if (PlayerControl.instance != null)
-        {
-            PlayerControl.iscanplay = true;
-        }
+        ReleaseDialogueBlock();
 
         CursorController.SetUIMode(false);
 
         isInteracting = false;
+    }
+
+    private void AcquireDialogueBlock()
+    {
+        if (dialogueBlocked)
+            return;
+
+        dialogueBlocked = true;
+        PlayerControlGate.Acquire(
+            PlayerControlSource.Dialogue,
+            PlayerControlChannel.Move | PlayerControlChannel.Look | PlayerControlChannel.Interact);
+    }
+
+    private void ReleaseDialogueBlock()
+    {
+        if (!dialogueBlocked)
+            return;
+
+        dialogueBlocked = false;
+        PlayerControlGate.Release(PlayerControlSource.Dialogue);
     }
 
     private static Camera ResolveMainCamera()
@@ -390,6 +412,7 @@ public class NPCInteraction : MonoBehaviour
             interactionCoroutine = null;
         }
 
+        ReleaseDialogueBlock();
         isInteracting = false;
 
         if (OptimizedSceneManager.Instance != null)

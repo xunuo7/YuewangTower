@@ -24,8 +24,8 @@ if ([string]::IsNullOrWhiteSpace($expectedVersion) -or $actualVersion -ne $expec
 }
 
 $minimumExpectedTests = @{
-    EditMode = 7
-    PlayMode = 3
+    EditMode = 18
+    PlayMode = 9
 }
 
 function Invoke-UnityTestPlatform {
@@ -85,7 +85,7 @@ function Invoke-UnityTestPlatform {
         throw "$Platform did not produce a result file. Unity exit code: $exitCode; log: $logPath"
     }
 
-    [xml]$document = Get-Content -LiteralPath $resultPath -Raw
+    [xml]$document = Get-Content -LiteralPath $resultPath -Raw -Encoding UTF8
     $testRun = $document.'test-run'
     $total = [int]$testRun.total
     $passed = [int]$testRun.passed

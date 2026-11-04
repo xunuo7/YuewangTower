@@ -105,8 +105,7 @@ public class MenuButtonManager : MonoBehaviour
         }
         else
         {
-            Debug.LogWarning("[MenuButtonManager] GameFlowManager not found, enabling player directly");
-            PlayerControl.iscanplay = true;
+            Debug.LogError("[MenuButtonManager] GameFlowManager not found, cannot start game");
         }
     }
 

@@ -52,7 +52,7 @@ public class PlayerCameraController : MonoBehaviour
         if (Application.isFocused)
             CursorController.SetHoldMode(GameInput.ToggleCursor.IsPressed());
 
-        if (!PlayerControl.iscanplay || CursorController.IsUIMode)
+        if (PlayerControlGate.IsBlocked(PlayerControlChannel.Look) || CursorController.IsUIMode)
         {
             return;
         }

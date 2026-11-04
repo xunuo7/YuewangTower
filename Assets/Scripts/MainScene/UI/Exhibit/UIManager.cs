@@ -87,17 +87,24 @@ public class UIManager : MonoBehaviour
 
     void DisablePlayerControl()
     {
-        if (playerControl != null)
-            playerControl.SetCanPlay(false);
+        PlayerControlGate.Acquire(
+            PlayerControlSource.Exhibit,
+            PlayerControlChannel.Move | PlayerControlChannel.Look | PlayerControlChannel.Interact);
+
         if (cameraController != null)
             cameraController.enabled = false;
     }
 
     void EnablePlayerControl()
     {
-        if (playerControl != null)
-            playerControl.SetCanPlay(true);
+        PlayerControlGate.Release(PlayerControlSource.Exhibit);
+
         if (cameraController != null)
             cameraController.enabled = true;
+    }
+
+    private void OnDisable()
+    {
+        PlayerControlGate.Release(PlayerControlSource.Exhibit);
     }
 }

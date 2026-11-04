@@ -39,6 +39,7 @@ public class NPCGameStateManager : MonoBehaviour
     private NPCSessionState currentNPCSession = null;
     private bool isReturningFromMiniGame = false;
     private bool isRestoringState = false;
+    private bool sessionRestoreBlocked = false;
 
     #region 单例和初始化
 
@@ -88,8 +89,23 @@ public class NPCGameStateManager : MonoBehaviour
         }
     }
 
+    private void OnDisable()
+    {
+        if (!sessionRestoreBlocked)
+            return;
+
+        sessionRestoreBlocked = false;
+        PlayerControlGate.Release(PlayerControlSource.SessionRestore);
+    }
+
     private void OnDestroy()
     {
+        if (sessionRestoreBlocked)
+        {
+            sessionRestoreBlocked = false;
+            PlayerControlGate.Release(PlayerControlSource.SessionRestore);
+        }
+
         // 取消订阅事件
         SceneManager.sceneLoaded -= OnUnitySceneLoaded;
 
@@ -284,6 +300,11 @@ public class NPCGameStateManager : MonoBehaviour
         if (currentNPCSession == null) yield break;
 
         isRestoringState = true;
+        sessionRestoreBlocked = true;
+        PlayerControlGate.Acquire(
+            PlayerControlSource.SessionRestore,
+            PlayerControlChannel.Move | PlayerControlChannel.Look);
+
         DebugLog("开始恢复NPC会话状态");
 
         // 等待场景完全加载
@@ -322,13 +343,11 @@ public class NPCGameStateManager : MonoBehaviour
             DebugLog("摄像机状态已恢复");
         }
 
-        // 3. 恢复玩家控制
-        PlayerControl.iscanplay = true;
-
+        // 3. 恢复玩家状态
         PlayerControl playerControl = FindFirstObjectByType<PlayerControl>();
         if (playerControl != null)
         {
-            playerControl.ForceReset(true);
+            playerControl.ForceReset();
         }
 
         // 4. 恢复光标状态
@@ -340,6 +359,8 @@ public class NPCGameStateManager : MonoBehaviour
         // 6. 清理会话状态
         ClearNPCSession();
 
+        sessionRestoreBlocked = false;
+        PlayerControlGate.Release(PlayerControlSource.SessionRestore);
         isRestoringState = false;
         DebugLog("NPC会话状态恢复完成");
     }

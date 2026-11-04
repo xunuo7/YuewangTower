@@ -28,21 +28,26 @@ public class GameFlowManager : MonoBehaviour
         {
             Instance = this;
             DontDestroyOnLoad(transform.root.gameObject);
+            PlayerControlGate.Acquire(
+                PlayerControlSource.GameFlow,
+                PlayerControlChannel.Move | PlayerControlChannel.Look | PlayerControlChannel.Interact);
         }
         else
         {
             Destroy(gameObject);
         }
-
-        PlayerControl.iscanplay = false;
     }
 
     private void Start() => Initialize();
 
     private void OnDestroy()
     {
-        if (Instance == this)
-            Instance = null;
+        if (Instance != this)
+            return;
+
+        Instance = null;
+        PlayerControlGate.Release(PlayerControlSource.GameFlow);
+        PlayerControlGate.Release(PlayerControlSource.GamePause);
     }
 
     private void Initialize()
@@ -66,14 +71,8 @@ public class GameFlowManager : MonoBehaviour
         }
 
         isGameActive = true;
-        EnablePlayerControl();
+        PlayerControlGate.Release(PlayerControlSource.GameFlow);
         Log("游戏已开始");
-    }
-
-    private void EnablePlayerControl()
-    {
-        PlayerControl.iscanplay = true;
-        Log("玩家控制已启用");
     }
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -89,6 +88,9 @@ public class GameFlowManager : MonoBehaviour
     {
         if (isPaused) return;
         isPaused = true;
+        PlayerControlGate.Acquire(
+            PlayerControlSource.GamePause,
+            PlayerControlChannel.Move | PlayerControlChannel.Look | PlayerControlChannel.Interact);
         Time.timeScale = 0f;
         Log("游戏已暂停");
     }
@@ -101,6 +103,7 @@ public class GameFlowManager : MonoBehaviour
         if (!isPaused) return;
         isPaused = false;
         Time.timeScale = 1f;
+        PlayerControlGate.Release(PlayerControlSource.GamePause);
         Log("游戏已恢复");
     }
 

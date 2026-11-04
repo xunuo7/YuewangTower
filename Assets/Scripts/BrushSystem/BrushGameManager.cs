@@ -63,7 +63,9 @@ public class BrushGameManager : MonoBehaviour
     {
         if (GameInput.DrawMode.WasPressedThisFrame())
         {
-            if (IsDrawing || snapshotInProgress || !PlayerControl.iscanplay) return;
+            if (IsDrawing || snapshotInProgress ||
+            PlayerControlGate.IsBlocked(PlayerControlChannel.Move) ||
+            PlayerControlGate.IsBlocked(PlayerControlChannel.Draw)) return;
             if (DialoguesModern.Instance != null && DialoguesModern.Instance.IsDialogueActive) return;
 
             cancelSnapshot = false;
@@ -126,7 +128,9 @@ public class BrushGameManager : MonoBehaviour
 
         CursorController.SetUIMode(true);
 
-        PlayerControl.instance?.SetCanPlay(false);
+        PlayerControlGate.Acquire(
+            PlayerControlSource.Brush,
+            PlayerControlChannel.Move | PlayerControlChannel.Look | PlayerControlChannel.Draw);
 
         if (mainCamera == null) mainCamera = Camera.main;
         if (mainCamera != null)
@@ -193,11 +197,16 @@ public class BrushGameManager : MonoBehaviour
 
         GameFlowManager.Instance?.ResetTimeScale();
 
-        PlayerControl.instance?.SetCanPlay(true);
+        PlayerControlGate.Release(PlayerControlSource.Brush);
 
         CursorController.SetUIMode(false);
 
         IsDrawing = false;
+    }
+
+    private void OnDisable()
+    {
+        PlayerControlGate.Release(PlayerControlSource.Brush);
     }
 
     void ClampPosition(Transform obj)

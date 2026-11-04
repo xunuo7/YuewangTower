@@ -63,6 +63,9 @@ public class InteractionGate : MonoBehaviour
 
     private void Update()
     {
+        if (PlayerControlGate.IsBlocked(PlayerControlChannel.Interact))
+            return;
+
         if (isPlayerInRange && GameInput.Interact.WasPressedThisFrame())
         {
             TryInteract();
@@ -94,6 +97,9 @@ public class InteractionGate : MonoBehaviour
 
     public void TryInteract()
     {
+        if (PlayerControlGate.IsBlocked(PlayerControlChannel.Interact))
+            return;
+
         CheckConditions();
 
         if (canInteract)

@@ -94,6 +94,11 @@ public class OptimizedSceneManager : MonoBehaviour
         }
     }
 
+    private void OnDestroy()
+    {
+        PlayerControlGate.Release(PlayerControlSource.SceneLoading);
+    }
+
     private IEnumerator DelayedInitialize()
     {
         yield return null;
@@ -183,6 +188,10 @@ public class OptimizedSceneManager : MonoBehaviour
     private IEnumerator TransitionRoutine(string targetScene, TransitionKind kind)
     {
         state = kind == TransitionKind.Return ? FlowState.Returning : FlowState.LoadingSub;
+        PlayerControlGate.Acquire(
+            PlayerControlSource.SceneLoading,
+            PlayerControlChannel.Move | PlayerControlChannel.Look |
+            PlayerControlChannel.Interact | PlayerControlChannel.UI);
         float startedAt = Time.realtimeSinceStartup;
         string label = kind == TransitionKind.Return
             ? "ReturnToMain"
@@ -204,6 +213,7 @@ public class OptimizedSceneManager : MonoBehaviour
         finally
         {
             state = string.IsNullOrEmpty(currentSubScene) ? FlowState.MainOnly : FlowState.InSub;
+            PlayerControlGate.Release(PlayerControlSource.SceneLoading);
 
             if (debugLogs)
                 Debug.Log($"[SceneFlow] 结束 {label}，耗时 {Time.realtimeSinceStartup - startedAt:F2}s");
@@ -698,7 +708,6 @@ public class OptimizedSceneManager : MonoBehaviour
             savedPlayerPosition = player.transform.position;
             savedPlayerRotation = player.transform.rotation;
             hasSavedPlayerState = true;
-            player.SetCanPlay(false);
 
             if (debugLogs)
                 Debug.Log($"[SceneFlow] 已保存玩家状态: 位置={savedPlayerPosition}, 旋转={savedPlayerRotation}");
@@ -784,7 +793,6 @@ public class OptimizedSceneManager : MonoBehaviour
 
                     player.gameObject.SetActive(true);
                     player.enabled = true;
-                    player.SetCanPlay(true);
                     player.RefreshCameraReference();
                     playerRestored = true;
                 }

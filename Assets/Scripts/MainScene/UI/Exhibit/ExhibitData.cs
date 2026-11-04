@@ -21,6 +21,9 @@ public class ExhibitData : MonoBehaviour
 
     private void Update()
     {
+        if (PlayerControlGate.IsBlocked(PlayerControlChannel.Interact))
+            return;
+
         if (!GameInput.Primary.WasPressedThisFrame())
             return;
 

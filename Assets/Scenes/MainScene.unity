@@ -6299,6 +6299,7 @@ GameObject:
   - component: {fileID: 2132176374}
   - component: {fileID: 2132176375}
   - component: {fileID: 2132176376}
+  - component: {fileID: 2132176380}
   m_Layer: 0
   m_Name: EventSystem
   m_TagString: Untagged
@@ -6486,6 +6487,21 @@ MonoBehaviour:
   m_PointerBehavior: 0
   m_CursorLockBehavior: 0
   m_ScrollDeltaPerTick: 6
+--- !u!114 &2132176380
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2132176370}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  channel: 8
+  targets:
+  - {fileID: 2132176376}
 --- !u!1001 &1743603417371235623
 PrefabInstance:
   m_ObjectHideFlags: 0
