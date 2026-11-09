@@ -2,9 +2,25 @@ using UnityEngine;
 using YuewangTower.Input;
 using UnityEngine.SceneManagement;
 
-public class PlayerControl : MonoBehaviour
+public class PlayerControl : MonoBehaviour, IPlayerRig
 {
     public static PlayerControl instance;
+
+    public Transform Root => transform;
+    public Camera ViewCamera
+    {
+        get
+        {
+            RefreshReferences();
+            return MainCamera != null ? MainCamera.GetComponent<Camera>() : null;
+        }
+    }
+    public bool IsActive => isActiveAndEnabled;
+
+    public void SetPose(Vector3 position, Quaternion rotation)
+    {
+        transform.SetPositionAndRotation(position, rotation);
+    }
 
     #region 运动参数
     public float move_speed = 5f;
@@ -75,11 +91,13 @@ public class PlayerControl : MonoBehaviour
     {
         RefreshReferences();
         SceneManager.sceneLoaded += OnSceneLoaded;
+        PlayerRigService.Register(this);
     }
 
     void OnDisable()
     {
         SceneManager.sceneLoaded -= OnSceneLoaded;
+        PlayerRigService.Unregister(this);
     }
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)

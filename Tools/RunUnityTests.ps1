@@ -108,12 +108,24 @@ function Invoke-UnityTestPlatform {
     }
 }
 
-if ($TestPlatform -eq "Both" -or $TestPlatform -eq "EditMode") {
-    Invoke-UnityTestPlatform -Platform "EditMode"
-}
+# batchmode 退出时会用测试结束状态覆盖编辑器的上次打开场景记录，导致下次打开落到空场景。
+# 测试前保存该文件，结束后原样恢复。
+$lastSceneSetupPath = Join-Path $projectRoot "Library\LastSceneManagerSetup.txt"
+$lastSceneSetupBytes = if (Test-Path -LiteralPath $lastSceneSetupPath -PathType Leaf) { [IO.File]::ReadAllBytes($lastSceneSetupPath) }
 
-if ($TestPlatform -eq "Both" -or $TestPlatform -eq "PlayMode") {
-    Invoke-UnityTestPlatform -Platform "PlayMode"
+try {
+    if ($TestPlatform -eq "Both" -or $TestPlatform -eq "EditMode") {
+        Invoke-UnityTestPlatform -Platform "EditMode"
+    }
+
+    if ($TestPlatform -eq "Both" -or $TestPlatform -eq "PlayMode") {
+        Invoke-UnityTestPlatform -Platform "PlayMode"
+    }
+}
+finally {
+    if ($null -ne $lastSceneSetupBytes) {
+        [IO.File]::WriteAllBytes($lastSceneSetupPath, $lastSceneSetupBytes)
+    }
 }
 
 Write-Host "All Unity tests passed. Results: $resultDirectory"

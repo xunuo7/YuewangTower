@@ -1,0 +1,7 @@
+{
+  "name": "Game.XR",
+  "references": [
+    "Game.Gameplay"
+  ],
+  "autoReferenced": false
+}

@@ -1,34 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
-<test-run id="2" testcasecount="3" result="Passed" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-02 11:35:14Z" end-time="2026-11-02 11:35:46Z" duration="31.5665313">
-  <test-suite type="TestSuite" id="1011" name="越王楼：盛世重光" fullname="越王楼：盛世重光" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-11-02 11:35:14Z" end-time="2026-11-02 11:35:46Z" duration="31.566531" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+<test-run id="2" testcasecount="10" result="Skipped:Ignored" total="10" passed="9" failed="0" inconclusive="0" skipped="1" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-04 13:15:32Z" end-time="2026-11-04 13:16:08Z" duration="35.8965949">
+  <test-suite type="TestSuite" id="1019" name="越王楼：盛世重光" fullname="越王楼：盛世重光" runstate="Runnable" testcasecount="10" result="Skipped" label="Ignored" start-time="2026-11-04 13:15:32Z" end-time="2026-11-04 13:16:08Z" duration="35.896595" total="10" passed="9" failed="0" inconclusive="0" skipped="1" asserts="0">
     <properties>
       <property name="platform" value="PlayMode" />
     </properties>
-    <test-suite type="Assembly" id="1007" name="Game.Tests.PlayMode.dll" fullname="D:/project/越王楼/Library/ScriptAssemblies/Game.Tests.PlayMode.dll" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-11-02 11:35:14Z" end-time="2026-11-02 11:35:46Z" duration="31.561094" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <reason>
+      <message><![CDATA[One or more child tests were ignored]]></message>
+    </reason>
+    <test-suite type="Assembly" id="1015" name="Game.Tests.PlayMode.dll" fullname="D:/project/越王楼/Library/ScriptAssemblies/Game.Tests.PlayMode.dll" runstate="Runnable" testcasecount="10" result="Skipped" label="Ignored" start-time="2026-11-04 13:15:32Z" end-time="2026-11-04 13:16:08Z" duration="35.891010" total="10" passed="9" failed="0" inconclusive="0" skipped="1" asserts="0">
       <properties>
-        <property name="_PID" value="26728" />
+        <property name="_PID" value="4592" />
         <property name="_APPDOMAIN" value="Unity Child Domain" />
         <property name="platform" value="PlayMode" />
         <property name="EditorOnly" value="False" />
       </properties>
-      <test-suite type="TestFixture" id="1001" name="MainSceneSmokeTests" fullname="MainSceneSmokeTests" classname="MainSceneSmokeTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-11-02 11:35:14Z" end-time="2026-11-02 11:35:41Z" duration="26.941929" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <reason>
+        <message><![CDATA[One or more child tests were ignored]]></message>
+      </reason>
+      <test-suite type="TestFixture" id="1001" name="MainSceneSmokeTests" fullname="MainSceneSmokeTests" classname="MainSceneSmokeTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-11-04 13:15:32Z" end-time="2026-11-04 13:16:02Z" duration="30.087570" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
         <properties />
-        <test-case id="1002" name="MainScene_InitializesExpectedManagers" fullname="MainSceneSmokeTests.MainScene_InitializesExpectedManagers" methodname="MainScene_InitializesExpectedManagers" classname="MainSceneSmokeTests" runstate="Runnable" seed="2016833647" result="Passed" start-time="2026-11-02 11:35:14Z" end-time="2026-11-02 11:35:41Z" duration="26.925990" asserts="0">
+        <test-case id="1002" name="MainScene_InitializesExpectedManagers" fullname="MainSceneSmokeTests.MainScene_InitializesExpectedManagers" methodname="MainScene_InitializesExpectedManagers" classname="MainSceneSmokeTests" runstate="Runnable" seed="1890615530" result="Passed" start-time="2026-11-04 13:15:32Z" end-time="2026-11-04 13:15:58Z" duration="26.392317" asserts="0">
           <properties>
             <property name="_JOINTYPE" value="UnityCombinatorial" />
             <property name="retryIteration" value="0" />
             <property name="repeatIteration" value="0" />
           </properties>
-          <output><![CDATA[DontDestroyOnLoad only works for root GameObjects or components on root GameObjects.
-DontDestroyOnLoad only works for root GameObjects or components on root GameObjects.
-[Story] StoryProgressionManager 初始化完成，当前Act: 1
-DontDestroyOnLoad only works for root GameObjects or components on root GameObjects.
-DontDestroyOnLoad only works for root GameObjects or components on root GameObjects.
+          <output><![CDATA[[Story] StoryProgressionManager 初始化完成，当前Act: 1
 [NPCGameStateManager] PlayerPrefs中没有保存的会话
 [NPCGameStateManager] OptimizedSceneManager未找到，使用Unity SceneManager事件
 [NPCGameStateManager] NPCGameStateManager 初始化完成
-DontDestroyOnLoad only works for root GameObjects or components on root GameObjects.
-DontDestroyOnLoad only works for root GameObjects or components on root GameObjects.
 [NPCGameStateManager] Unity场景加载: MainScene, 模式=Single
 [GameFlow] 游戏流程初始化完成
 [Story] Flag设置: yuScene_completed = False
@@ -38,26 +38,67 @@ DontDestroyOnLoad only works for root GameObjects or components on root GameObje
 主场景已加载: MainScene
 ]]></output>
         </test-case>
-      </test-suite>
-      <test-suite type="TestFixture" id="1005" name="MainSceneTowerTeleportTests" fullname="MainSceneTowerTeleportTests" classname="MainSceneTowerTeleportTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-11-02 11:35:41Z" end-time="2026-11-02 11:35:45Z" duration="3.527659" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
-        <properties />
-        <test-case id="1006" name="FloorThree_InvalidFloor_AndExit_FollowConfiguredTargets" fullname="MainSceneTowerTeleportTests.FloorThree_InvalidFloor_AndExit_FollowConfiguredTargets" methodname="FloorThree_InvalidFloor_AndExit_FollowConfiguredTargets" classname="MainSceneTowerTeleportTests" runstate="Runnable" seed="900427197" result="Passed" start-time="2026-11-02 11:35:41Z" end-time="2026-11-02 11:35:45Z" duration="3.516543" asserts="0">
+        <test-case id="1003" name="MainScene_InteractionGateKeepsSerializedStoryData" fullname="MainSceneSmokeTests.MainScene_InteractionGateKeepsSerializedStoryData" methodname="MainScene_InteractionGateKeepsSerializedStoryData" classname="MainSceneSmokeTests" runstate="Runnable" seed="1052595092" result="Passed" start-time="2026-11-04 13:15:58Z" end-time="2026-11-04 13:16:02Z" duration="3.463605" asserts="0">
           <properties>
             <property name="_JOINTYPE" value="UnityCombinatorial" />
             <property name="retryIteration" value="0" />
             <property name="repeatIteration" value="0" />
           </properties>
           <output><![CDATA[[ChatSceneVisibility] AIButton 显示
-DontDestroyOnLoad only works for root GameObjects or components on root GameObjects.
-DontDestroyOnLoad only works for root GameObjects or components on root GameObjects.
 [Story] StoryProgressionManager 初始化完成，当前Act: 1
-DontDestroyOnLoad only works for root GameObjects or components on root GameObjects.
-DontDestroyOnLoad only works for root GameObjects or components on root GameObjects.
 [NPCGameStateManager] PlayerPrefs中没有保存的会话
 [NPCGameStateManager] OptimizedSceneManager未找到，使用Unity SceneManager事件
 [NPCGameStateManager] NPCGameStateManager 初始化完成
-DontDestroyOnLoad only works for root GameObjects or components on root GameObjects.
-DontDestroyOnLoad only works for root GameObjects or components on root GameObjects.
+[GameFlow] 主场景加载完成: MainScene, 模式: Single
+[NPCGameStateManager] Unity场景加载: MainScene, 模式=Single
+[GameFlow] 游戏流程初始化完成
+[Story] Flag设置: yuScene_completed = False
+[Story] Flag设置: yueWangTalked = False
+[Story] Flag设置: inYueWangTower = False
+[Story] Flag设置: cutscene2_triggered = False
+主场景已加载: MainScene
+]]></output>
+        </test-case>
+        <test-case id="1004" name="MainScene_PlayerControlGateBlocksUntilGameStarts" fullname="MainSceneSmokeTests.MainScene_PlayerControlGateBlocksUntilGameStarts" methodname="MainScene_PlayerControlGateBlocksUntilGameStarts" classname="MainSceneSmokeTests" runstate="Runnable" seed="1630346310" result="Passed" start-time="2026-11-04 13:16:02Z" end-time="2026-11-04 13:16:02Z" duration="0.219353" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[ChatSceneVisibility] AIButton 显示
+[Story] StoryProgressionManager 初始化完成，当前Act: 1
+[NPCGameStateManager] PlayerPrefs中没有保存的会话
+[NPCGameStateManager] OptimizedSceneManager未找到，使用Unity SceneManager事件
+[NPCGameStateManager] NPCGameStateManager 初始化完成
+[GameFlow] 主场景加载完成: MainScene, 模式: Single
+[GameFlow] 主场景加载完成: MainScene, 模式: Single
+[NPCGameStateManager] Unity场景加载: MainScene, 模式=Single
+[GameFlow] 游戏流程初始化完成
+[Story] Flag设置: yuScene_completed = False
+[Story] Flag设置: yueWangTalked = False
+[Story] Flag设置: inYueWangTower = False
+[Story] Flag设置: cutscene2_triggered = False
+主场景已加载: MainScene
+[GameFlow] 游戏已开始
+]]></output>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1013" name="MainSceneTowerTeleportTests" fullname="MainSceneTowerTeleportTests" classname="MainSceneTowerTeleportTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-11-04 13:16:02Z" end-time="2026-11-04 13:16:02Z" duration="0.432778" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <output><![CDATA[[ChatSceneVisibility] AIButton 显示
+]]></output>
+        <test-case id="1014" name="FloorThree_InvalidFloor_AndExit_FollowConfiguredTargets" fullname="MainSceneTowerTeleportTests.FloorThree_InvalidFloor_AndExit_FollowConfiguredTargets" methodname="FloorThree_InvalidFloor_AndExit_FollowConfiguredTargets" classname="MainSceneTowerTeleportTests" runstate="Runnable" seed="1349789514" result="Passed" start-time="2026-11-04 13:16:02Z" end-time="2026-11-04 13:16:02Z" duration="0.430998" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[Story] StoryProgressionManager 初始化完成，当前Act: 1
+[NPCGameStateManager] PlayerPrefs中没有保存的会话
+[NPCGameStateManager] OptimizedSceneManager未找到，使用Unity SceneManager事件
+[NPCGameStateManager] NPCGameStateManager 初始化完成
+[GameFlow] 主场景加载完成: MainScene, 模式: Single
+[GameFlow] 主场景加载完成: MainScene, 模式: Single
 [GameFlow] 主场景加载完成: MainScene, 模式: Single
 [NPCGameStateManager] Unity场景加载: MainScene, 模式=Single
 [GameFlow] 游戏流程初始化完成
@@ -91,25 +132,24 @@ DontDestroyOnLoad only works for root GameObjects or components on root GameObje
 ]]></output>
         </test-case>
       </test-suite>
-      <test-suite type="TestFixture" id="1003" name="SceneLoadingTests" fullname="SceneLoadingTests" classname="SceneLoadingTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-11-02 11:35:45Z" end-time="2026-11-02 11:35:46Z" duration="1.089866" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <test-suite type="TestFixture" id="1005" name="PlayerControlGateIntegrationTests" fullname="PlayerControlGateIntegrationTests" classname="PlayerControlGateIntegrationTests" runstate="Runnable" testcasecount="5" result="Skipped" label="Ignored" start-time="2026-11-04 13:16:02Z" end-time="2026-11-04 13:16:07Z" duration="4.880404" total="5" passed="4" failed="0" inconclusive="0" skipped="1" asserts="0">
         <properties />
-        <test-case id="1004" name="LoadChatScene_ThenReturn_UnloadsSubSceneAndRaisesEvents" fullname="SceneLoadingTests.LoadChatScene_ThenReturn_UnloadsSubSceneAndRaisesEvents" methodname="LoadChatScene_ThenReturn_UnloadsSubSceneAndRaisesEvents" classname="SceneLoadingTests" runstate="Runnable" seed="2041083123" result="Passed" start-time="2026-11-02 11:35:45Z" end-time="2026-11-02 11:35:46Z" duration="1.088134" asserts="0">
+        <reason>
+          <message><![CDATA[One or more child tests were ignored]]></message>
+        </reason>
+        <test-case id="1007" name="BrushAndPause_ReleaseLocksOnExit" fullname="PlayerControlGateIntegrationTests.BrushAndPause_ReleaseLocksOnExit" methodname="BrushAndPause_ReleaseLocksOnExit" classname="PlayerControlGateIntegrationTests" runstate="Runnable" seed="684815209" result="Passed" start-time="2026-11-04 13:16:02Z" end-time="2026-11-04 13:16:03Z" duration="0.217931" asserts="0">
           <properties>
             <property name="_JOINTYPE" value="UnityCombinatorial" />
             <property name="retryIteration" value="0" />
             <property name="repeatIteration" value="0" />
           </properties>
           <output><![CDATA[[ChatSceneVisibility] AIButton 显示
-DontDestroyOnLoad only works for root GameObjects or components on root GameObjects.
-DontDestroyOnLoad only works for root GameObjects or components on root GameObjects.
 [Story] StoryProgressionManager 初始化完成，当前Act: 1
-DontDestroyOnLoad only works for root GameObjects or components on root GameObjects.
-DontDestroyOnLoad only works for root GameObjects or components on root GameObjects.
 [NPCGameStateManager] PlayerPrefs中没有保存的会话
 [NPCGameStateManager] OptimizedSceneManager未找到，使用Unity SceneManager事件
 [NPCGameStateManager] NPCGameStateManager 初始化完成
-DontDestroyOnLoad only works for root GameObjects or components on root GameObjects.
-DontDestroyOnLoad only works for root GameObjects or components on root GameObjects.
+[GameFlow] 主场景加载完成: MainScene, 模式: Single
+[GameFlow] 主场景加载完成: MainScene, 模式: Single
 [GameFlow] 主场景加载完成: MainScene, 模式: Single
 [GameFlow] 主场景加载完成: MainScene, 模式: Single
 [NPCGameStateManager] Unity场景加载: MainScene, 模式=Single
@@ -119,55 +159,70 @@ DontDestroyOnLoad only works for root GameObjects or components on root GameObje
 [Story] Flag设置: inYueWangTower = False
 [Story] Flag设置: cutscene2_triggered = False
 主场景已加载: MainScene
+[GameFlow] 游戏已开始
+[GameFlow] 游戏已暂停
+[GameFlow] 游戏已恢复
+]]></output>
+        </test-case>
+        <test-case id="1006" name="DialogueAndSceneLoading_KeepMoveBlockedUntilDialogueEnds" fullname="PlayerControlGateIntegrationTests.DialogueAndSceneLoading_KeepMoveBlockedUntilDialogueEnds" methodname="DialogueAndSceneLoading_KeepMoveBlockedUntilDialogueEnds" classname="PlayerControlGateIntegrationTests" runstate="Runnable" seed="474599329" result="Passed" start-time="2026-11-04 13:16:03Z" end-time="2026-11-04 13:16:07Z" duration="4.218830" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[ChatSceneVisibility] AIButton 显示
+[Story] StoryProgressionManager 初始化完成，当前Act: 1
+[NPCGameStateManager] PlayerPrefs中没有保存的会话
+[NPCGameStateManager] OptimizedSceneManager未找到，使用Unity SceneManager事件
+[NPCGameStateManager] NPCGameStateManager 初始化完成
+[GameFlow] 主场景加载完成: MainScene, 模式: Single
+[GameFlow] 主场景加载完成: MainScene, 模式: Single
+[GameFlow] 主场景加载完成: MainScene, 模式: Single
+[GameFlow] 主场景加载完成: MainScene, 模式: Single
+[GameFlow] 主场景加载完成: MainScene, 模式: Single
+[NPCGameStateManager] Unity场景加载: MainScene, 模式=Single
+[GameFlow] 游戏流程初始化完成
+[Story] Flag设置: yuScene_completed = False
+[Story] Flag设置: yueWangTalked = False
+[Story] Flag设置: inYueWangTower = False
+[Story] Flag设置: cutscene2_triggered = False
+主场景已加载: MainScene
+[GameFlow] 游戏已开始
+[InteractionRoutine] 保存原始摄像机 | pos=(500.00, 13.50, 500.00), rot=(0.00, 180.00, 0.00)
+[InteractionRoutine] 目标位置 | focus=CameraFocusPoint, targetDistance=0, targetPos=(500.80, 13.60, 489.65)
+[MoveCamera] 开始 | startPos=(500.00, 13.50, 500.00), startRot=(0.00, 180.00, 0.00)
+[MoveCamera] 目标 | targetPos=(500.80, 13.60, 489.65), targetRot=(0.00, 180.00, 0.00)
+[ChatSceneVisibility] AIButton 显示
+[MoveCamera] 完成 | 最终pos=(500.80, 13.60, 489.65), rot=(0.00, 180.00, 0.00)
+[NPCDialogue][ChinaMaster_npc] [TriggerDialogue] 被调用, triggerOnce=False, hasTriggered=False
+[NPCDialogue][ChinaMaster_npc] 触发对话: dialogues-chinamaster
 [SceneFlow] 开始 LoadSubScene(ChatScene)
-[SceneFlow] 已保存玩家状态: 位置=(500.00, 11.70, 500.00), 旋转=(0.00000, 1.00000, 0.00000, 0.00000)
+[SceneTransition] 淡出完成
+[SceneFlow] 已保存玩家状态: 位置=(500.00, 12.00, 500.00), 旋转=(0.00000, 1.00000, 0.00000, 0.00000)
 [SceneFlow] 开始异步加载: ChatScene
-There can be only one active Event System.
+[GameFlow] 其他场景加载完成: ChatScene, 模式: Additive
+[GameFlow] 其他场景加载完成: ChatScene, 模式: Additive
+[GameFlow] 其他场景加载完成: ChatScene, 模式: Additive
 [GameFlow] 其他场景加载完成: ChatScene, 模式: Additive
 [GameFlow] 其他场景加载完成: ChatScene, 模式: Additive
 [NPCGameStateManager] Unity场景加载: ChatScene, 模式=Additive
 [GameFlow] 其他场景加载完成: ChatScene, 模式: Additive
 CameraController 场景已加载: ChatScene, 重新查找playerBody
 已重新设置playerBody引用（主场景查找）: Player
-MiniGameExit 初始化完成
-There are 2 event systems in the scene. Please ensure there is always exactly one event system in the scene
-There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
-There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
-There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
-There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
-There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
-There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
-There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
-There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
-There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
-There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
-There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
-There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
-There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
-There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
-There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
-There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
-There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
-There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
-There are 2 event systems in the scene. Please ensure there is always exactly one event system in the scene
 [SceneFlow] 场景激活: ChatScene
 [SceneFlow] 已清除子场景 ChatScene 的光照影响
-There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
-There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
-There are 2 event systems in the scene. Please ensure there is always exactly one event system in the scene
 [SceneFlow] 子场景加载完成: ChatScene，当前场景数: 2
 [ChatSceneVisibility] 子场景加载: ChatScene，隐藏AI按钮
 [NPCInteraction] 场景加载: ChatScene, miniGameSceneName=ChinaScene, 是否匹配=False
 [NPCInteraction] 场景加载: ChatScene, miniGameSceneName=, 是否匹配=False
 [NPCInteraction] 场景加载: ChatScene, miniGameSceneName=YuScene, 是否匹配=False
-[SceneFlow] 结束 LoadSubScene(ChatScene)，耗时 0.66s
+[SceneFlow] 结束 LoadSubScene(ChatScene)，耗时 1.30s
+[ChatSceneVisibility] AIButton 隐藏
 [SceneFlow] 开始 ReturnToMain
-There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
-There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
-There are 2 event systems in the scene. Please ensure there is always exactly one event system in the scene
+[SceneTransition] 正在过渡中，忽略 FadeOut 请求
+[SceneTransition] 淡入完成
 [SceneFlow] 已启用主场景 MainCamera
 [SceneFlow] 开始异步卸载: ChatScene
-There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
 [NPCInteraction] 场景卸载: ChatScene
 [NPCInteraction] 场景卸载: ChatScene
 [NPCInteraction] 场景卸载: ChatScene
@@ -187,7 +242,158 @@ There are 2 audio listeners in the scene. Please ensure there is always exactly 
 [NPCInteraction] 返回主场景
 [NPCInteraction] 返回主场景
 [NPCInteraction] 返回主场景
-[SceneFlow] 结束 ReturnToMain，耗时 0.19s
+[SceneFlow] 结束 ReturnToMain，耗时 0.70s
+[ChatSceneVisibility] AIButton 显示
+[EndInteraction] called | dialoguesModern=True, gameObject.activeSelf=True
+[EndInteraction] 对话框已隐藏
+[NPCDialogue][ChinaMaster_npc] NPC ChinaMaster_npc 触发状态已重置
+[EndInteractionRoutine] 开始返回 | fromMiniGameReturn=False
+[EndInteractionRoutine] 已刷新 cameraController: True
+[MoveCamera] 开始 | startPos=(500.00, 14.00, 500.00), startRot=(0.00, 180.00, 0.00)
+[MoveCamera] 目标 | targetPos=(500.00, 13.50, 500.00), targetRot=(0.00, 180.00, 0.00)
+[SceneTransition] 淡入完成
+[MoveCamera] 完成 | 最终pos=(500.00, 13.50, 500.00), rot=(0.00, 180.00, 0.00)
+[EndInteractionRoutine] MoveCamera完成 | 当前camera world rotation=(0.00, 180.00, 0.00), localRotation=(0.00, 0.00, 0.00)
+[EndInteractionRoutine] cameraController.enabled = true | camera world rotation=(0.00, 180.00, 0.00)
+]]></output>
+        </test-case>
+        <test-case id="1010" name="ExhibitAndTeleport_KeepMoveBlockedUntilExhibitReleases" fullname="PlayerControlGateIntegrationTests.ExhibitAndTeleport_KeepMoveBlockedUntilExhibitReleases" methodname="ExhibitAndTeleport_KeepMoveBlockedUntilExhibitReleases" classname="PlayerControlGateIntegrationTests" runstate="Ignored" seed="1857908749" result="Skipped" label="Ignored" start-time="2026-11-04 13:16:07Z" end-time="2026-11-04 13:16:07Z" duration="0.000190" asserts="0">
+          <properties>
+            <property name="_SKIPREASON" value="传送组件尚未绑定，本轮不运行" />
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <reason>
+            <message><![CDATA[传送组件尚未绑定，本轮不运行]]></message>
+          </reason>
+        </test-case>
+        <test-case id="1008" name="InteractGate_BlocksNpcInteraction" fullname="PlayerControlGateIntegrationTests.InteractGate_BlocksNpcInteraction" methodname="InteractGate_BlocksNpcInteraction" classname="PlayerControlGateIntegrationTests" runstate="Runnable" seed="1759492797" result="Passed" start-time="2026-11-04 13:16:07Z" end-time="2026-11-04 13:16:07Z" duration="0.221882" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[Story] StoryProgressionManager 初始化完成，当前Act: 1
+[NPCGameStateManager] PlayerPrefs中没有保存的会话
+[NPCGameStateManager] OptimizedSceneManager未找到，使用Unity SceneManager事件
+[NPCGameStateManager] NPCGameStateManager 初始化完成
+[GameFlow] 主场景加载完成: MainScene, 模式: Single
+[GameFlow] 主场景加载完成: MainScene, 模式: Single
+[GameFlow] 主场景加载完成: MainScene, 模式: Single
+[GameFlow] 主场景加载完成: MainScene, 模式: Single
+[GameFlow] 主场景加载完成: MainScene, 模式: Single
+[GameFlow] 主场景加载完成: MainScene, 模式: Single
+[NPCGameStateManager] Unity场景加载: MainScene, 模式=Single
+[GameFlow] 游戏流程初始化完成
+[Story] Flag设置: yuScene_completed = False
+[Story] Flag设置: yueWangTalked = False
+[Story] Flag设置: inYueWangTower = False
+[Story] Flag设置: cutscene2_triggered = False
+主场景已加载: MainScene
+[GameFlow] 游戏已开始
+[ChatSceneVisibility] AIButton 显示
+]]></output>
+        </test-case>
+        <test-case id="1009" name="UIGate_DisablesAndRestoresInputModule" fullname="PlayerControlGateIntegrationTests.UIGate_DisablesAndRestoresInputModule" methodname="UIGate_DisablesAndRestoresInputModule" classname="PlayerControlGateIntegrationTests" runstate="Runnable" seed="1693988274" result="Passed" start-time="2026-11-04 13:16:07Z" end-time="2026-11-04 13:16:07Z" duration="0.220140" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[Story] StoryProgressionManager 初始化完成，当前Act: 1
+[NPCGameStateManager] PlayerPrefs中没有保存的会话
+[NPCGameStateManager] OptimizedSceneManager未找到，使用Unity SceneManager事件
+[NPCGameStateManager] NPCGameStateManager 初始化完成
+[GameFlow] 主场景加载完成: MainScene, 模式: Single
+[GameFlow] 主场景加载完成: MainScene, 模式: Single
+[GameFlow] 主场景加载完成: MainScene, 模式: Single
+[GameFlow] 主场景加载完成: MainScene, 模式: Single
+[GameFlow] 主场景加载完成: MainScene, 模式: Single
+[GameFlow] 主场景加载完成: MainScene, 模式: Single
+[GameFlow] 主场景加载完成: MainScene, 模式: Single
+[NPCGameStateManager] Unity场景加载: MainScene, 模式=Single
+[GameFlow] 游戏流程初始化完成
+[Story] Flag设置: yuScene_completed = False
+[Story] Flag设置: yueWangTalked = False
+[Story] Flag设置: inYueWangTower = False
+[Story] Flag设置: cutscene2_triggered = False
+主场景已加载: MainScene
+]]></output>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1011" name="SceneLoadingTests" fullname="SceneLoadingTests" classname="SceneLoadingTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-11-04 13:16:07Z" end-time="2026-11-04 13:16:08Z" duration="0.488707" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1012" name="LoadChatScene_ThenReturn_UnloadsSubSceneAndRaisesEvents" fullname="SceneLoadingTests.LoadChatScene_ThenReturn_UnloadsSubSceneAndRaisesEvents" methodname="LoadChatScene_ThenReturn_UnloadsSubSceneAndRaisesEvents" classname="SceneLoadingTests" runstate="Runnable" seed="214812087" result="Passed" start-time="2026-11-04 13:16:07Z" end-time="2026-11-04 13:16:08Z" duration="0.487878" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[ChatSceneVisibility] AIButton 显示
+[Story] StoryProgressionManager 初始化完成，当前Act: 1
+[NPCGameStateManager] PlayerPrefs中没有保存的会话
+[NPCGameStateManager] OptimizedSceneManager未找到，使用Unity SceneManager事件
+[NPCGameStateManager] NPCGameStateManager 初始化完成
+[GameFlow] 主场景加载完成: MainScene, 模式: Single
+[GameFlow] 主场景加载完成: MainScene, 模式: Single
+[GameFlow] 主场景加载完成: MainScene, 模式: Single
+[GameFlow] 主场景加载完成: MainScene, 模式: Single
+[GameFlow] 主场景加载完成: MainScene, 模式: Single
+[GameFlow] 主场景加载完成: MainScene, 模式: Single
+[GameFlow] 主场景加载完成: MainScene, 模式: Single
+[GameFlow] 主场景加载完成: MainScene, 模式: Single
+[NPCGameStateManager] Unity场景加载: MainScene, 模式=Single
+[GameFlow] 游戏流程初始化完成
+[Story] Flag设置: yuScene_completed = False
+[Story] Flag设置: yueWangTalked = False
+[Story] Flag设置: inYueWangTower = False
+[Story] Flag设置: cutscene2_triggered = False
+主场景已加载: MainScene
+[SceneFlow] 开始 LoadSubScene(ChatScene)
+[SceneFlow] 已保存玩家状态: 位置=(500.00, 11.70, 500.00), 旋转=(0.00000, 1.00000, 0.00000, 0.00000)
+[SceneFlow] 开始异步加载: ChatScene
+[GameFlow] 其他场景加载完成: ChatScene, 模式: Additive
+[GameFlow] 其他场景加载完成: ChatScene, 模式: Additive
+[GameFlow] 其他场景加载完成: ChatScene, 模式: Additive
+[GameFlow] 其他场景加载完成: ChatScene, 模式: Additive
+[GameFlow] 其他场景加载完成: ChatScene, 模式: Additive
+[GameFlow] 其他场景加载完成: ChatScene, 模式: Additive
+[GameFlow] 其他场景加载完成: ChatScene, 模式: Additive
+[GameFlow] 其他场景加载完成: ChatScene, 模式: Additive
+[NPCGameStateManager] Unity场景加载: ChatScene, 模式=Additive
+[GameFlow] 其他场景加载完成: ChatScene, 模式: Additive
+CameraController 场景已加载: ChatScene, 重新查找playerBody
+已重新设置playerBody引用（主场景查找）: Player
+[SceneFlow] 场景激活: ChatScene
+[SceneFlow] 已清除子场景 ChatScene 的光照影响
+[SceneFlow] 子场景加载完成: ChatScene，当前场景数: 2
+[ChatSceneVisibility] 子场景加载: ChatScene，隐藏AI按钮
+[NPCInteraction] 场景加载: ChatScene, miniGameSceneName=ChinaScene, 是否匹配=False
+[NPCInteraction] 场景加载: ChatScene, miniGameSceneName=, 是否匹配=False
+[NPCInteraction] 场景加载: ChatScene, miniGameSceneName=YuScene, 是否匹配=False
+[SceneFlow] 结束 LoadSubScene(ChatScene)，耗时 0.08s
+[SceneFlow] 开始 ReturnToMain
+[SceneFlow] 已启用主场景 MainCamera
+[SceneFlow] 开始异步卸载: ChatScene
+[NPCInteraction] 场景卸载: ChatScene
+[NPCInteraction] 场景卸载: ChatScene
+[NPCInteraction] 场景卸载: ChatScene
+[SceneFlow] 场景卸载完成: ChatScene
+[SceneFlow] 已启用主场景 MainCamera
+=== CameraController.ForceReset 被调用 ===
+组件启用状态: True
+鼠标状态: 锁定=None, 可见=False
+相机旋转已重置
+强制重新查找playerBody引用
+已重新设置playerBody引用（主场景查找）: Player
+=== CameraController.ForceReset 完成 ===
+[SceneFlow] 玩家和相机状态已恢复
+[SceneFlow] 已刷新主场景光照
+[SceneFlow] 已返回主场景，当前场景数: 1
+[ChatSceneVisibility] 返回主场景
+[NPCInteraction] 返回主场景
+[NPCInteraction] 返回主场景
+[NPCInteraction] 返回主场景
+[SceneFlow] 结束 ReturnToMain，耗时 0.18s
 Saving results to: C:/Users/20586/AppData/LocalLow/DefaultCompany/越王楼：盛世重光\TestResults.xml
 ]]></output>
         </test-case>

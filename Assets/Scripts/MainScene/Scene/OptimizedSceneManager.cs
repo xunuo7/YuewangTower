@@ -598,6 +598,13 @@ public class OptimizedSceneManager : MonoBehaviour
     /// </summary>
     public Camera GetMainSceneCamera()
     {
+        IPlayerRig rig = PlayerRigService.Active;
+        if (rig != null && rig.ViewCamera != null)
+        {
+            mainSceneCamera = rig.ViewCamera;
+            return mainSceneCamera;
+        }
+
         if (mainSceneCamera != null)
             return mainSceneCamera;
 
@@ -689,6 +696,19 @@ public class OptimizedSceneManager : MonoBehaviour
 
     private void SaveMainScenePlayerState()
     {
+        IPlayerRig rig = PlayerRigService.Active;
+        if (rig != null && rig.Root != null)
+        {
+            savedPlayerPosition = rig.Root.position;
+            savedPlayerRotation = rig.Root.rotation;
+            hasSavedPlayerState = true;
+
+            if (debugLogs)
+                Debug.Log($"[SceneFlow] 已保存玩家状态: 位置={savedPlayerPosition}, 旋转={savedPlayerRotation}");
+
+            return;
+        }
+
         Scene mainScene = SceneManager.GetSceneByName(mainSceneName);
         if (!mainScene.IsValid())
         {
@@ -765,6 +785,29 @@ public class OptimizedSceneManager : MonoBehaviour
 
     private void RestoreMainScenePlayerState()
     {
+        IPlayerRig rig = PlayerRigService.Active;
+        if (rig != null && rig.Root != null)
+        {
+            if (hasSavedPlayerState)
+                rig.SetPose(savedPlayerPosition, savedPlayerRotation);
+
+            rig.ForceReset();
+
+            PlayerCameraController camCtrl = rig.ViewCamera != null
+                ? rig.ViewCamera.GetComponent<PlayerCameraController>()
+                : null;
+            if (camCtrl != null)
+            {
+                camCtrl.enabled = true;
+                camCtrl.ForceReset(true);
+            }
+
+            if (debugLogs)
+                Debug.Log("[SceneFlow] 玩家和相机状态已恢复");
+
+            return;
+        }
+
         Scene mainScene = SceneManager.GetSceneByName(mainSceneName);
         if (!mainScene.IsValid())
         {
