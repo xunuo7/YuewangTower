@@ -1,0 +1,9 @@
+Asset: Parchment
+Author: Quaternius
+Source page: https://poly.pizza/m/IrjGNYRB3f
+Direct download: https://static.poly.pizza/9fc51588-8949-44f4-be2d-5e2f4a947b93.glb
+License: CC0 1.0 Universal (Public Domain Dedication)
+License URL: https://creativecommons.org/publicdomain/zero/1.0/
+Triangles: 592
+Downloaded: 2026-11-09
+Notes: Static prop. Useful as the scroll/parchment base. CC0 attribution is not required.

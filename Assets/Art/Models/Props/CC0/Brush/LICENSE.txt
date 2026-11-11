@@ -1,0 +1,9 @@
+Asset: Brush Pencil
+Author: MilkAndBanana
+Source page: https://poly.pizza/m/3CMhmHEt90
+Direct download: https://static.poly.pizza/7d746c0b-82c3-49b0-8d4c-b0ba2515dbaf.glb
+License: CC0 1.0 Universal (Public Domain Dedication)
+License URL: https://creativecommons.org/publicdomain/zero/1.0/
+Triangles: 76
+Downloaded: 2026-11-09
+Notes: Static brush prop. The project already has OkamiBrush; this is an alternative desk prop. CC0 attribution is not required.

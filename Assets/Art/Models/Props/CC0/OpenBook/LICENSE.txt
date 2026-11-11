@@ -1,0 +1,9 @@
+Asset: Open Book
+Author: Quaternius
+Source page: https://poly.pizza/m/1A07aI9j2d
+Direct download: https://static.poly.pizza/caca50d9-dc62-46d1-a3ac-939219bfef9d.glb
+License: CC0 1.0 Universal (Public Domain Dedication)
+License URL: https://creativecommons.org/publicdomain/zero/1.0/
+Triangles: 472
+Downloaded: 2026-11-09
+Notes: Static prop. Useful for the 藏卷阁 desk/scroll area. CC0 attribution is not required.

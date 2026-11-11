@@ -1,0 +1,9 @@
+Asset: Hanging Lantern
+Author: Kay Lousberg
+Source page: https://poly.pizza/m/3jzk3YShv1
+Direct download: https://static.poly.pizza/31b8c80d-3607-4f84-a857-749419e4742e.glb
+License: CC0 1.0 Universal (Public Domain Dedication)
+License URL: https://creativecommons.org/publicdomain/zero/1.0/
+Triangles: 472
+Downloaded: 2026-11-09
+Notes: Static prop. Can be retextured as a paper/palace lantern. CC0 attribution is not required.

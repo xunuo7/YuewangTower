@@ -1,0 +1,15 @@
+Asset: Paper 001 (PBR material/texture)
+Source page: https://ambientcg.com/a/Paper001
+Download: https://ambientcg.com/get?file=Paper001_1K-JPG.zip
+License: CC0 1.0 Universal (Public Domain Dedication)
+License URL: https://creativecommons.org/publicdomain/zero/1.0/
+Downloaded: 2026-11-09
+
+Included maps:
+- Paper001_1K-JPG_Color.jpg
+- Paper001_1K-JPG_NormalGL.jpg
+- Paper001_1K-JPG_Roughness.jpg
+- Paper001_1K-JPG_Displacement.jpg
+- Paper001.png (preview)
+
+Notes: Seamless paper/parchment material. CC0 attribution is not required.
