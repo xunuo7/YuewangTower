@@ -1,10 +1,66 @@
 {
-    "dialogues": [
-        { "roleName": "制陶师", "content": "这位公子，欢迎来到制陶坊！", "gameComplete": false },
-        { "roleName": "我", "content": "这里的陶瓷真精美啊。", "gameComplete": false },
-        { "roleName": "制陶师", "content": "这些都是我亲手制作的，每一件都倾注了大量心血。", "gameComplete": false },
-        { "roleName": "我", "content": "太美了，我也想体验一下制陶的乐趣！", "gameComplete": false },
-        { "roleName": "制陶师", "content": "公子若有兴趣，不妨亲手试试揉泥、拉坯，感受泥土在指间成型的奇妙。", "gameComplete": false },
-        { "roleName": "我", "content": "太好了，我这就去体验！", "gameComplete": true }
-    ]
+  "dialogues": [
+    {
+      "roleName": "制陶师",
+      "content": "来得正好。越王祈丰，要一只盛雨的陶盏。先别夸这些器物，看泥在掌心站稳，比好看要紧。"
+    },
+    {
+      "roleName": "我",
+      "content": "你一直看着的旧盏，为什么不补上裂纹？"
+    },
+    {
+      "roleName": "制陶师",
+      "content": "那是阿禾留下的。她总说我把盏做得太圆，端在手里，反倒不敢用。"
+    },
+    {
+      "roleName": "制陶师",
+      "content": "若你来做祈雨的新盏，你会怎么做？",
+      "choices": [
+        {
+          "text": "保留旧盏的裂纹",
+          "roleName": "制陶师",
+          "response": "你肯留下它？那就照着旧盏的样子做。有些裂纹，是我还记得她的证据。",
+          "actions": [
+            {
+              "type": 0,
+              "target": "memory_potteryChoice",
+              "value": "true",
+              "delay": 0
+            },
+            {
+              "type": 0,
+              "target": "memory_keepCrack",
+              "value": "true",
+              "delay": 0
+            }
+          ]
+        },
+        {
+          "text": "做一只完整的新盏",
+          "roleName": "制陶师",
+          "response": "也好，新盏可以盛新雨。我会把旧盏另收着；新东西不必替旧东西承担所有念想。",
+          "actions": [
+            {
+              "type": 0,
+              "target": "memory_potteryChoice",
+              "value": "true",
+              "delay": 0
+            },
+            {
+              "type": 0,
+              "target": "memory_keepCrack",
+              "value": "false",
+              "delay": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "roleName": "制陶师",
+      "content": "选好了就记在心里。待会儿揉泥、拉坯、烧制，先学会让泥留下你的手势。第一只歪碗，我也会替你留着。"
+    }
+  ],
+  "completionActions": [],
+  "suppressTraining": false
 }

@@ -1,7 +1,33 @@
 {
-    "dialogues": [
-        { "roleName": "马场主人", "content": "恭喜公子御马成功！越王楼已为公子敞开大门！", "gameComplete": true },
-        { "roleName": "我", "content": "多谢，我这就进去参观。", "gameComplete": true },
-        { "roleName": "马场主人", "content": "公子请便，越王楼内珍藏无数，望公子细细品味。", "gameComplete": true }
-    ]
+  "dialogues": [
+    {
+      "roleName": "御马师",
+      "content": "缰绳握得很稳。公子，你通过了。"
+    },
+    {
+      "roleName": "御马师",
+      "content": "那天我也是这样催小七的：别怕，快去快回。可我从没问过，他到底怕什么。"
+    },
+    {
+      "roleName": "我",
+      "content": "那封信，还在吗？"
+    },
+    {
+      "roleName": "御马师",
+      "content": "在鞍袋里。只剩“水脉染墨，莫让他们忘了”几字，落款像个“禾”。制陶师或许认得。"
+    },
+    {
+      "roleName": "御马师",
+      "content": "把信交给他吧。若能找回一个名字，也请替我问问小七的消息。"
+    }
+  ],
+  "completionActions": [
+    {
+      "type": 0,
+      "target": "memory_letterReceived",
+      "value": "true",
+      "delay": 0
+    }
+  ],
+  "suppressTraining": true
 }

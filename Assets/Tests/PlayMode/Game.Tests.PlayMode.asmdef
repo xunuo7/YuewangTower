@@ -1,6 +1,6 @@
 {
     "name": "Game.Tests.PlayMode",
-    "references": ["Game.Story", "Game.Gameplay", "Unity.ugui"],
+    "references": ["Game.Story", "Game.Gameplay", "Unity.ugui", "Game.Input", "Unity.InputSystem"],
     "includePlatforms": [],
     "optionalUnityReferences": ["TestAssemblies"],
     "autoReferenced": false,

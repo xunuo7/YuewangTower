@@ -1,0 +1,18 @@
+{
+  "dialogues": [
+    {
+      "roleName": "御马师",
+      "content": "信还在你那里？别着急替它找个好听的结局，先找到那个认得字的人。"
+    },
+    {
+      "roleName": "我",
+      "content": "我会去制陶坊问问。"
+    },
+    {
+      "roleName": "御马师",
+      "content": "多谢。那条旧驿路的石牌也在褪字，若你的笔修好了它，或许还能看见小七留下的话。"
+    }
+  ],
+  "completionActions": [],
+  "suppressTraining": true
+}

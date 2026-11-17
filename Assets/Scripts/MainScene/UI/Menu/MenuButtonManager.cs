@@ -1,145 +1,121 @@
 using System.Collections;
+using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
-/// <summary>
-/// 菜单按钮管理器 - 统一管理主菜单面板所有按钮点击事件
-/// </summary>
 public class MenuButtonManager : MonoBehaviour
 {
     [Header("面板引用")]
     [SerializeField] private GameObject menuPanel;
     [SerializeField] private GameObject startPanel;
     [SerializeField] private GameObject settingPanel;
+    [SerializeField] private GameObject confirmationPanel;
+    [SerializeField] private TMP_Text menuMessage;
 
     [Header("按钮引用")]
-    [SerializeField] private UnityEngine.UI.Button startButton;
-    [SerializeField] private UnityEngine.UI.Button settingButton;
-    [SerializeField] private UnityEngine.UI.Button leaveButton;
-    [SerializeField] private UnityEngine.UI.Button settingBackButton;
+    [SerializeField] private Button startButton;
+    [SerializeField] private Button newGameButton;
+    [SerializeField] private Button confirmNewGameButton;
+    [SerializeField] private Button cancelNewGameButton;
+    [SerializeField] private Button settingButton;
+    [SerializeField] private Button leaveButton;
+    [SerializeField] private Button settingBackButton;
 
-    [Header("过渡设置")]
     [SerializeField] private bool useTransition = true;
+    private bool isStarting;
 
     private void Start()
     {
-        RegisterButtonEvents();
+        startButton.onClick.AddListener(OnStartButtonClick);
+        newGameButton.onClick.AddListener(OnNewGameButtonClick);
+        confirmNewGameButton.onClick.AddListener(OnConfirmNewGame);
+        cancelNewGameButton.onClick.AddListener(OnCancelNewGame);
+        settingButton.onClick.AddListener(OnSettingButtonClick);
+        leaveButton.onClick.AddListener(OnLeaveButtonClick);
+        settingBackButton.onClick.AddListener(OnSettingBackButtonClick);
+        bool hasSave = NPCGameStateManager.Instance.HasSave;
+        startButton.GetComponentInChildren<TMP_Text>().text = hasSave ? "继续游戏" : "开始游戏";
+        newGameButton.gameObject.SetActive(hasSave);
+        confirmationPanel.SetActive(false);
+        menuMessage.text = hasSave ? "继续上次旅程；未完成的训练将从 NPC 处重新开始。" : "任务进度与主场景位置将自动保存。";
     }
 
     private void OnDestroy()
     {
-        UnregisterButtonEvents();
+        startButton.onClick.RemoveListener(OnStartButtonClick);
+        newGameButton.onClick.RemoveListener(OnNewGameButtonClick);
+        confirmNewGameButton.onClick.RemoveListener(OnConfirmNewGame);
+        cancelNewGameButton.onClick.RemoveListener(OnCancelNewGame);
+        settingButton.onClick.RemoveListener(OnSettingButtonClick);
+        leaveButton.onClick.RemoveListener(OnLeaveButtonClick);
+        settingBackButton.onClick.RemoveListener(OnSettingBackButtonClick);
     }
 
-    private void RegisterButtonEvents()
-    {
-        if (startButton != null)
-            startButton.onClick.AddListener(OnStartButtonClick);
-
-        if (settingButton != null)
-            settingButton.onClick.AddListener(OnSettingButtonClick);
-
-        if (leaveButton != null)
-            leaveButton.onClick.AddListener(OnLeaveButtonClick);
-
-        if (settingBackButton != null)
-            settingBackButton.onClick.AddListener(OnSettingBackButtonClick);
-    }
-
-    private void UnregisterButtonEvents()
-    {
-        if (startButton != null)
-            startButton.onClick.RemoveListener(OnStartButtonClick);
-
-        if (settingButton != null)
-            settingButton.onClick.RemoveListener(OnSettingButtonClick);
-
-        if (leaveButton != null)
-            leaveButton.onClick.RemoveListener(OnLeaveButtonClick);
-
-        if (settingBackButton != null)
-            settingBackButton.onClick.RemoveListener(OnSettingBackButtonClick);
-    }
-
-    /// <summary>
-    /// 开始游戏按钮点击 - 带淡入淡出过渡
-    /// </summary>
     public void OnStartButtonClick()
     {
+        if (!isStarting) StartCoroutine(StartGame(NPCGameStateManager.Instance.HasSave));
+    }
+
+    private void OnNewGameButtonClick()
+    {
+        if (isStarting) return;
+        startPanel.SetActive(false);
+        confirmationPanel.SetActive(true);
+    }
+
+    private void OnCancelNewGame()
+    {
+        confirmationPanel.SetActive(false);
+        startPanel.SetActive(true);
+    }
+
+    private void OnConfirmNewGame()
+    {
+        if (!isStarting) StartCoroutine(StartGame(false));
+    }
+
+    private IEnumerator StartGame(bool resume)
+    {
+        isStarting = true;
         if (useTransition && SceneTransitionManager.Instance != null)
         {
-            StartCoroutine(StartGameWithTransition());
+            SceneTransitionManager.Instance.FadeOut();
+            yield return new WaitUntil(() => !SceneTransitionManager.Instance.IsFading);
         }
-        else
+
+        var saves = NPCGameStateManager.Instance;
+        bool started = true;
+        if (resume) started = saves.ContinueGame();
+        else saves.StartNewGame();
+        if (started)
         {
-            StartGameImmediate();
-        }
-    }
-
-    private IEnumerator StartGameWithTransition()
-    {
-        if (SceneTransitionManager.Instance != null)
-        {
-            bool fadeComplete = false;
-            SceneTransitionManager.Instance.FadeOut(() => { fadeComplete = true; });
-            yield return new WaitUntil(() => fadeComplete);
-        }
-
-        StartGameImmediate();
-
-        if (SceneTransitionManager.Instance != null)
-        {
-            bool fadeComplete = false;
-            SceneTransitionManager.Instance.FadeIn(() => { fadeComplete = true; });
-            yield return new WaitUntil(() => fadeComplete);
-        }
-    }
-
-    private void StartGameImmediate()
-    {
-        if (menuPanel != null)
             menuPanel.SetActive(false);
-
-        if (GameFlowManager.Instance != null)
-        {
             GameFlowManager.Instance.StartGame();
+            FindFirstObjectByType<YueWangTowerInteraction>().ResumeFromCheckpoint();
         }
-        else
+        else menuMessage.text = saves.LastError;
+
+        if (useTransition && SceneTransitionManager.Instance != null)
         {
-            Debug.LogError("[MenuButtonManager] GameFlowManager not found, cannot start game");
+            SceneTransitionManager.Instance.FadeIn();
+            yield return new WaitUntil(() => !SceneTransitionManager.Instance.IsFading);
         }
+        isStarting = false;
     }
 
-    /// <summary>
-    /// 设置按钮点击 - 隐藏开始面板，显示设置面板
-    /// </summary>
     public void OnSettingButtonClick()
     {
-        if (startPanel != null)
-            startPanel.SetActive(false);
-
-        if (settingPanel != null)
-            settingPanel.SetActive(true);
+        startPanel.SetActive(false);
+        menuMessage.transform.parent.gameObject.SetActive(false);
+        settingPanel.SetActive(true);
     }
 
-    /// <summary>
-    /// 设置面板返回按钮点击 - 隐藏设置面板，显示开始面板
-    /// </summary>
     public void OnSettingBackButtonClick()
     {
-        if (settingPanel != null)
-            settingPanel.SetActive(false);
-
-        if (startPanel != null)
-            startPanel.SetActive(true);
+        settingPanel.SetActive(false);
+        menuMessage.transform.parent.gameObject.SetActive(true);
+        startPanel.SetActive(true);
     }
 
-    /// <summary>
-    /// 离开按钮点击 - 退出游戏
-    /// </summary>
-    public void OnLeaveButtonClick()
-    {
-        Debug.Log("[MenuButtonManager] 退出游戏");
-        Application.Quit();
-    }
-
+    public void OnLeaveButtonClick() => Application.Quit();
 }

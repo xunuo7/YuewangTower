@@ -1,0 +1,29 @@
+{
+  "dialogues": [
+    {
+      "roleName": "御马师",
+      "content": "你修好了两处碑文，也听过阿禾与陈渡的故事。可城中的记事碑上，依旧只有丰年和功业。"
+    },
+    {
+      "roleName": "我",
+      "content": "还有送信的小七、守窑的阿禾、守堤的陈渡。他们也该被记住。"
+    },
+    {
+      "roleName": "御马师",
+      "content": "那就请你把这些名字留在修复过的石牌上。小七若回来了，也会知道有人等他。"
+    },
+    {
+      "roleName": "我",
+      "content": "我会写下他们的名字，也给尚未归来的人留一个位置。"
+    }
+  ],
+  "completionActions": [
+    {
+      "type": 0,
+      "target": "memory_witnessesRecorded",
+      "value": "true",
+      "delay": 0
+    }
+  ],
+  "suppressTraining": true
+}

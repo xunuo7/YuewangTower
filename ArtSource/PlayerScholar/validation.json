@@ -1,0 +1,51 @@
+{
+  "blender_version": "4.5.2 LTS",
+  "clips": [
+    {
+      "name": "Player_Walk",
+      "frames": 32,
+      "seconds": 1.0333333333333334,
+      "loop_matrix_error": 2.980232238769531e-07,
+      "shoe_min_z_range": [
+        -1.1070452643480166e-07,
+        0.0028481301851570606
+      ],
+      "robe_min_z_range": [
+        0.056523874402046204,
+        0.06931912153959274
+      ]
+    },
+    {
+      "name": "Player_Run",
+      "frames": 22,
+      "seconds": 0.7,
+      "loop_matrix_error": 1.1920928955078125e-07,
+      "shoe_min_z_range": [
+        -7.708602822731336e-08,
+        0.004210378043353558
+      ],
+      "robe_min_z_range": [
+        0.04112119600176811,
+        0.06286630779504776
+      ]
+    }
+  ],
+  "bones": 41,
+  "idle_animation_removed": true,
+  "standing": "Static shoulder-level arms-down pose; no runtime clip",
+  "fbx_roundtrips": [
+    {
+      "clip": "Walk",
+      "sampled_frames": 5,
+      "max_joint_position_error_m": 2.55450628511422e-06
+    },
+    {
+      "clip": "Run",
+      "sampled_frames": 5,
+      "max_joint_position_error_m": 2.850175761454418e-06
+    }
+  ],
+  "max_influences": 4,
+  "unweighted_vertices": 0,
+  "triangles": 75335
+}

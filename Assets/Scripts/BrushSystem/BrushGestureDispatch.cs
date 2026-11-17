@@ -1,48 +1,58 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Events;
 
+[RequireComponent(typeof(BrushGestureHandler))]
 public class BrushGestureDispatch : MonoBehaviour
 {
-    [System.Serializable]
+    private const string UsedFlagPrefix = "brush_";
+    private const string UsedFlagSuffix = "_used";
+
+    [Serializable]
     public class GestureBinding
     {
         public string gestureClass;
-        public UnityEvent<Vector3> onRecognized;
+        public MonoBehaviour action;
     }
 
-    public GestureBinding[] bindings;
+    public GestureBinding[] bindings = Array.Empty<GestureBinding>();
+    [SerializeField] private RepairAction repairAction;
+    private readonly Dictionary<string, IBrushAction> actions =
+        new Dictionary<string, IBrushAction>(StringComparer.OrdinalIgnoreCase);
+    private BrushGestureHandler handler;
 
-    void OnEnable()
+    private void Awake()
     {
-        BrushGestureHandler handler = GetComponent<BrushGestureHandler>();
-        if (handler != null)
+        handler = GetComponent<BrushGestureHandler>();
+        foreach (GestureBinding binding in bindings)
         {
-            handler.OnGestureRecognized.AddListener(OnGesture);
-        }
-    }
-
-    void OnDisable()
-    {
-        BrushGestureHandler handler = GetComponent<BrushGestureHandler>();
-        if (handler != null)
-        {
-            handler.OnGestureRecognized.RemoveListener(OnGesture);
-        }
-    }
-
-    void OnGesture(string gestureClass, Vector3 worldPos)
-    {
-        StoryProgressionManager.Instance?.SetFlag($"brush_{gestureClass}_used", true);
-
-        foreach (var binding in bindings)
-        {
-            if (string.Equals(binding.gestureClass?.Trim(), gestureClass?.Trim(), System.StringComparison.OrdinalIgnoreCase))
+            if (string.IsNullOrWhiteSpace(binding.gestureClass) || !(binding.action is IBrushAction action))
             {
-                binding.onRecognized?.Invoke(worldPos);
-                return;
+                Debug.LogError("[Brush] 手势绑定需要有效的名称和 IBrushAction 组件。", this);
+                continue;
             }
+            actions.Add(binding.gestureClass.Trim(), action);
         }
+    }
 
-        Debug.LogWarning($"[Brush] No action binding configured for gesture '{gestureClass}'.");
+    private void OnEnable() => handler.GestureSubmitted += OnGesture;
+    private void OnDisable() => handler.GestureSubmitted -= OnGesture;
+
+    private void OnGesture(BrushGesture gesture)
+    {
+        if (repairAction != null && repairAction.Execute(gesture))
+        {
+            StoryProgressionManager.Instance?.SetFlag(StoryFlagKeys.BRUSH_REPAIR_USED, true);
+            return;
+        }
+        if (string.IsNullOrEmpty(gesture.GestureClass)) return;
+        if (!actions.TryGetValue(gesture.GestureClass, out IBrushAction action))
+        {
+            Debug.LogWarning($"[Brush] 手势 {gesture.GestureClass} 未配置技能。", this);
+            return;
+        }
+        if (!action.Execute(gesture)) return;
+        StoryProgressionManager.Instance?.SetFlag(UsedFlagPrefix + gesture.GestureClass + UsedFlagSuffix, true);
+        CameraShake.Shake();
     }
 }

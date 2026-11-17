@@ -1,16 +1,20 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using YuewangTower.Input;
 
 public class NPCInteraction : MonoBehaviour
 {
     [Header("NPC设置")]
     public string npcID = "";
+    [SerializeField] private string displayName;
+    public string DisplayName => string.IsNullOrWhiteSpace(displayName) ? gameObject.name : displayName;
     public DialoguesModern dialoguesModern;
     public Transform cameraFocusPoint;
     public float targetDistance = 3.0f;
-    public float clickCooldown = 0.5f;
+
+    [Header("靠近交互")]
+    [Min(0f)] public float interactionDistance = 3f;
 
     [Header("对话桥接器（可选）")]
     [SerializeField] private MonoBehaviour dialogueBridgeComponent;
@@ -22,15 +26,29 @@ public class NPCInteraction : MonoBehaviour
     // 私有变量
     private Camera mainCamera;
     private PlayerCameraController cameraController;
+    private Collider interactionCollider;
+    private Canvas nameCanvas;
+    private bool nameCanvasWasEnabled;
 
     // 状态变量
     private Vector3 originalCamPosition;
     private Quaternion originalCamRotation;
-    private float lastClickTime = 0f;
     private bool isInteracting = false;
     private bool isMiniGameLoading = false;
     private bool dialogueBlocked = false;
     private Coroutine interactionCoroutine;
+    private static readonly List<NPCInteraction> activeNpcs = new List<NPCInteraction>();
+
+    public string UnavailableReason => dialogueBridge != null ? dialogueBridge.UnavailableReason :
+        dialoguesModern == null ? "暂无可用对话" : null;
+
+    private void Awake()
+    {
+        interactionCollider = GetComponent<Collider>();
+        nameCanvas = GetComponentInChildren<Canvas>(true);
+    }
+
+    private void OnEnable() => activeNpcs.Add(this);
 
     private void Start()
     {
@@ -74,6 +92,7 @@ public class NPCInteraction : MonoBehaviour
 
     private void OnDisable()
     {
+        activeNpcs.Remove(this);
         ReleaseDialogueBlock();
     }
 
@@ -153,28 +172,27 @@ public class NPCInteraction : MonoBehaviour
         Debug.Log("[DelayedStateRecovery] 状态已恢复");
     }
 
-    private void Update()
+    public static NPCInteraction FindNearest(Vector3 playerPosition)
     {
-        if (!GameInput.Primary.WasPressedThisFrame())
-            return;
+        NPCInteraction nearest = null;
+        float nearestDistanceSquared = float.PositiveInfinity;
+        foreach (NPCInteraction npc in activeNpcs)
+        {
+            if (!npc.isActiveAndEnabled) continue;
+            Collider collider = npc.interactionCollider;
+            if (collider != null && !collider.enabled) continue;
 
-        TryClick();
-    }
+            Vector3 point = collider != null ? collider.ClosestPoint(playerPosition) : npc.transform.position;
+            float distanceSquared = (point - playerPosition).sqrMagnitude;
+            if (distanceSquared <= npc.interactionDistance * npc.interactionDistance &&
+                distanceSquared < nearestDistanceSquared)
+            {
+                nearest = npc;
+                nearestDistanceSquared = distanceSquared;
+            }
+        }
 
-    private void TryClick()
-    {
-        if (BrushGameManager.Instance != null && BrushGameManager.IsDrawing) return;
-        if (Time.time - lastClickTime < clickCooldown) return;
-
-        Camera camera = ResolveMainCamera();
-        if (camera == null) return;
-
-        Ray ray = camera.ScreenPointToRay(GameInput.Pointer.ReadValue<Vector2>());
-        if (!Physics.Raycast(ray, out RaycastHit hit)) return;
-        if (hit.collider.GetComponentInParent<NPCInteraction>() != this) return;
-
-        lastClickTime = Time.time;
-        Interact();
+        return nearest;
     }
 
     public void Interact()
@@ -182,6 +200,7 @@ public class NPCInteraction : MonoBehaviour
         if (isInteracting || isMiniGameLoading) return;
         if (PlayerControlGate.IsBlocked(PlayerControlChannel.Interact)) return;
         if (dialoguesModern != null && dialoguesModern.IsDialogueActive) return;
+        if (!string.IsNullOrEmpty(UnavailableReason)) return;
 
         interactionCoroutine = StartCoroutine(InteractionRoutine());
     }
@@ -195,6 +214,8 @@ public class NPCInteraction : MonoBehaviour
             yield break;
         }
 
+        NPCGameStateManager.Instance?.CaptureCheckpoint();
+        NPCGameStateManager.Instance?.SaveNow();
         isInteracting = true;
         AcquireDialogueBlock();
 
@@ -244,19 +265,17 @@ public class NPCInteraction : MonoBehaviour
         {
             dialoguesModern.SetNPCInteraction(this);
             dialoguesModern.gameObject.SetActive(true);
-
-            // 保存NPC会话状态
-            if (NPCGameStateManager.Instance != null)
-            {
-                NPCGameStateManager.Instance.SaveNPCSession(npcID, null, "dialogues_modern");
-            }
+            dialoguesModern.LoadDialoguesFromFile(dialoguesModern.currentDialogueFile);
         }
-
-        // 解锁鼠标
-        CursorController.SetUIMode(true);
 
         interactionCoroutine = null;
         isInteracting = false;
+        if (dialoguesModern == null || !dialoguesModern.IsDialogueActive)
+        {
+            EndInteraction();
+            yield break;
+        }
+        CursorController.SetUIMode(true);
     }
 
     private static bool IsSubSceneActive()
@@ -323,6 +342,11 @@ public class NPCInteraction : MonoBehaviour
             return;
 
         dialogueBlocked = true;
+        if (nameCanvas != null)
+        {
+            nameCanvasWasEnabled = nameCanvas.enabled;
+            nameCanvas.enabled = false;
+        }
         PlayerControlGate.Acquire(
             PlayerControlSource.Dialogue,
             PlayerControlChannel.Move | PlayerControlChannel.Look | PlayerControlChannel.Interact);
@@ -334,6 +358,7 @@ public class NPCInteraction : MonoBehaviour
             return;
 
         dialogueBlocked = false;
+        if (nameCanvas != null) nameCanvas.enabled = nameCanvasWasEnabled;
         PlayerControlGate.Release(PlayerControlSource.Dialogue);
     }
 
@@ -381,6 +406,7 @@ public class NPCInteraction : MonoBehaviour
     public void OnMiniGameButtonClick()
     {
         if (isMiniGameLoading) return;
+        if (dialoguesModern == null || !dialoguesModern.CompleteForTraining()) return;
 
         Debug.Log($"[OnMiniGameButtonClick] dialoguesModern={(dialoguesModern != null)}, gameObject.name={dialoguesModern?.gameObject.name}, activeSelf={dialoguesModern?.gameObject.activeSelf}, activeInHierarchy={dialoguesModern?.gameObject.activeInHierarchy}");
 
@@ -389,13 +415,13 @@ public class NPCInteraction : MonoBehaviour
             Debug.Log($"[OnMiniGameButtonClick] 正在隐藏对话框: {dialoguesModern.gameObject.name}");
             dialoguesModern.gameObject.SetActive(false);
             Debug.Log($"[OnMiniGameButtonClick] 隐藏后 activeSelf={dialoguesModern.gameObject.activeSelf}");
-            dialoguesModern.ManualClose();
         }
         else
         {
             Debug.LogError("[OnMiniGameButtonClick] dialoguesModern 为空！请检查 Inspector 中的赋值");
         }
 
+        dialogueBridge?.ResetTrigger();
         LoadMiniGame();
     }
 
@@ -422,17 +448,9 @@ public class NPCInteraction : MonoBehaviour
         }
         else
         {
-            Debug.LogWarning("[NPCInteraction] OptimizedSceneManager未找到，使用NPCGameStateManager加载");
-
-            // 备用方案：使用NPCGameStateManager加载
-            if (NPCGameStateManager.Instance != null)
-            {
-                NPCGameStateManager.Instance.LoadMiniGame();
-            }
-            else
-            {
-                Debug.LogError("[NPCInteraction] NPCGameStateManager实例未找到");
-            }
+            isMiniGameLoading = false;
+            EndInteraction();
+            Debug.LogError("[NPCInteraction] 缺少 OptimizedSceneManager，无法加载训练场景");
         }
     }
 

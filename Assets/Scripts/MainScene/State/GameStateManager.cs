@@ -1,548 +1,221 @@
-using UnityEngine;
-using UnityEngine.SceneManagement;
-using System.Collections;
+using System;
 using System.Collections.Generic;
-using YuewangTower.Input;
+using UnityEngine;
 
+/// <summary>统一保存剧情与主场景检查点。子场景中的未完成训练不保存模拟状态。</summary>
 public class NPCGameStateManager : MonoBehaviour
 {
     public static NPCGameStateManager Instance;
+    public const string DefaultSaveKey = "YuewangTower.UnifiedSave.v1";
+    private const string LegacySessionKey = "LastNPCSession";
+    private const string LegacyHorseKey = "HorseGameCompleted";
+    private const int SaveVersion = 1;
+    private const float AutosaveInterval = 10f;
 
-    [System.Serializable]
-    public class NPCSessionState
+    [SerializeField] private string saveKey = DefaultSaveKey;
+    private Checkpoint checkpoint;
+    private Checkpoint initialCheckpoint;
+    private bool dirty;
+    private float nextAutosave;
+
+    public bool IsSessionActive { get; private set; }
+    public string SaveStatus { get; private set; } = "尚未开始";
+    public string LastError { get; private set; }
+    public bool HasSave => PlayerPrefs.HasKey(saveKey) || (saveKey == DefaultSaveKey &&
+        (PlayerPrefs.HasKey(LegacySessionKey) || PlayerPrefs.GetInt(LegacyHorseKey, 0) == 1));
+
+    [Serializable]
+    private class SaveData
     {
-        public string sceneName;
-        public string npcID;
-        public Vector3 playerPosition;
-        public Quaternion playerRotation;
-        public string npcObjectName;
-        public CameraState cameraState = new CameraState();
-
-        [System.Serializable]
-        public class CameraState
-        {
-            public Vector3 position;
-            public Quaternion rotation;
-            public bool isControllerEnabled = true;
-        }
+        public int version;
+        public StoryProgressSnapshot story;
+        public Checkpoint checkpoint;
     }
 
-    [Header("场景设置")]
-    public string miniGameSceneName = "MiniGameScene";
-    public float stateRestoreDelay = 0.1f; // 状态恢复延迟
+    [Serializable]
+    private class Checkpoint
+    {
+        public string sceneName;
+        public Vector3 position;
+        public Quaternion rotation;
+        public float lookPitch;
+        public int towerLevel;
+    }
 
-    [Header("调试设置")]
-    [SerializeField] private bool debugLogs = true;
-    [SerializeField] private bool autoRestoreOnReturn = true;
-
-    // 状态变量
-    private NPCSessionState currentNPCSession = null;
-    private bool isReturningFromMiniGame = false;
-    private bool isRestoringState = false;
-    private bool sessionRestoreBlocked = false;
-
-    #region 单例和初始化
+    [Serializable]
+    private class LegacySession
+    {
+        public string sceneName;
+        public Vector3 playerPosition;
+        public Quaternion playerRotation;
+    }
 
     private void Awake()
     {
-        if (Instance == null)
-        {
-            Instance = this;
-            DontDestroyOnLoad(transform.root.gameObject);
-            Initialize();
-        }
-        else
-        {
-            Destroy(gameObject);
-        }
+        if (Instance != null) { Destroy(gameObject); return; }
+        Instance = this;
+        DontDestroyOnLoad(transform.root.gameObject);
+        StoryProgressionManager.OnProgressChanged += OnProgressChanged;
     }
 
-    private void Initialize()
+    private void Start()
     {
-        // 加载保存的会话状态
-        LoadSavedSession();
-
-        // 订阅场景事件
-        SubscribeToSceneEvents();
-
-        DebugLog("NPCGameStateManager 初始化完成");
-    }
-
-    private void SubscribeToSceneEvents()
-    {
-        // 取消原有的Unity SceneManager订阅
-        SceneManager.sceneLoaded -= OnUnitySceneLoaded;
-
-        // 订阅OptimizedSceneManager事件
-        if (OptimizedSceneManager.Instance != null)
-        {
-            OptimizedSceneManager.Instance.OnSceneLoaded += OnSceneLoaded;
-            OptimizedSceneManager.Instance.OnSceneUnloaded += OnSceneUnloaded;
-            OptimizedSceneManager.Instance.OnReturnedToMain += OnReturnedToMain;
-            DebugLog("已订阅OptimizedSceneManager事件");
-        }
-        else
-        {
-            // 备用：订阅Unity SceneManager
-            SceneManager.sceneLoaded += OnUnitySceneLoaded;
-            DebugLog("OptimizedSceneManager未找到，使用Unity SceneManager事件");
-        }
-    }
-
-    private void OnDisable()
-    {
-        if (!sessionRestoreBlocked)
-            return;
-
-        sessionRestoreBlocked = false;
-        PlayerControlGate.Release(PlayerControlSource.SessionRestore);
+        CaptureCheckpoint();
+        initialCheckpoint = checkpoint;
     }
 
     private void OnDestroy()
     {
-        if (sessionRestoreBlocked)
-        {
-            sessionRestoreBlocked = false;
-            PlayerControlGate.Release(PlayerControlSource.SessionRestore);
-        }
-
-        // 取消订阅事件
-        SceneManager.sceneLoaded -= OnUnitySceneLoaded;
-
-        if (OptimizedSceneManager.Instance != null)
-        {
-            OptimizedSceneManager.Instance.OnSceneLoaded -= OnSceneLoaded;
-            OptimizedSceneManager.Instance.OnSceneUnloaded -= OnSceneUnloaded;
-            OptimizedSceneManager.Instance.OnReturnedToMain -= OnReturnedToMain;
-        }
+        if (Instance != this) return;
+        StoryProgressionManager.OnProgressChanged -= OnProgressChanged;
+        Instance = null;
     }
 
-    #endregion
+    private void OnProgressChanged() => dirty = true;
 
-    #region NPC会话管理
-
-    public void SaveNPCSession(string npcID, GameObject dialogueUI = null, string npcObjectName = "")
+    private void LateUpdate()
     {
-        if (string.IsNullOrEmpty(npcID)) return;
-
-        DebugLog($"保存NPC会话: NPC={npcID}, 场景={SceneManager.GetActiveScene().name}");
-
-        currentNPCSession = new NPCSessionState
+        if (!IsSessionActive) return;
+        if (Time.unscaledTime >= nextAutosave)
         {
-            sceneName = SceneManager.GetActiveScene().name,
-            npcID = npcID,
-            npcObjectName = npcObjectName
-        };
-
-        // 保存玩家位置
-        GameObject player = GameObject.FindGameObjectWithTag("Player");
-        if (player != null)
-        {
-            currentNPCSession.playerPosition = player.transform.position;
-            currentNPCSession.playerRotation = player.transform.rotation;
-            DebugLog($"保存玩家位置: {currentNPCSession.playerPosition}");
+            CaptureCheckpoint();
+            dirty = true;
         }
-
-        // 保存摄像机状态
-        Camera mainCamera = Camera.main;
-        if (mainCamera != null)
-        {
-            currentNPCSession.cameraState.position = mainCamera.transform.position;
-            currentNPCSession.cameraState.rotation = mainCamera.transform.rotation;
-
-            PlayerCameraController cameraController = mainCamera.GetComponent<PlayerCameraController>();
-            if (cameraController != null)
-            {
-                currentNPCSession.cameraState.isControllerEnabled = cameraController.enabled;
-            }
-        }
-
-        // 保存到PlayerPrefs
-        SaveSessionToPlayerPrefs();
+        if (dirty) SaveNow();
     }
 
-    /// <summary>
-    /// 加载小游戏场景 - 适配OptimizedSceneManager
-    /// </summary>
-    public void LoadMiniGame()
+    public void StartNewGame()
     {
-        if (currentNPCSession == null)
-        {
-            DebugLogWarning("没有NPC会话可以保存，创建默认会话");
-            currentNPCSession = new NPCSessionState
-            {
-                sceneName = SceneManager.GetActiveScene().name
-            };
-        }
-
-        isReturningFromMiniGame = false;
-
-        // 优先使用OptimizedSceneManager
-        if (OptimizedSceneManager.Instance != null)
-        {
-            DebugLog($"通过OptimizedSceneManager加载小游戏: {miniGameSceneName}");
-            OptimizedSceneManager.Instance.LoadSubScene(miniGameSceneName);
-        }
-        else
-        {
-            // 备用方案：使用原始场景加载
-            DebugLog($"通过SceneManager加载小游戏: {miniGameSceneName}");
-            SceneManager.LoadScene(miniGameSceneName);
-        }
+        IsSessionActive = false;
+        StoryProgressionManager.Instance.ResetProgress();
+        checkpoint = initialCheckpoint;
+        ApplyCheckpoint();
+        IsSessionActive = true;
+        SaveNow();
     }
 
-    /// <summary>
-    /// 从小游戏返回 - 适配OptimizedSceneManager
-    /// </summary>
-    public void ReturnFromMiniGame()
+    public bool ContinueGame()
     {
-        if (currentNPCSession != null)
+        LastError = null;
+        SaveData data;
+        try
         {
-            DebugLog($"从小游戏返回: {currentNPCSession.sceneName}");
-            isReturningFromMiniGame = true;
-
-            // 优先使用OptimizedSceneManager返回
-            if (OptimizedSceneManager.Instance != null)
-            {
-                OptimizedSceneManager.Instance.ReturnToMainScene();
-            }
+            if (PlayerPrefs.HasKey(saveKey))
+                data = JsonUtility.FromJson<SaveData>(PlayerPrefs.GetString(saveKey));
             else
             {
-                // 备用方案
-                SceneLog("通过SceneManager返回主场景");
-                SceneManager.LoadScene(currentNPCSession.sceneName);
-            }
-        }
-        else
-        {
-            DebugLogError("没有可恢复的NPC会话，返回主菜单");
-            SceneManager.LoadScene(0);
-        }
-    }
-
-    #endregion
-
-    #region 场景事件处理
-
-    /// <summary>
-    /// OptimizedSceneManager场景加载事件
-    /// </summary>
-    private void OnSceneLoaded(string sceneName)
-    {
-        DebugLog($"子场景加载: {sceneName}");
-
-        if (sceneName == miniGameSceneName)
-        {
-            // 小游戏场景加载
-            isReturningFromMiniGame = false;
-        }
-    }
-
-    /// <summary>
-    /// OptimizedSceneManager场景卸载事件
-    /// </summary>
-    private void OnSceneUnloaded(string sceneName)
-    {
-        DebugLog($"子场景卸载: {sceneName}");
-    }
-
-    /// <summary>
-    /// OptimizedSceneManager返回主场景事件
-    /// </summary>
-    private void OnReturnedToMain()
-    {
-        DebugLog("返回到主场景");
-
-        if (isReturningFromMiniGame && autoRestoreOnReturn)
-        {
-            DebugLog("开始恢复NPC会话状态");
-            StartCoroutine(RestoreNPCSessionState());
-        }
-
-        isReturningFromMiniGame = false;
-    }
-
-    /// <summary>
-    /// Unity SceneManager场景加载事件（备用）
-    /// </summary>
-    private void OnUnitySceneLoaded(Scene scene, LoadSceneMode mode)
-    {
-        DebugLog($"Unity场景加载: {scene.name}, 模式={mode}");
-
-        // 如果是从小游戏返回
-        if (isReturningFromMiniGame && scene.name != miniGameSceneName)
-        {
-            DebugLog("从小游戏返回，开始恢复状态");
-
-            if (autoRestoreOnReturn)
-            {
-                StartCoroutine(RestoreNPCSessionState());
-            }
-        }
-
-        // 重置返回标志
-        if (scene.name != miniGameSceneName)
-        {
-            isReturningFromMiniGame = false;
-        }
-    }
-
-    #endregion
-
-    #region 状态恢复
-
-    /// <summary>
-    /// 恢复NPC会话状态
-    /// </summary>
-    private IEnumerator RestoreNPCSessionState()
-    {
-        if (isRestoringState) yield break;
-        if (currentNPCSession == null) yield break;
-
-        isRestoringState = true;
-        sessionRestoreBlocked = true;
-        PlayerControlGate.Acquire(
-            PlayerControlSource.SessionRestore,
-            PlayerControlChannel.Move | PlayerControlChannel.Look);
-
-        DebugLog("开始恢复NPC会话状态");
-
-        // 等待场景完全加载
-        yield return new WaitForSeconds(stateRestoreDelay);
-
-        // 1. 恢复玩家位置
-        GameObject player = GameObject.FindGameObjectWithTag("Player");
-        if (player != null)
-        {
-            player.transform.position = currentNPCSession.playerPosition;
-            player.transform.rotation = currentNPCSession.playerRotation;
-            DebugLog($"恢复玩家位置: {currentNPCSession.playerPosition}");
-        }
-
-        // 2. 恢复摄像机状态
-        Camera mainCamera = Camera.main;
-        if (mainCamera != null)
-        {
-            // 恢复摄像机位置和旋转
-            mainCamera.transform.position = currentNPCSession.cameraState.position;
-            mainCamera.transform.rotation = currentNPCSession.cameraState.rotation;
-
-            // 恢复摄像机控制器状态
-            PlayerCameraController cameraController = mainCamera.GetComponent<PlayerCameraController>();
-            if (cameraController != null)
-            {
-                cameraController.enabled = currentNPCSession.cameraState.isControllerEnabled;
-
-                // 强制重置摄像机控制器
-                if (cameraController.enabled)
+                // 旧版只存过 NPC 会话和御马结果，无法恢复从未保存过的其他剧情。
+                data = new SaveData { version = SaveVersion, story = StoryProgressionManager.Instance.CaptureSnapshot(), checkpoint = initialCheckpoint };
+                if (saveKey != DefaultSaveKey || !HasSave) throw new ArgumentException("没有可继续的存档");
+                if (PlayerPrefs.HasKey(LegacySessionKey))
                 {
-                    cameraController.ForceReset(true, true);
+                    var legacy = JsonUtility.FromJson<LegacySession>(PlayerPrefs.GetString(LegacySessionKey));
+                    if (legacy == null) throw new ArgumentException("旧版 NPC 会话无效");
+                    data.checkpoint = new Checkpoint { sceneName = legacy.sceneName, position = legacy.playerPosition, rotation = legacy.playerRotation };
+                }
+                if (PlayerPrefs.GetInt(LegacyHorseKey, 0) == 1)
+                {
+                    data.story.flags.RemoveAll(flag => flag.key == StoryFlagKeys.YU_SCENE_COMPLETED);
+                    data.story.flags.Add(new StoryProgressSnapshot.FlagValue { key = StoryFlagKeys.YU_SCENE_COMPLETED, value = true });
                 }
             }
-
-            DebugLog("摄像机状态已恢复");
+            if (data == null || data.version != SaveVersion || data.story == null || data.story.act < 1 ||
+                data.story.flags == null || data.story.progress == null || data.checkpoint == null ||
+                data.checkpoint.sceneName != SceneNames.MAIN || data.checkpoint.towerLevel < 0 || data.checkpoint.towerLevel > 3 ||
+                !IsFinite(data.checkpoint.position.x) || !IsFinite(data.checkpoint.position.y) || !IsFinite(data.checkpoint.position.z) ||
+                !IsFinite(data.checkpoint.rotation.x) || !IsFinite(data.checkpoint.rotation.y) || !IsFinite(data.checkpoint.rotation.z) ||
+                !IsFinite(data.checkpoint.rotation.w) || Mathf.Abs(Quaternion.Dot(data.checkpoint.rotation, data.checkpoint.rotation) - 1f) > 0.01f ||
+                !IsFinite(data.checkpoint.lookPitch) || Mathf.Abs(data.checkpoint.lookPitch) > 70f)
+                throw new ArgumentException("存档内容不完整或版本不兼容");
+            var keys = new HashSet<string>();
+            foreach (var flag in data.story.flags)
+                if (string.IsNullOrWhiteSpace(flag.key) || !keys.Add(flag.key)) throw new ArgumentException("剧情标记无效");
+            keys.Clear();
+            foreach (var progress in data.story.progress)
+                if (string.IsNullOrWhiteSpace(progress.key) || !keys.Add(progress.key)) throw new ArgumentException("剧情进度无效");
         }
-
-        // 3. 恢复玩家状态
-        PlayerControl playerControl = FindFirstObjectByType<PlayerControl>();
-        if (playerControl != null)
+        catch (ArgumentException exception)
         {
-            playerControl.ForceReset();
+            LastError = "读取存档失败：" + exception.Message + "。原存档已保留。";
+            return false;
         }
 
-        // 4. 恢复光标状态
-        CursorController.SetUIMode(false);
-
-        // 5. 关闭所有对话UI
-        HideAllDialogueUI();
-
-        // 6. 清理会话状态
-        ClearNPCSession();
-
-        sessionRestoreBlocked = false;
-        PlayerControlGate.Release(PlayerControlSource.SessionRestore);
-        isRestoringState = false;
-        DebugLog("NPC会话状态恢复完成");
+        IsSessionActive = false;
+        StoryProgressionManager.Instance.RestoreSnapshot(data.story);
+        checkpoint = data.checkpoint;
+        ApplyCheckpoint();
+        IsSessionActive = true;
+        SaveNow();
+        return true;
     }
 
-    /// <summary>
-    /// 关闭所有对话UI
-    /// </summary>
-    private void HideAllDialogueUI()
+    private static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
+
+    /// <summary>只捕获主场景的安全位置；对话镜头、传送途中和训练场景沿用最近检查点。</summary>
+    public void CaptureCheckpoint()
     {
-        DebugLog("[关闭所有对话UI]");
-
-        // 查找所有 DialoguesModern 组件
-        DialoguesModern[] allDialoguesModern = FindObjectsByType<DialoguesModern>(FindObjectsInactive.Include, FindObjectsSortMode.InstanceID);
-        foreach (DialoguesModern dialogue in allDialoguesModern)
+        IPlayerRig rig = PlayerRigService.Active;
+        if (rig == null || rig.Root.gameObject.scene.name != SceneNames.MAIN ||
+            (OptimizedSceneManager.Instance?.IsTransitioning ?? false) ||
+            !string.IsNullOrEmpty(OptimizedSceneManager.Instance?.CurrentSubScene) ||
+            (TowerTeleportManager.Instance?.IsTeleporting ?? false)) return;
+        var camera = rig.ViewCamera != null ? rig.ViewCamera.GetComponent<PlayerCameraController>() : null;
+        checkpoint = new Checkpoint
         {
-            if (dialogue.gameObject.activeSelf)
-            {
-                dialogue.gameObject.SetActive(false);
-                DebugLog($"关闭对话UI: {dialogue.gameObject.name}");
-            }
-        }
+            sceneName = SceneNames.MAIN,
+            position = rig.Root.position,
+            rotation = rig.Root.rotation,
+            lookPitch = camera != null && camera.enabled ? camera.xRotation : checkpoint?.lookPitch ?? 0f,
+            towerLevel = TowerTeleportManager.Instance != null ? TowerTeleportManager.Instance.CurrentTowerLevel : 0
+        };
+        dirty = true;
+    }
 
-        // 查找标签为"TestPanel"的对象
-        GameObject[] dialoguePanels = GameObject.FindGameObjectsWithTag("TestPanel");
-        foreach (GameObject panel in dialoguePanels)
+    private void ApplyCheckpoint()
+    {
+        IPlayerRig rig = PlayerRigService.Active;
+        rig.SetPose(checkpoint.position, checkpoint.rotation);
+        rig.ForceReset();
+        TowerTeleportManager.Instance.RestoreLevel(checkpoint.towerLevel);
+        var camera = rig.ViewCamera != null ? rig.ViewCamera.GetComponent<PlayerCameraController>() : null;
+        if (camera != null)
         {
-            if (panel.activeSelf)
-            {
-                panel.SetActive(false);
-                DebugLog($"关闭对话面板: {panel.name}");
-            }
-        }
-
-        // 查找名称包含"Dialogue"的对象
-        GameObject[] dialogueObjects = GameObject.FindGameObjectsWithTag("Dialogue");
-        foreach (GameObject obj in dialogueObjects)
-        {
-            if (obj.activeSelf)
-            {
-                obj.SetActive(false);
-                DebugLog($"关闭对话对象: {obj.name}");
-            }
+            camera.ForceReset(true);
+            camera.xRotation = checkpoint.lookPitch;
+            camera.transform.localRotation = Quaternion.Euler(checkpoint.lookPitch, 0f, 0f);
         }
     }
 
-    #endregion
-
-    #region 数据持久化
-
-    /// <summary>
-    /// 保存会话到PlayerPrefs
-    /// </summary>
-    private void SaveSessionToPlayerPrefs()
+    public void SaveNow()
     {
-        if (currentNPCSession != null)
+        if (!IsSessionActive || checkpoint == null) return;
+        var story = StoryProgressionManager.Instance.CaptureSnapshot();
+        // 在传送结束前退出时，持久化的楼内标记必须与保留的检查点匹配。
+        story.flags.RemoveAll(flag => flag.key == StoryFlagKeys.IN_YUEWANG_TOWER);
+        story.flags.Add(new StoryProgressSnapshot.FlagValue { key = StoryFlagKeys.IN_YUEWANG_TOWER, value = checkpoint.towerLevel > 0 });
+        try
         {
-            string sessionJson = JsonUtility.ToJson(currentNPCSession);
-            PlayerPrefs.SetString("LastNPCSession", sessionJson);
+            PlayerPrefs.SetString(saveKey, JsonUtility.ToJson(new SaveData { version = SaveVersion, story = story, checkpoint = checkpoint }));
             PlayerPrefs.Save();
-            DebugLog("会话已保存到PlayerPrefs");
+            SaveStatus = "已自动保存 " + DateTime.Now.ToString("HH:mm:ss");
+            LastError = null;
         }
-    }
-
-    /// <summary>
-    /// 从PlayerPrefs加载保存的会话
-    /// </summary>
-    private void LoadSavedSession()
-    {
-        if (PlayerPrefs.HasKey("LastNPCSession"))
+        catch (PlayerPrefsException exception)
         {
-            string sessionJson = PlayerPrefs.GetString("LastNPCSession");
-            currentNPCSession = JsonUtility.FromJson<NPCSessionState>(sessionJson);
-            DebugLog($"从PlayerPrefs加载会话: 场景={currentNPCSession.sceneName}, NPC={currentNPCSession.npcID}");
+            LastError = "保存失败：" + exception.Message;
+            SaveStatus = LastError;
         }
-        else
-        {
-            DebugLog("PlayerPrefs中没有保存的会话");
-        }
+        dirty = false;
+        nextAutosave = Time.unscaledTime + AutosaveInterval;
     }
 
-    #endregion
-
-    #region 公共接口
-
-    public bool HasActiveNPCSession()
+    private void OnApplicationPause(bool paused)
     {
-        return currentNPCSession != null;
+        if (paused && IsSessionActive) { CaptureCheckpoint(); SaveNow(); }
     }
 
-    public string GetCurrentSceneName()
+    private void OnApplicationQuit()
     {
-        return currentNPCSession?.sceneName;
+        if (IsSessionActive) { CaptureCheckpoint(); SaveNow(); }
     }
-
-    public string GetCurrentNPCID()
-    {
-        return currentNPCSession?.npcID;
-    }
-
-    public NPCSessionState GetCurrentSession()
-    {
-        return currentNPCSession;
-    }
-
-    public void ClearNPCSession()
-    {
-        currentNPCSession = null;
-        PlayerPrefs.DeleteKey("LastNPCSession");
-        DebugLog("NPC会话已清除");
-    }
-
-    public bool IsReturningFromMiniGame()
-    {
-        return isReturningFromMiniGame;
-    }
-
-    public void ForceStateRestore()
-    {
-        if (!isRestoringState)
-        {
-            StartCoroutine(RestoreNPCSessionState());
-        }
-    }
-
-    #endregion
-
-    #region 调试工具
-
-    public void PrintCurrentState()
-    {
-        if (currentNPCSession != null)
-        {
-            DebugLog($"当前NPC会话状态: 场景={currentNPCSession.sceneName}, NPC={currentNPCSession.npcID}");
-        }
-        else
-        {
-            DebugLog("当前没有NPC会话");
-        }
-    }
-
-    private void DebugLog(string message)
-    {
-        if (debugLogs)
-        {
-            Debug.Log($"[NPCGameStateManager] {message}");
-        }
-    }
-
-    private void DebugLogWarning(string message)
-    {
-        Debug.LogWarning($"[NPCGameStateManager] {message}");
-    }
-
-    private void DebugLogError(string message)
-    {
-        Debug.LogError($"[NPCGameStateManager] {message}");
-    }
-
-    private void SceneLog(string message)
-    {
-        Debug.Log($"[场景管理] {message}");
-    }
-
-#if UNITY_EDITOR
-    [ContextMenu("打印当前状态")]
-    private void PrintStateInEditor()
-    {
-        PrintCurrentState();
-    }
-
-    [ContextMenu("清除会话状态")]
-    private void ClearSessionInEditor()
-    {
-        ClearNPCSession();
-    }
-
-    [ContextMenu("测试状态恢复")]
-    private void TestStateRestoreInEditor()
-    {
-        ForceStateRestore();
-    }
-#endif
-
-    #endregion
 }

@@ -1,0 +1,14 @@
+{
+  "dialogues": [
+    {
+      "roleName": "御马师",
+      "content": "我去看过了。小七的名字还在，阿禾和陈渡的名字也在。多谢你没把他们写成一句“往事已矣”。"
+    },
+    {
+      "roleName": "御马师",
+      "content": "豆包今天终于肯朝旧驿路迈一步了。别笑，一步也算数。"
+    }
+  ],
+  "completionActions": [],
+  "suppressTraining": true
+}

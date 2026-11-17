@@ -148,6 +148,11 @@ public class OptimizedSceneManager : MonoBehaviour
             return;
         }
 
+        if (string.IsNullOrEmpty(currentSubScene))
+        {
+            NPCGameStateManager.Instance?.CaptureCheckpoint();
+            NPCGameStateManager.Instance?.SaveNow();
+        }
         StartCoroutine(TransitionRoutine(sceneName, TransitionKind.Load));
     }
 
@@ -214,6 +219,11 @@ public class OptimizedSceneManager : MonoBehaviour
         {
             state = string.IsNullOrEmpty(currentSubScene) ? FlowState.MainOnly : FlowState.InSub;
             PlayerControlGate.Release(PlayerControlSource.SceneLoading);
+            if (string.IsNullOrEmpty(currentSubScene))
+            {
+                NPCGameStateManager.Instance?.CaptureCheckpoint();
+                NPCGameStateManager.Instance?.SaveNow();
+            }
 
             if (debugLogs)
                 Debug.Log($"[SceneFlow] 结束 {label}，耗时 {Time.realtimeSinceStartup - startedAt:F2}s");

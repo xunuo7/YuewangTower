@@ -16,6 +16,10 @@ namespace YuewangTower.Input
         public static InputAction Jump => Get("Jump");
         public static InputAction Sprint => Get("Sprint");
         public static InputAction Interact => Get("Interact");
+        public static InputAction NpcInteract => Get("NpcInteract");
+        public static InputAction DialogueAdvance => Get("DialogueAdvance");
+        public static InputAction DialogueCancel => Get("DialogueCancel");
+        public static InputAction DialogueNavigate => Get("DialogueNavigate");
         public static InputAction DrawMode => Get("DrawMode");
         public static InputAction Primary => Get("Primary");
         public static InputAction Secondary => Get("Secondary");

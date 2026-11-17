@@ -21,6 +21,7 @@ public class StoryProgressionManager : MonoBehaviour
     public static event Action<string, bool> OnFlagChanged;    // Flag变化时触发
     public static event Action<int> OnActChanged;              // Act变化时触发
     public static event Action<string> OnStoryEventTriggered; // 事件触发时触发
+    public static event Action OnProgressChanged;
 
     // ========== 配置数据结构 ==========
 
@@ -31,6 +32,7 @@ public class StoryProgressionManager : MonoBehaviour
         public int startAct = 1;                    // 起始章节
         public List<StoryFlag> initialFlags;       // 初始Flag
         public List<StoryAct> acts;                 // 章节列表
+        public List<StoryObjective> objectives = new List<StoryObjective>();
     }
 
     /// <summary>剧情Flag定义</summary>
@@ -54,6 +56,7 @@ public class StoryProgressionManager : MonoBehaviour
     private int currentAct = 1;
 
     public int CurrentAct => currentAct;
+    public IReadOnlyList<StoryObjective> Objectives => storyConfig.objectives;
 
     private void Awake()
     {
@@ -74,6 +77,7 @@ public class StoryProgressionManager : MonoBehaviour
     {
         flagDict.Clear();
         progressDict.Clear();
+        currentAct = 1;
 
         // 从配置初始化
         if (storyConfig != null)
@@ -88,6 +92,38 @@ public class StoryProgressionManager : MonoBehaviour
         Debug.Log("[Story] StoryProgressionManager 初始化完成，当前Act: " + currentAct);
     }
 
+    private void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+    }
+
+    public StoryProgressSnapshot CaptureSnapshot()
+    {
+        var snapshot = new StoryProgressSnapshot { act = currentAct };
+        foreach (var item in flagDict)
+            snapshot.flags.Add(new StoryProgressSnapshot.FlagValue { key = item.Key, value = item.Value });
+        foreach (var item in progressDict)
+            snapshot.progress.Add(new StoryProgressSnapshot.ProgressValue { key = item.Key, value = item.Value });
+        return snapshot;
+    }
+
+    // 存档在读取入口校验；恢复只刷新状态，不重播 Flag 触发器或剧情事件。
+    public void RestoreSnapshot(StoryProgressSnapshot snapshot)
+    {
+        flagDict.Clear();
+        progressDict.Clear();
+        currentAct = snapshot.act;
+        foreach (var flag in snapshot.flags) flagDict.Add(flag.key, flag.value);
+        foreach (var progress in snapshot.progress) progressDict.Add(progress.key, progress.value);
+        OnProgressChanged?.Invoke();
+    }
+
+    public void ResetProgress()
+    {
+        Initialize();
+        OnProgressChanged?.Invoke();
+    }
+
     // ========== 公共API ==========
 
     /// <summary>设置Flag（触发事件通知）</summary>
@@ -96,6 +132,8 @@ public class StoryProgressionManager : MonoBehaviour
         if (SetFlagInternal(key, value))
         {
             OnFlagChanged?.Invoke(key, value);
+            UpdateActFromConditions();
+            OnProgressChanged?.Invoke();
         }
     }
 
@@ -128,8 +166,11 @@ public class StoryProgressionManager : MonoBehaviour
     /// <summary>设置进度值</summary>
     public void SetProgress(string key, int value)
     {
+        if (progressDict.TryGetValue(key, out int previous) && previous == value) return;
         progressDict[key] = value;
         Debug.Log($"[Story] Progress设置: {key} = {value}");
+        UpdateActFromConditions();
+        OnProgressChanged?.Invoke();
     }
 
     /// <summary>增加进度值</summary>
@@ -177,6 +218,18 @@ public class StoryProgressionManager : MonoBehaviour
 
     // ========== 章节管理 ==========
 
+    private void UpdateActFromConditions()
+    {
+        if (storyConfig?.acts == null) return;
+        int next = currentAct;
+        foreach (var act in storyConfig.acts)
+            if (act.actNumber > next && act.entryConditions != null && act.entryConditions.Count > 0 &&
+                StoryConditionEvaluator.AreMet(act.entryConditions, true)) next = act.actNumber;
+        if (next == currentAct) return;
+        currentAct = next;
+        OnActChanged?.Invoke(next);
+    }
+
     /// <summary>推进到指定章节</summary>
     public void AdvanceToAct(int act)
     {
@@ -184,6 +237,7 @@ public class StoryProgressionManager : MonoBehaviour
         {
             currentAct = act;
             OnActChanged?.Invoke(currentAct);
+            OnProgressChanged?.Invoke();
             Debug.Log($"[Story] 剧情推进至 Act {act}: {GetActName(act)}");
         }
     }

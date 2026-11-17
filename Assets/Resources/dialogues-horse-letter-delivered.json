@@ -1,0 +1,18 @@
+{
+  "dialogues": [
+    {
+      "roleName": "御马师",
+      "content": "原来信上写的是求援，收信的人也有名字……我只顾追问小七去了哪里，却没问过他为何一定要去。"
+    },
+    {
+      "roleName": "我",
+      "content": "他想把被抹去的名字找回来。"
+    },
+    {
+      "roleName": "御马师",
+      "content": "若你还要继续查，先听听制陶师的旧事。人不是碑上几个吉利的字。"
+    }
+  ],
+  "completionActions": [],
+  "suppressTraining": true
+}

@@ -7,6 +7,7 @@ public static class StoryFlagKeys
     // ========== YuScene相关 ==========
     /// <summary>御马小游戏已完成</summary>
     public const string YU_SCENE_COMPLETED = "yuScene_completed";
+    public const string CHINA_SCENE_COMPLETED = "chinaScene_completed";
 
     // ========== 越王楼相关 ==========
     /// <summary>玩家在越王楼内</summary>
@@ -15,6 +16,24 @@ public static class StoryFlagKeys
     public const string YUEWANG_TALKED = "yueWangTalked";
     /// <summary>Cutscene2已触发</summary>
     public const string CUTSCENE2_TRIGGERED = "cutscene2_triggered";
+    public const string TOWER_STORY_COMPLETED = "towerStory_completed";
+    public const string FIRST_INSCRIPTION_RESTORED = "memory_firstInscription";
+    public const string SECOND_INSCRIPTION_RESTORED = "memory_secondInscription";
+    public const string HORSE_INTRO_HEARD = "memory_horseIntro";
+    public const string LETTER_RECEIVED = "memory_letterReceived";
+    public const string LETTER_DELIVERED = "memory_letterDelivered";
+    public const string POTTERY_CHOICE_MADE = "memory_potteryChoice";
+    public const string POTTERY_KEEP_CRACK = "memory_keepCrack";
+    public const string POTTER_MEMORY_HEARD = "memory_potterHeard";
+    public const string LAMP_RESOLVED = "memory_lampResolved";
+    public const string LAMP_LIT = "memory_lampLit";
+    public const string WITNESSES_RECORDED = "memory_witnessesRecorded";
+    public const string YUEWANG_TRUTH_HEARD = "memory_yuewangTruth";
+    public const string HORSE_RAIN_HEARD = "memory_horseRain";
+    public const string POTTER_RAIN_HEARD = "memory_potterRain";
+    public const string YUEWANG_RAIN_HEARD = "memory_yuewangRain";
+    public const string REPAIR_PATTERN_COMPLETED = "brush_prayerPatternRepaired";
+    public const string BRUSH_REPAIR_USED = "brush_Repair_used";
 
 }
 

@@ -37,10 +37,23 @@ public class NPCDialogueStoryBridge : MonoBehaviour
         public bool requiredValue;
         public string dialogueFile;
         public string description;
+        public List<StoryCondition> conditions;
     }
 
     private bool hasTriggered = false;
     [SerializeField] private bool triggerOnce = true;
+
+    public string UnavailableReason
+    {
+        get
+        {
+            if (dialoguePanel == null) return "暂无可用对话";
+            if (triggerOnce && hasTriggered) return "暂无新对话";
+            if (checkConditionsBeforeDialogue && !CheckPreConditions() && string.IsNullOrEmpty(conditionsFailedDialogueFile))
+                return "尚未满足交谈条件";
+            return null;
+        }
+    }
 
     public void TriggerDialogue()
     {
@@ -73,7 +86,6 @@ public class NPCDialogueStoryBridge : MonoBehaviour
         if (StoryConditionEvaluator.AreMet(preConditions, true))
             return true;
 
-        Log("前置条件不满足");
         return false;
     }
 
@@ -95,7 +107,8 @@ public class NPCDialogueStoryBridge : MonoBehaviour
 
         foreach (var mapping in flagBasedDialogues)
         {
-            if (StoryConditionEvaluator.CheckFlag(mapping.flagKey, mapping.requiredValue))
+            if ((string.IsNullOrEmpty(mapping.flagKey) || StoryConditionEvaluator.CheckFlag(mapping.flagKey, mapping.requiredValue)) &&
+                StoryConditionEvaluator.AreMet(mapping.conditions, true))
             {
                 Log($"使用Flag映射对话: {mapping.flagKey}={mapping.requiredValue} -> {mapping.dialogueFile}");
                 return mapping.dialogueFile;
@@ -150,6 +163,8 @@ public class NPCDialogueStoryBridge : MonoBehaviour
 
     public void ResetTrigger()
     {
+        if (dialoguePanel != null)
+            dialoguePanel.OnDialogueFinished -= OnDialogueComplete;
         hasTriggered = false;
         Log($"NPC {npcId} 触发状态已重置");
     }

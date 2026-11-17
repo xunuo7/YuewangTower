@@ -16,6 +16,7 @@ public class PlayerControl : MonoBehaviour, IPlayerRig
         }
     }
     public bool IsActive => isActiveAndEnabled;
+    public NPCInteraction InteractionTarget { get; private set; }
 
     public void SetPose(Vector3 position, Quaternion rotation)
     {
@@ -57,12 +58,39 @@ public class PlayerControl : MonoBehaviour, IPlayerRig
     private float lowJumpMultiplier = 2f;
     private bool wasMoveBlocked;
 
+    [Header("人物动画")]
+    [SerializeField] private Animator modelAnimator;
+    [SerializeField, Min(0f)] private float modelTurnSpeed = 540f;
+    private static readonly int SpeedHash = Animator.StringToHash("Speed");
+    private static readonly int StandingHash = Animator.StringToHash("Standing");
+    private BonePose[] standingPose;
+
+    private struct BonePose
+    {
+        public Transform bone;
+        public Vector3 position;
+        public Quaternion rotation;
+        public Vector3 scale;
+    }
+
     void Awake()
     {
         if (instance == null)
             instance = this;
         else
             Destroy(gameObject);
+
+        if (modelAnimator != null)
+        {
+            Transform[] hierarchy = modelAnimator.GetComponentsInChildren<Transform>();
+            standingPose = new BonePose[hierarchy.Length - 1];
+            for (int i = 1; i < hierarchy.Length; i++)
+                standingPose[i - 1] = new BonePose
+                {
+                    bone = hierarchy[i], position = hierarchy[i].localPosition,
+                    rotation = hierarchy[i].localRotation, scale = hierarchy[i].localScale
+                };
+        }
     }
 
     void Start()
@@ -96,6 +124,7 @@ public class PlayerControl : MonoBehaviour, IPlayerRig
 
     void OnDisable()
     {
+        InteractionTarget = null;
         SceneManager.sceneLoaded -= OnSceneLoaded;
         PlayerRigService.Unregister(this);
     }
@@ -113,6 +142,7 @@ public class PlayerControl : MonoBehaviour, IPlayerRig
 
     void Update()
     {
+        InteractionTarget = null;
         bool moveBlocked = PlayerControlGate.IsBlocked(PlayerControlChannel.Move);
 
         if (moveBlocked && !wasMoveBlocked)
@@ -146,10 +176,7 @@ public class PlayerControl : MonoBehaviour, IPlayerRig
         CheckGround();
         HandleJump();
 
-        if (GameInput.Sprint.WasPressedThisFrame())
-            move_speed = baseMoveSpeed * 2;
-        else if (GameInput.Sprint.WasReleasedThisFrame())
-            move_speed = baseMoveSpeed;
+        move_speed = GameInput.Sprint.IsPressed() ? baseMoveSpeed * 2f : baseMoveSpeed;
 
         #region 视角缩放
         if (GameInput.ZoomIn.IsPressed())
@@ -172,6 +199,13 @@ public class PlayerControl : MonoBehaviour, IPlayerRig
 
         if (isGrounded)
             lastGroundedTime = Time.time;
+
+        if (!PlayerControlGate.IsBlocked(PlayerControlChannel.Interact))
+        {
+            InteractionTarget = NPCInteraction.FindNearest(transform.position);
+            if (GameInput.NpcInteract.WasPressedThisFrame())
+                InteractionTarget?.Interact();
+        }
     }
 
     void FixedUpdate()
@@ -180,6 +214,41 @@ public class PlayerControl : MonoBehaviour, IPlayerRig
         HandleMovement();
         ImproveFallPhysics();
         LimitFallSpeed();
+    }
+
+    void LateUpdate()
+    {
+        if (modelAnimator == null) return;
+
+        Vector3 velocity = rigidbody.linearVelocity;
+        velocity.y = 0f;
+        bool moving = !wasMoveBlocked && (horizontalInput != 0f || verticalInput != 0f)
+            && velocity.sqrMagnitude > 0.01f;
+        modelAnimator.SetFloat(SpeedHash, moving ? (move_speed > baseMoveSpeed ? 2f : 1f) : 0f,
+            0.1f, Time.deltaTime);
+        if (moving)
+            modelAnimator.transform.rotation = Quaternion.RotateTowards(modelAnimator.transform.rotation,
+                Quaternion.LookRotation(velocity), modelTurnSpeed * Time.deltaTime);
+
+        // Standing has no clip: restore the prefab pose without resetting the actor or camera.
+        float blend;
+        if (modelAnimator.IsInTransition(0))
+        {
+            if (modelAnimator.GetNextAnimatorStateInfo(0).shortNameHash != StandingHash) return;
+            blend = Mathf.Clamp01(modelAnimator.GetAnimatorTransitionInfo(0).normalizedTime);
+        }
+        else
+        {
+            if (modelAnimator.GetCurrentAnimatorStateInfo(0).shortNameHash != StandingHash) return;
+            blend = 1f;
+        }
+
+        foreach (BonePose pose in standingPose)
+        {
+            pose.bone.localPosition = Vector3.Lerp(pose.bone.localPosition, pose.position, blend);
+            pose.bone.localRotation = Quaternion.Slerp(pose.bone.localRotation, pose.rotation, blend);
+            pose.bone.localScale = Vector3.Lerp(pose.bone.localScale, pose.scale, blend);
+        }
     }
 
     private void CheckGround()
@@ -301,8 +370,7 @@ public class PlayerControl : MonoBehaviour, IPlayerRig
     /// </summary>
     private Transform FindMainCameraInMainScene()
     {
-        string mainSceneName = "MainScene";
-        Scene mainScene = SceneManager.GetSceneByName(mainSceneName);
+        Scene mainScene = SceneManager.GetSceneByName(SceneNames.MAIN);
 
         if (!mainScene.IsValid())
         {

@@ -1,0 +1,23 @@
+{
+  "bones": 41,
+  "mesh_count": 2,
+  "triangles": 75335,
+  "max_influences": 4,
+  "unweighted_vertices": 0,
+  "standing": "Static prefab pose, no animation clip",
+  "actions": [
+    {
+      "duration_seconds": 1.0333333333333334,
+      "frames": 32,
+      "fps": 30,
+      "name": "Player_Walk"
+    },
+    {
+      "duration_seconds": 0.7,
+      "frames": 22,
+      "fps": 30,
+      "name": "Player_Run"
+    }
+  ],
+  "source": "Mixamo motions edited in Blender: constrained feet, fitted robe motion, hem overlap and hidden shoe cuffs."
+}

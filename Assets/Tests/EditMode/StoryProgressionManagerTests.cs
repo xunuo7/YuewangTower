@@ -120,4 +120,61 @@ public class StoryProgressionManagerTests
             StoryProgressionManager.OnStoryEventTriggered -= handler;
         }
     }
+
+    [Test]
+    public void Snapshot_RoundTripRestoresAllValuesWithoutReplayingTriggers()
+    {
+        manager.SetFlag("saved_flag", true);
+        manager.SetProgress("saved_progress", 7);
+        manager.AdvanceToAct(3);
+        var snapshot = JsonUtility.FromJson<StoryProgressSnapshot>(JsonUtility.ToJson(manager.CaptureSnapshot()));
+        manager.SetFlag("temporary_flag", true);
+        manager.SetProgress("saved_progress", 1);
+        int triggers = 0;
+        int refreshes = 0;
+        Action<string, bool> flagHandler = (_, __) => triggers++;
+        Action refreshHandler = () => refreshes++;
+        StoryProgressionManager.OnFlagChanged += flagHandler;
+        StoryProgressionManager.OnProgressChanged += refreshHandler;
+        try
+        {
+            manager.RestoreSnapshot(snapshot);
+            Assert.That(manager.CurrentAct, Is.EqualTo(3));
+            Assert.That(manager.GetFlag("saved_flag"), Is.True);
+            Assert.That(manager.GetFlag("temporary_flag"), Is.False);
+            Assert.That(manager.GetProgress("saved_progress"), Is.EqualTo(7));
+            Assert.That(triggers, Is.Zero, "读档不应重新触发剧情动作");
+            Assert.That(refreshes, Is.EqualTo(1));
+        }
+        finally
+        {
+            StoryProgressionManager.OnFlagChanged -= flagHandler;
+            StoryProgressionManager.OnProgressChanged -= refreshHandler;
+        }
+    }
+
+    [Test]
+    public void Snapshot_DoesNotChangeWhenLiveProgressChanges()
+    {
+        manager.SetFlag("snapshot_flag", true);
+        var snapshot = manager.CaptureSnapshot();
+        manager.SetFlag("snapshot_flag", false);
+        Assert.That(snapshot.flags[0].value, Is.True);
+    }
+
+    [Test]
+    public void ProgressChange_NotifiesOnceForEachActualChange()
+    {
+        int count = 0;
+        Action handler = () => count++;
+        StoryProgressionManager.OnProgressChanged += handler;
+        try
+        {
+            manager.SetProgress("steps", 1);
+            manager.SetProgress("steps", 1);
+            manager.AddProgress("steps");
+            Assert.That(count, Is.EqualTo(2));
+        }
+        finally { StoryProgressionManager.OnProgressChanged -= handler; }
+    }
 }

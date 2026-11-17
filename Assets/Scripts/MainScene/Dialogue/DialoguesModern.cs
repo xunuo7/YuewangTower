@@ -4,6 +4,10 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using YuewangTower.Input;
+using UnityEngine.Events;
 
 public class DialoguesModern : MonoBehaviour
 {
@@ -29,6 +33,18 @@ public class DialoguesModern : MonoBehaviour
     [SerializeField] private GameObject GameButton;
     [SerializeField] private GameObject nextLineButton;
     [SerializeField] private bool hideButtonsOnStart = true;
+    [SerializeField] private string completionFlagKey;
+    [SerializeField] private GameObject choicesPanel;
+    [SerializeField] private Button[] choiceButtons = Array.Empty<Button>();
+    private UnityAction[] choiceCallbacks;
+    private List<StoryAction> completionActions;
+    private readonly List<StoryAction> pendingChoiceActions = new List<StoryAction>();
+    private bool suppressTraining;
+    private int selectedChoice;
+    private int previousChoiceDirection;
+    private Button miniGameButton;
+    private EventSystem dialogueEventSystem;
+    private bool previousNavigationEvents;
 
     private List<DialogueEntry> dialogueEntries = new List<DialogueEntry>();
     private int currentIndex = 0;
@@ -43,52 +59,123 @@ public class DialoguesModern : MonoBehaviour
 
     public bool IsDialogueActive => isDialogueActive;
 
+    public string InputHint => CanStartMiniGame
+        ? $"[{GameInput.Interact.GetBindingDisplayString()}] 开始训练" : null;
+
+    private bool CanStartMiniGame => !isTyping && miniGameButton != null &&
+        miniGameButton.isActiveAndEnabled && miniGameButton.IsInteractable();
+    private bool HasChoices => dialogueEntries.Count > 0 && dialogueEntries[currentIndex].choices != null &&
+        dialogueEntries[currentIndex].choices.Count > 0;
+
     [Serializable]
     public class DialogueEntry
     {
         public string roleName;
         public string content;
         public bool gameComplete = false;
+        public List<StoryCondition> conditions;
+        public List<DialogueChoice> choices;
+    }
+
+    [Serializable]
+    public class DialogueChoice
+    {
+        public string text;
+        public string roleName;
+        public string response;
+        public List<StoryAction> actions;
     }
 
     [Serializable]
     private class DialogueData
     {
         public List<DialogueEntry> dialogues;
+        public List<StoryAction> completionActions;
+        public bool suppressTraining;
     }
 
     private void Awake()
     {
-        if (Instance == null)
+        miniGameButton = GameButton != null ? GameButton.GetComponent<Button>() : null;
+        choiceCallbacks = new UnityAction[choiceButtons.Length];
+        for (int i = 0; i < choiceButtons.Length; i++)
         {
-            Instance = this;
+            int index = i;
+            choiceCallbacks[i] = () => ChooseResponse(index);
         }
     }
 
-    void Start()
+    private void OnEnable()
     {
-        LoadDialogues();
-        if (dialogueEntries.Count > 0)
+        Instance = this;
+        for (int i = 0; i < choiceButtons.Length; i++) choiceButtons[i].onClick.AddListener(choiceCallbacks[i]);
+        dialogueEventSystem = EventSystem.current;
+        if (dialogueEventSystem != null)
         {
-            ShowDialogue(0);
+            previousNavigationEvents = dialogueEventSystem.sendNavigationEvents;
+            // 对话单独处理键盘操作，避免 Enter 同时触发 UI Submit 和下一句。
+            dialogueEventSystem.sendNavigationEvents = false;
         }
-
-        HideAllButtons();
     }
 
-    private void HideAllButtons()
+    private void OnDisable()
     {
-        if (returnButton != null) returnButton.SetActive(false);
-        if (GameButton != null) GameButton.SetActive(false);
+        if (Instance == this) Instance = null;
+        for (int i = 0; i < choiceButtons.Length; i++) choiceButtons[i].onClick.RemoveListener(choiceCallbacks[i]);
+        if (choicesPanel != null) choicesPanel.SetActive(false);
+        pendingChoiceActions.Clear();
+        if (dialogueEventSystem != null)
+            dialogueEventSystem.sendNavigationEvents = previousNavigationEvents;
+        if (typingCoroutine != null) StopCoroutine(typingCoroutine);
+        typingCoroutine = null;
+        isTyping = false;
+        isDialogueActive = false;
+        currentNPCInteraction = null;
     }
 
-    void LoadDialogues()
+    private void Start()
     {
-        LoadDialoguesFromFile(currentDialogueFile);
+        if (dialogueEntries.Count == 0) LoadDialoguesFromFile(currentDialogueFile);
+    }
+
+    private void Update()
+    {
+        bool blocked = PlayerControlGate.IsBlocked(PlayerControlChannel.UI) ||
+            (GameFlowManager.Instance?.IsPaused ?? false);
+        if (dialogueEventSystem != null)
+            dialogueEventSystem.sendNavigationEvents = blocked ? previousNavigationEvents : false;
+        if (!isDialogueActive || blocked) return;
+        if (HasChoices && !isTyping)
+        {
+            int direction = (int)Mathf.Sign(GameInput.DialogueNavigate.ReadValue<Vector2>().y);
+            if (Mathf.Abs(GameInput.DialogueNavigate.ReadValue<Vector2>().y) < .5f) direction = 0;
+            if (direction != 0 && previousChoiceDirection == 0)
+            {
+                selectedChoice = (selectedChoice - direction + dialogueEntries[currentIndex].choices.Count) % dialogueEntries[currentIndex].choices.Count;
+                choiceButtons[selectedChoice].Select();
+            }
+            previousChoiceDirection = direction;
+        }
+        if (GameInput.DialogueCancel.WasPressedThisFrame())
+        {
+            if (!isTyping && !HasChoices && currentIndex == dialogueEntries.Count - 1) FinishDialogue();
+            else if (currentNPCInteraction != null) ManualClose();
+        }
+        else if (GameInput.DialogueAdvance.WasPressedThisFrame())
+            NextLine();
+        else if (GameInput.Interact.WasPressedThisFrame() && CanStartMiniGame)
+            miniGameButton.onClick.Invoke();
     }
 
     public void LoadDialoguesFromFile(string filename)
     {
+        if (typingCoroutine != null) StopCoroutine(typingCoroutine);
+        typingCoroutine = null;
+        isTyping = false;
+        isDialogueActive = false;
+        dialogueEntries.Clear();
+        pendingChoiceActions.Clear();
+        if (choicesPanel != null) choicesPanel.SetActive(false);
         currentDialogueFile = filename;
         TextAsset jsonFile = Resources.Load<TextAsset>(filename);
         if (jsonFile == null)
@@ -104,12 +191,19 @@ public class DialoguesModern : MonoBehaviour
             return;
         }
 
-        dialogueEntries.Clear();
         bool gameCompleted = IsGameCompleted();
+        completionActions = data.completionActions;
+        suppressTraining = data.suppressTraining;
 
         foreach (var entry in data.dialogues)
         {
-            if (entry.gameComplete == false || (entry.gameComplete == true && gameCompleted))
+            if ((entry.choices?.Count ?? 0) > choiceButtons.Length)
+            {
+                Debug.LogError($"对话选项数量超过面板配置: {filename}");
+                dialogueEntries.Clear();
+                return;
+            }
+            if ((!entry.gameComplete || gameCompleted) && StoryConditionEvaluator.AreMet(entry.conditions, true))
             {
                 dialogueEntries.Add(entry);
             }
@@ -121,23 +215,10 @@ public class DialoguesModern : MonoBehaviour
             ShowDialogue(0);
     }
 
-    private bool IsGameCompleted()
+    public bool IsGameCompleted()
     {
-        if (StoryProgressionManager.Instance != null)
-        {
-            return StoryProgressionManager.Instance.GetFlag(StoryFlagKeys.YU_SCENE_COMPLETED);
-        }
-        return PlayerPrefs.GetInt("HorseGameCompleted", 0) == 1;
-    }
-
-    public void SetGameCompleted()
-    {
-        if (StoryProgressionManager.Instance != null)
-        {
-            StoryProgressionManager.Instance.SetFlag(StoryFlagKeys.YU_SCENE_COMPLETED, true);
-        }
-        PlayerPrefs.SetInt("HorseGameCompleted", 1);
-        PlayerPrefs.Save();
+        if (string.IsNullOrEmpty(completionFlagKey)) return false;
+        return StoryProgressionManager.Instance != null && StoryProgressionManager.Instance.GetFlag(completionFlagKey);
     }
 
     /// <summary>
@@ -145,6 +226,7 @@ public class DialoguesModern : MonoBehaviour
     /// </summary>
     public void NextLine()
     {
+        if (!isDialogueActive) return;
         if (isTyping)
         {
             StopCoroutine(typingCoroutine);
@@ -153,18 +235,15 @@ public class DialoguesModern : MonoBehaviour
                 detailText.text = dialogueEntries[currentIndex].content;
             }
             isTyping = false;
+            typingCoroutine = null;
+            UpdateButtonVisibility();
         }
-        else
+        else if (HasChoices)
+            ChooseResponse(selectedChoice);
+        else if (currentIndex < dialogueEntries.Count - 1)
         {
             currentIndex++;
-            if (currentIndex < dialogueEntries.Count)
-            {
-                ShowDialogue(currentIndex);
-            }
-            else
-            {
-                FinishDialogue();
-            }
+            ShowDialogue(currentIndex);
         }
     }
 
@@ -179,6 +258,8 @@ public class DialoguesModern : MonoBehaviour
         isDialogueActive = true;
 
         DialogueEntry entry = dialogueEntries[index];
+        selectedChoice = 0;
+        previousChoiceDirection = 0;
 
         bool isRoleA = entry.roleName == "我";
 
@@ -215,27 +296,64 @@ public class DialoguesModern : MonoBehaviour
     private void UpdateButtonVisibility()
     {
         bool isLastLine = currentIndex >= dialogueEntries.Count - 1;
+        bool showChoices = HasChoices && !isTyping;
+        if (choicesPanel != null)
+        {
+            bool justOpened = showChoices && !choicesPanel.activeSelf;
+            choicesPanel.SetActive(showChoices);
+            for (int i = 0; i < choiceButtons.Length; i++)
+            {
+                bool visible = showChoices && i < dialogueEntries[currentIndex].choices.Count;
+                choiceButtons[i].gameObject.SetActive(visible);
+                if (visible) choiceButtons[i].GetComponentInChildren<TMP_Text>().text = dialogueEntries[currentIndex].choices[i].text;
+            }
+            if (justOpened) choiceButtons[0].Select();
+        }
 
         if (nextLineButton != null)
-            nextLineButton.SetActive(!isLastLine);
+            nextLineButton.SetActive(!isLastLine && !HasChoices);
 
         if (!hideButtonsOnStart) return;
 
         bool gameCompleted = IsGameCompleted();
-        bool shouldShowButtons = isLastLine && !gameCompleted;
+        bool shouldShowButtons = isLastLine && !isTyping && !HasChoices && !gameCompleted;
 
         if (returnButton != null)
             returnButton.SetActive(shouldShowButtons);
 
         if (GameButton != null)
-            GameButton.SetActive(shouldShowButtons);
+            GameButton.SetActive(shouldShowButtons && !suppressTraining);
     }
 
     private void FinishDialogue()
     {
-        isDialogueActive = false;
-        OnDialogueFinished?.Invoke();
+        CommitDialogue();
         ManualClose();
+    }
+
+    private void CommitDialogue()
+    {
+        isDialogueActive = false;
+        StoryActionRunner.Execute(completionActions, this);
+        StoryActionRunner.Execute(pendingChoiceActions, this);
+        OnDialogueFinished?.Invoke();
+    }
+
+    public bool CompleteForTraining()
+    {
+        if (!isDialogueActive || !CanStartMiniGame) return false;
+        CommitDialogue();
+        return true;
+    }
+
+    public void ChooseResponse(int index)
+    {
+        if (!isDialogueActive || isTyping || !HasChoices || index < 0 || index >= dialogueEntries[currentIndex].choices.Count) return;
+        var choice = dialogueEntries[currentIndex].choices[index];
+        if (choice.actions != null) pendingChoiceActions.AddRange(choice.actions);
+        dialogueEntries.Insert(currentIndex + 1, new DialogueEntry { roleName = choice.roleName, content = choice.response });
+        currentIndex++;
+        ShowDialogue(currentIndex);
     }
 
     // 打字机效果协程
@@ -255,6 +373,8 @@ public class DialoguesModern : MonoBehaviour
         }
 
         isTyping = false;
+        typingCoroutine = null;
+        UpdateButtonVisibility();
     }
 
     /// <summary>
@@ -271,19 +391,9 @@ public class DialoguesModern : MonoBehaviour
     public void ManualClose()
     {
         isDialogueActive = false;
-
-        Debug.Log($"[DialoguesModern.ManualClose] gameObject.activeSelf={gameObject.activeSelf}, currentNPCInteraction={currentNPCInteraction}");
-
+        NPCInteraction npc = currentNPCInteraction;
         gameObject.SetActive(false);
-
-        if (currentNPCInteraction != null)
-        {
-            currentNPCInteraction.EndInteraction();
-        }
-        else
-        {
-            Debug.LogWarning("currentNPCInteraction 为空，无法关闭对话");
-        }
+        if (npc != null) npc.EndInteraction();
     }
 
 }

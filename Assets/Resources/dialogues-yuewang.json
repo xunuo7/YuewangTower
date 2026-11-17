@@ -1,12 +1,45 @@
 {
-    "dialogues": [
-        { "roleName": "越王", "content": "公子，汝终于来了。", "gameComplete": false },
-        { "roleName": "我", "content": "越王您好，久仰大名！", "gameComplete": false },
-        { "roleName": "越王", "content": "今日正值越王祈丰之时，寡人见公子气度不凡，必是可用之材。", "gameComplete": false },
-        { "roleName": "我", "content": "多谢越王夸奖！", "gameComplete": false },
-        { "roleName": "越王", "content": "越王楼虽已开放，然祈丰大典未完，公子可愿留下一观？", "gameComplete": false },
-        { "roleName": "我", "content": "当然愿意！", "gameComplete": false },
-        { "roleName": "越王", "content": "善。御马游戏既已通过，公子可自由出入越王楼，愿汝在此有所思、有所悟。", "gameComplete": false },
-        { "roleName": "我", "content": "多谢越王！", "gameComplete": false }
-    ]
+  "dialogues": [
+    {
+      "roleName": "越王",
+      "content": "公子，你可听见城里那些忽然停住的话？寡人求过一个愿：愿天下人不再受苦。"
+    },
+    {
+      "roleName": "我",
+      "content": "可这里的人，连自己失去过谁，也快想不起来了。"
+    },
+    {
+      "roleName": "越王",
+      "content": "起初只是一段碑文褪去。后来，人们不再提饥年，不再提离别。寡人以为，这是百姓终于安心了。"
+    },
+    {
+      "roleName": "我",
+      "content": "有人因为记不起名字，连悲伤也无处安放。那不是安心。"
+    },
+    {
+      "roleName": "越王",
+      "content": "寡人曾以为，天下人都笑着，便是盛世。后来才知，有人连为何落泪都忘了。"
+    },
+    {
+      "roleName": "越王",
+      "content": "祈丰文里缺了的，不只是字。那一句“往事皆忘”，是寡人亲手写下的。"
+    },
+    {
+      "roleName": "我",
+      "content": "把愿望改回来。愿他们少受苦，也容他们记得。"
+    },
+    {
+      "roleName": "越王",
+      "content": "好。待你从三层出口离楼，便请见证这场雨。若墨随雨醒来，寡人也会认下自己的愿。"
+    }
+  ],
+  "completionActions": [
+    {
+      "type": 0,
+      "target": "memory_yuewangTruth",
+      "value": "true",
+      "delay": 0
+    }
+  ],
+  "suppressTraining": true
 }

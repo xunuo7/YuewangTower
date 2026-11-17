@@ -12,6 +12,7 @@ namespace YuewangTower.Input
         private static bool holdUIMode;
 
         public static bool IsUIMode => systemUIMode || holdUIMode;
+        public static bool SystemUIMode => systemUIMode;
 
         public static void SetUIMode(bool uiMode)
         {

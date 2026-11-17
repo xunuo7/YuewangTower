@@ -1,0 +1,243 @@
+{
+  "dialogues": [
+    {
+      "roleName": "我",
+      "content": "御马师托我带来一封旧信，落款只剩一个“禾”字。你认得吗？"
+    },
+    {
+      "roleName": "制陶师",
+      "content": "这笔画……是阿禾。那年水涨，她在窑里等守堤的人，写过一封求援信。"
+    },
+    {
+      "roleName": "制陶师",
+      "content": "收信的人叫陈渡。后来碑上只写“众人安然”，她和守堤人的名字却都不见了。"
+    },
+    {
+      "roleName": "制陶师",
+      "content": "这封信，你愿意留下吗？",
+      "choices": [
+        {
+          "text": "把旧信交给他",
+          "roleName": "制陶师",
+          "response": "多谢。我不求你替这封信改个结局。让我把她写过的字再读一遍，就好。",
+          "actions": [
+            {
+              "type": 0,
+              "target": "memory_letterDelivered",
+              "value": "true",
+              "delay": 0
+            }
+          ]
+        },
+        {
+          "text": "先替他保管",
+          "roleName": "制陶师",
+          "response": "也好，等你准备好了再来。别让它淋雨，褪去的字已经够多了。",
+          "actions": []
+        }
+      ]
+    },
+    {
+      "roleName": "我",
+      "content": "至少现在，这封信有了收信人的名字。"
+    },
+    {
+      "roleName": "制陶师",
+      "content": "越王祈丰，要一只盛雨的陶盏。信的事可以慢慢说，先选盏的样子。",
+      "conditions": [
+        {
+          "mode": 0,
+          "flagKey": "chinaScene_completed",
+          "requiredValue": false
+        },
+        {
+          "mode": 0,
+          "flagKey": "memory_potteryChoice",
+          "requiredValue": false
+        }
+      ]
+    },
+    {
+      "roleName": "我",
+      "content": "你一直看着的旧盏，为什么不补上裂纹？",
+      "conditions": [
+        {
+          "mode": 0,
+          "flagKey": "chinaScene_completed",
+          "requiredValue": false
+        },
+        {
+          "mode": 0,
+          "flagKey": "memory_potteryChoice",
+          "requiredValue": false
+        }
+      ]
+    },
+    {
+      "roleName": "制陶师",
+      "content": "那是阿禾留下的。她总说我把盏做得太圆，端在手里，反倒不敢用。",
+      "conditions": [
+        {
+          "mode": 0,
+          "flagKey": "chinaScene_completed",
+          "requiredValue": false
+        },
+        {
+          "mode": 0,
+          "flagKey": "memory_potteryChoice",
+          "requiredValue": false
+        }
+      ]
+    },
+    {
+      "roleName": "制陶师",
+      "content": "若你来做祈雨的新盏，你会怎么做？",
+      "choices": [
+        {
+          "text": "保留旧盏的裂纹",
+          "roleName": "制陶师",
+          "response": "你肯留下它？那就照着旧盏的样子做。有些裂纹，是我还记得她的证据。",
+          "actions": [
+            {
+              "type": 0,
+              "target": "memory_potteryChoice",
+              "value": "true",
+              "delay": 0
+            },
+            {
+              "type": 0,
+              "target": "memory_keepCrack",
+              "value": "true",
+              "delay": 0
+            }
+          ]
+        },
+        {
+          "text": "做一只完整的新盏",
+          "roleName": "制陶师",
+          "response": "也好，新盏可以盛新雨。我会把旧盏另收着；新东西不必替旧东西承担所有念想。",
+          "actions": [
+            {
+              "type": 0,
+              "target": "memory_potteryChoice",
+              "value": "true",
+              "delay": 0
+            },
+            {
+              "type": 0,
+              "target": "memory_keepCrack",
+              "value": "false",
+              "delay": 0
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "mode": 0,
+          "flagKey": "chinaScene_completed",
+          "requiredValue": false
+        },
+        {
+          "mode": 0,
+          "flagKey": "memory_potteryChoice",
+          "requiredValue": false
+        }
+      ]
+    },
+    {
+      "roleName": "制陶师",
+      "content": "选好了就记在心里。待会儿揉泥、拉坯、烧制，先学会让泥留下你的手势。第一只歪碗，我也会替你留着。",
+      "conditions": [
+        {
+          "mode": 0,
+          "flagKey": "chinaScene_completed",
+          "requiredValue": false
+        },
+        {
+          "mode": 0,
+          "flagKey": "memory_potteryChoice",
+          "requiredValue": false
+        }
+      ]
+    },
+    {
+      "roleName": "制陶师",
+      "content": "你上次选的样子，我记着呢。",
+      "conditions": [
+        {
+          "mode": 0,
+          "flagKey": "chinaScene_completed",
+          "requiredValue": false
+        },
+        {
+          "mode": 0,
+          "flagKey": "memory_potteryChoice",
+          "requiredValue": true
+        }
+      ]
+    },
+    {
+      "roleName": "制陶师",
+      "content": "保留裂纹，也要把盏做稳。留住旧事，不能让活着的人连一口水都盛不住。",
+      "conditions": [
+        {
+          "mode": 0,
+          "flagKey": "memory_keepCrack",
+          "requiredValue": true,
+          "requiredProgress": 1
+        },
+        {
+          "mode": 0,
+          "flagKey": "chinaScene_completed",
+          "requiredValue": false
+        },
+        {
+          "mode": 0,
+          "flagKey": "memory_potteryChoice",
+          "requiredValue": true
+        }
+      ]
+    },
+    {
+      "roleName": "制陶师",
+      "content": "新盏要做完整，旧盏也仍有它的位置。两件事不必互相抹掉。",
+      "conditions": [
+        {
+          "mode": 0,
+          "flagKey": "memory_keepCrack",
+          "requiredValue": false,
+          "requiredProgress": 1
+        },
+        {
+          "mode": 0,
+          "flagKey": "chinaScene_completed",
+          "requiredValue": false
+        },
+        {
+          "mode": 0,
+          "flagKey": "memory_potteryChoice",
+          "requiredValue": true
+        }
+      ]
+    },
+    {
+      "roleName": "制陶师",
+      "content": "准备好了就开始制陶。泥还湿着，咱们慢慢来。",
+      "conditions": [
+        {
+          "mode": 0,
+          "flagKey": "chinaScene_completed",
+          "requiredValue": false
+        },
+        {
+          "mode": 0,
+          "flagKey": "memory_potteryChoice",
+          "requiredValue": true
+        }
+      ]
+    }
+  ],
+  "completionActions": [],
+  "suppressTraining": false
+}

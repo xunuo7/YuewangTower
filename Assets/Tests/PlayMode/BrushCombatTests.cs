@@ -1,0 +1,273 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Reflection;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using Object = UnityEngine.Object;
+
+public class BrushCombatTests
+{
+    private readonly List<GameObject> objects = new List<GameObject>();
+    private Camera camera;
+
+    private GameObject Create(string name)
+    {
+        var go = new GameObject(name);
+        objects.Add(go);
+        return go;
+    }
+
+    private Component Add(GameObject go, string typeName) => go.AddComponent(Type.GetType(typeName + ", Assembly-CSharp", true));
+
+    private static void Set(Component component, string field, object value) =>
+        component.GetType().GetField(field, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).SetValue(component, value);
+
+    private static object Call(Component component, string method, params object[] args) =>
+        component.GetType().GetMethod(method, BindingFlags.Instance | BindingFlags.Public).Invoke(component, args);
+
+    [SetUp]
+    public void SetUp()
+    {
+        PlayerControlGate.Reset();
+        Time.timeScale = 1f;
+        camera = Create("BrushTestCamera").AddComponent<Camera>();
+        camera.tag = "MainCamera";
+        camera.aspect = 1f;
+        camera.fieldOfView = 60f;
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        foreach (GameObject go in objects)
+            if (go != null) Object.DestroyImmediate(go);
+        objects.Clear();
+        PlayerControlGate.Reset();
+        Time.timeScale = 1f;
+    }
+
+    private BrushCombatTarget Target(Vector3 position, Action onHit)
+    {
+        GameObject go = Create("WeakPoint");
+        go.transform.position = position;
+        go.AddComponent<BoxCollider>().size = Vector3.one * 0.4f;
+        BrushCombatTarget target = go.AddComponent<BrushCombatTarget>();
+        target.onHit.AddListener((_, __) => onHit());
+        return target;
+    }
+
+    private BrushGesture Stroke(params Vector3[] positions)
+    {
+        var points = new BrushStrokePoint[positions.Length];
+        for (int i = 0; i < positions.Length; i++)
+            points[i] = new BrushStrokePoint(camera.WorldToViewportPoint(positions[i]), 0);
+        return new BrushGesture("Line", camera, points);
+    }
+
+    [Test]
+    public void Slash_FollowsStrokeAndHitsEachCompoundTargetOnce()
+    {
+        int first = 0, second = 0, offStroke = 0;
+        BrushCombatTarget target = Target(new Vector3(-1f, 0f, 5f), () => first++);
+        target.gameObject.AddComponent<SphereCollider>().radius = 0.3f;
+        Target(new Vector3(1f, 0f, 5f), () => second++);
+        Target(new Vector3(0f, 1f, 5f), () => offStroke++);
+        Component slash = Add(Create("Slash"), "SlashAction");
+        Physics.SyncTransforms();
+
+        bool accepted = (bool)Call(slash, "Execute", Stroke(new Vector3(-2f, 0f, 5f), new Vector3(2f, 0f, 5f)));
+
+        Assert.That(accepted, Is.True);
+        Assert.That(first, Is.EqualTo(1));
+        Assert.That(second, Is.EqualTo(1));
+        Assert.That(offStroke, Is.Zero);
+    }
+
+    [Test]
+    public void Slash_DoesNotBridgePenUpOrPassThroughWalls()
+    {
+        int hits = 0;
+        Target(new Vector3(0f, 0f, 5f), () => hits++);
+        Component slash = Add(Create("Slash"), "SlashAction");
+        Physics.SyncTransforms();
+        var separated = new BrushGesture("Line", camera, new[]
+        {
+            new BrushStrokePoint(new Vector2(0.1f, 0.5f), 0),
+            new BrushStrokePoint(new Vector2(0.3f, 0.5f), 0),
+            new BrushStrokePoint(new Vector2(0.7f, 0.5f), 1),
+            new BrushStrokePoint(new Vector2(0.9f, 0.5f), 1)
+        });
+        Assert.That(Call(slash, "Execute", separated), Is.False);
+
+        GameObject wall = Create("Wall");
+        wall.transform.position = new Vector3(0f, 0f, 3f);
+        wall.AddComponent<BoxCollider>().size = new Vector3(3f, 3f, 0.2f);
+        Physics.SyncTransforms();
+        Assert.That(Call(slash, "Execute", Stroke(new Vector3(-1f, 0f, 5f), new Vector3(1f, 0f, 5f))), Is.False);
+        Assert.That(hits, Is.Zero);
+    }
+
+    [Test]
+    public void WeakPoint_RejectsClosedWindowAndWrongTechnique()
+    {
+        int hits = 0;
+        BrushCombatTarget target = Target(Vector3.forward * 5f, () => hits++);
+        target.vulnerable = false;
+        Assert.That(target.ReceiveHit(BrushTechnique.Slash, Vector3.zero), Is.False);
+        target.vulnerable = true;
+        target.acceptedTechniques = BrushTechnique.Bomb;
+        Assert.That(target.ReceiveHit(BrushTechnique.Slash, Vector3.zero), Is.False);
+        Assert.That(target.ReceiveHit(BrushTechnique.Bomb, Vector3.zero), Is.True);
+        Assert.That(hits, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void Handler_RecordsWithoutLinePrefabAndMapsPaperUV()
+    {
+        Component handler = Add(Create("Handler"), "BrushGestureHandler");
+        GameObject plane = GameObject.CreatePrimitive(PrimitiveType.Plane);
+        objects.Add(plane);
+        Set(handler, "drawingSurface", plane.transform);
+        Set(handler, "recognitionThreshold", 0f);
+        BrushGesture recognized = null;
+        Action<BrushGesture> listener = value => recognized = value;
+        handler.GetType().GetEvent("GestureSubmitted").AddEventHandler(handler, listener);
+        PlayerControlGate.Acquire(PlayerControlSource.Brush, PlayerControlChannel.Draw);
+        Call(handler, "BeginSession", camera, camera);
+        Call(handler, "BeginStroke", new Vector3(4f, 0f, 1f));
+        Call(handler, "AppendPoint", new Vector3(-4f, 0f, 1f));
+        Call(handler, "EndSession", true);
+
+        Assert.That(recognized, Is.Not.Null, "视觉预制体缺失不能阻止记录或识别。");
+        Assert.That(recognized.Points.Count, Is.EqualTo(2));
+        Assert.That(recognized.Points[0].Viewport.x, Is.EqualTo(0.1f).Within(0.001f));
+        Assert.That(recognized.Points[1].Viewport.x, Is.EqualTo(0.9f).Within(0.001f));
+        Assert.That(recognized.Center.y, Is.EqualTo(0.4f).Within(0.001f));
+    }
+
+    [Test]
+    public void Handler_ExternalDrawLockPreventsSkill()
+    {
+        Component handler = Add(Create("Handler"), "BrushGestureHandler");
+        BrushGesture recognized = null;
+        Action<BrushGesture> listener = value => recognized = value;
+        handler.GetType().GetEvent("GestureSubmitted").AddEventHandler(handler, listener);
+        Call(handler, "BeginSession", camera, camera);
+        PlayerControlGate.Acquire(PlayerControlSource.Dialogue, PlayerControlChannel.Draw);
+        Call(handler, "BeginStroke", new Vector3(-1f, 0f, 5f));
+        Call(handler, "AppendPoint", new Vector3(1f, 0f, 5f));
+        Call(handler, "EndSession", true);
+        Assert.That(recognized, Is.Null);
+    }
+
+    [UnityTest]
+    public IEnumerator Brush_DisableCancelsCaptureAndKeepsOtherPause()
+    {
+        Component flow = Add(Create("GameFlow"), "GameFlowManager");
+        yield return null;
+        Call(flow, "StartGame");
+        Component manager = Add(Create("Brush"), "BrushGameManager");
+        int cullingMask = camera.cullingMask;
+        Call(manager, "EnterDrawMode");
+        Assert.That(Time.timeScale, Is.Zero);
+        Call(flow, "PauseGame", PlayerControlSource.GamePause);
+        ((Behaviour)manager).enabled = false;
+        yield return null;
+
+        Assert.That(Time.timeScale, Is.Zero, "退出笔业不能解除菜单暂停。");
+        Assert.That(camera.cullingMask, Is.EqualTo(cullingMask));
+        Assert.That((bool)manager.GetType().GetProperty("IsDrawing").GetValue(null), Is.False);
+        Call(flow, "ResumeGame", PlayerControlSource.GamePause);
+        Assert.That(Time.timeScale, Is.EqualTo(1f));
+        Assert.That(PlayerControlGate.IsBlocked(PlayerControlChannel.All), Is.False);
+    }
+
+    [UnityTest]
+    public IEnumerator Bomb_PlacementUsesCapturedViewSurface()
+    {
+        GameObject wall = Create("PlacementSurface");
+        wall.transform.position = new Vector3(0f, 0f, 5f);
+        wall.AddComponent<BoxCollider>().size = new Vector3(3f, 3f, 0.2f);
+        GameObject template = Create("BombTemplate");
+        template.transform.position = Vector3.left * 100f;
+        Component action = Add(Create("BombAction"), "BombAction");
+        Set(action, "bombPrefab", template);
+        Physics.SyncTransforms();
+        BrushGesture gesture = Stroke(new Vector3(-1f, 0f, 5f), new Vector3(1f, 0f, 5f));
+        Assert.That(Call(action, "Execute", gesture), Is.True);
+        GameObject spawned = GameObject.Find("BombTemplate(Clone)");
+        Assert.That(spawned, Is.Not.Null);
+        objects.Add(spawned);
+        Assert.That(spawned.transform.position.x, Is.EqualTo(0f).Within(0.01f));
+        Assert.That(spawned.transform.position.z, Is.EqualTo(3.9f).Within(0.01f));
+        wall.GetComponent<Collider>().enabled = false;
+        Assert.That(Call(action, "Execute", gesture), Is.False, "没有场景表面时不应在任意深度生成炸弹。");
+        yield return null;
+    }
+
+    [UnityTest]
+    public IEnumerator Bomb_FusePausesAndExplosionDeduplicatesColliders()
+    {
+        int hits = 0;
+        BrushCombatTarget target = Target(new Vector3(0f, 0f, 1f), () => hits++);
+        target.gameObject.AddComponent<SphereCollider>().radius = 0.3f;
+        Component bomb = Add(Create("Bomb"), "BombScript");
+        Set(bomb, "explosionTime", 0.05f);
+        Physics.SyncTransforms();
+        Time.timeScale = 0f;
+        yield return new WaitForSecondsRealtime(0.15f);
+        Assert.That(bomb != null, Is.True);
+        Assert.That(hits, Is.Zero);
+        Time.timeScale = 1f;
+        yield return new WaitForSeconds(0.15f);
+        Assert.That(bomb == null, Is.True);
+        Assert.That(hits, Is.EqualTo(1));
+    }
+}
+
+public class BrushSceneIntegrationTests
+{
+    [UnityTest]
+    public IEnumerator MainScene_PaperStrokeDispatchesSlashAndRestoresMode()
+    {
+        yield return PlayModeTestUtilities.LoadFreshMainScene();
+        MonoBehaviour flow = PlayModeTestUtilities.FindComponent("GameFlowManager");
+        PlayModeTestUtilities.InvokePublicMethod(flow, "StartGame");
+        MonoBehaviour manager = PlayModeTestUtilities.FindComponent("BrushGameManager");
+        MonoBehaviour handler = PlayModeTestUtilities.FindComponent("BrushGestureHandler");
+        Camera camera = Camera.main;
+        var targetObject = new GameObject("BrushIntegrationTarget");
+        targetObject.transform.position = camera.ViewportPointToRay(new Vector2(0.5f, 0.5f)).GetPoint(2f);
+        targetObject.AddComponent<BoxCollider>().size = Vector3.one * 0.3f;
+        BrushCombatTarget target = targetObject.AddComponent<BrushCombatTarget>();
+        int hits = 0;
+        target.onHit.AddListener((_, __) => hits++);
+        int mask = camera.cullingMask;
+        try
+        {
+            handler.GetType().GetField("recognitionThreshold").SetValue(handler, 0f);
+            Transform paper = (Transform)handler.GetType().GetField("drawingSurface").GetValue(handler);
+            PlayModeTestUtilities.InvokePublicMethod(manager, "EnterDrawMode");
+            yield return new WaitForSecondsRealtime(0.6f);
+            Assert.That(Time.timeScale, Is.Zero);
+            Physics.SyncTransforms();
+            PlayModeTestUtilities.InvokePublicMethod(handler, "BeginStroke", paper.TransformPoint(new Vector3(4f, 0f, 0f)));
+            PlayModeTestUtilities.InvokePublicMethod(handler, "AppendPoint", paper.TransformPoint(new Vector3(-4f, 0f, 0f)));
+            PlayModeTestUtilities.InvokePublicMethod(manager, "ExitDrawModeAndRecognize");
+            Assert.That(hits, Is.EqualTo(1), "纸面坐标应通过 MainScene 既有绑定命中定格画面中心的目标。");
+            Assert.That(camera.cullingMask, Is.EqualTo(mask));
+            Assert.That(Time.timeScale, Is.EqualTo(1f));
+            Assert.That(PlayerControlGate.IsBlocked(PlayerControlChannel.All), Is.False);
+            yield return new WaitForSecondsRealtime(0.6f);
+            Transform board = (Transform)manager.GetType().GetField("drawingBoard").GetValue(manager);
+            Assert.That(board.gameObject.activeSelf, Is.False);
+        }
+        finally
+        {
+            PlayModeTestUtilities.InvokePublicMethod(manager, "ExitDrawModeAndRecognize");
+            Object.Destroy(targetObject);
+        }
+    }
+}

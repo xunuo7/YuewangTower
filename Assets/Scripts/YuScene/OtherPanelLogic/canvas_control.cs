@@ -47,7 +47,7 @@ public class GameUIController : MonoBehaviour
     public void ReturnToGame()//暂停界面中[继续游戏]Button
     {
         ui_pause.SetActive(false);
-        GameFlowManager.Instance?.ResetTimeScale();
+        GameFlowManager.Instance?.ResumeGame();
     }
     public void ShowStartPanel()//开始面板中[开始游戏]Button
     {

@@ -435,10 +435,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   npcID: ChinaMaster_npc
+  displayName: 制陶师
   dialoguesModern: {fileID: 0}
   cameraFocusPoint: {fileID: 3707558545090879359}
   targetDistance: -1
-  clickCooldown: 0.5
+  interactionDistance: 3
   dialogueBridgeComponent: {fileID: 0}
   miniGameSceneName: ChinaScene
 --- !u!114 &3571267340741590557

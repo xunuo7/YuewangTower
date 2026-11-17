@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -17,10 +18,10 @@ public class GameFlowManager : MonoBehaviour
     [SerializeField] private bool logFlowEvents = true;
 
     private bool isGameActive = false;
-    private bool isPaused = false;
+    private readonly HashSet<PlayerControlSource> pauseSources = new HashSet<PlayerControlSource>();
 
     public bool IsGameActive => isGameActive;
-    public bool IsPaused => isPaused;
+    public bool IsPaused => pauseSources.Count > 0;
 
     private void Awake()
     {
@@ -46,8 +47,9 @@ public class GameFlowManager : MonoBehaviour
             return;
 
         Instance = null;
+        SceneManager.sceneLoaded -= OnSceneLoaded;
         PlayerControlGate.Release(PlayerControlSource.GameFlow);
-        PlayerControlGate.Release(PlayerControlSource.GamePause);
+        ResetTimeScale();
     }
 
     private void Initialize()
@@ -84,13 +86,13 @@ public class GameFlowManager : MonoBehaviour
     /// <summary>
     /// 暂停游戏
     /// </summary>
-    public void PauseGame()
+    public void PauseGame(PlayerControlSource source = PlayerControlSource.GamePause)
     {
-        if (isPaused) return;
-        isPaused = true;
+        if (!pauseSources.Add(source)) return;
         PlayerControlGate.Acquire(
-            PlayerControlSource.GamePause,
-            PlayerControlChannel.Move | PlayerControlChannel.Look | PlayerControlChannel.Interact);
+            source,
+            PlayerControlChannel.Move | PlayerControlChannel.Look | PlayerControlChannel.Interact |
+            PlayerControlChannel.Draw | PlayerControlChannel.Teleport);
         Time.timeScale = 0f;
         Log("游戏已暂停");
     }
@@ -98,12 +100,11 @@ public class GameFlowManager : MonoBehaviour
     /// <summary>
     /// 恢复游戏
     /// </summary>
-    public void ResumeGame()
+    public void ResumeGame(PlayerControlSource source = PlayerControlSource.GamePause)
     {
-        if (!isPaused) return;
-        isPaused = false;
-        Time.timeScale = 1f;
-        PlayerControlGate.Release(PlayerControlSource.GamePause);
+        if (!pauseSources.Remove(source)) return;
+        Time.timeScale = IsPaused ? 0f : 1f;
+        PlayerControlGate.Release(source);
         Log("游戏已恢复");
     }
 
@@ -112,12 +113,9 @@ public class GameFlowManager : MonoBehaviour
     /// </summary>
     public void ResetTimeScale()
     {
-        if (isPaused)
-        {
-            ResumeGame();
-            return;
-        }
-
+        foreach (PlayerControlSource source in pauseSources)
+            PlayerControlGate.Release(source);
+        pauseSources.Clear();
         Time.timeScale = 1f;
     }
 

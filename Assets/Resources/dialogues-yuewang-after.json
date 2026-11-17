@@ -1,0 +1,25 @@
+{
+  "dialogues": [
+    {
+      "roleName": "越王",
+      "content": "雨停了，墨却聚向楼影。百姓想起了旧事，寡人也想起了自己曾不愿承认的过失。"
+    },
+    {
+      "roleName": "我",
+      "content": "墨魇还没有散去。"
+    },
+    {
+      "roleName": "越王",
+      "content": "它是众人的遗憾与怨念，也是寡人那句错愿留下的影子。下一次面对它时，寡人不会再命众人忘记。"
+    }
+  ],
+  "completionActions": [
+    {
+      "type": 0,
+      "target": "memory_yuewangRain",
+      "value": "true",
+      "delay": 0
+    }
+  ],
+  "suppressTraining": true
+}

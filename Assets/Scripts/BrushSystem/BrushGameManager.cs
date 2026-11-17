@@ -1,220 +1,178 @@
 using System.Collections;
 using DG.Tweening;
 using UnityEngine;
-using YuewangTower.Input;
 using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
+using YuewangTower.Input;
 
 [RequireComponent(typeof(BrushGestureHandler))]
 public class BrushGameManager : MonoBehaviour
 {
     public static BrushGameManager Instance { get; private set; }
+    public static bool IsDrawing { get; private set; }
 
     [Header("画笔模型")]
     public Transform brushCursor;
     public Animator brushAnimator;
-
     [Header("URP Volume 后处理")]
     public Volume drawModeVolume;
     public float transitionDuration = 0.3f;
-
-    [Header("画板 + 专用相机（路线 A）")]
+    [Header("画板与相机")]
     public Transform drawingBoard;
     public Camera brushCamera;
-
-    [Header("画板视角定格")]
     [SerializeField] private Camera snapshotCamera;
-
-    public LayerMask worldLayersToHide = 0;
+    public LayerMask worldLayersToHide;
     public Vector3 boardDrawRotation = new Vector3(60f, 180f, 0f);
     public Vector3 boardIdleRotation = new Vector3(90f, 180f, 0f);
     public float boardTiltDuration = 0.5f;
-
-    [Header("绘制设置")]
     public KeyCode toggleKey = KeyCode.C;
-
-    public static bool IsDrawing { get; private set; }
 
     private BrushGestureHandler gestureHandler;
     private Camera mainCamera;
     private int defaultCullingMask;
     private DG.Tweening.Tween boardTiltTween;
-    private static readonly WaitForEndOfFrame SnapshotEndOfFrame = new WaitForEndOfFrame();
-    private bool snapshotInProgress;
-    private bool cancelSnapshot;
+    private DG.Tweening.Tween volumeTween;
+    private Coroutine captureRoutine;
+    private bool previousUIMode;
+    private static readonly int AnimatorX = Animator.StringToHash("X");
+    private static readonly int AnimatorY = Animator.StringToHash("Y");
+    private static readonly int AnimatorDrawing = Animator.StringToHash("isDrawing");
 
-    void Awake()
+    private void Awake()
     {
         if (Instance != null) { Destroy(gameObject); return; }
         Instance = this;
         GameInput.ConfigureDrawModeKey(toggleKey);
         gestureHandler = GetComponent<BrushGestureHandler>();
-
-        if (drawModeVolume != null)
-        {
-            drawModeVolume.weight = 0f;
-        }
-
-        if (brushCursor != null)
-            brushCursor.gameObject.SetActive(false);
+        if (drawModeVolume != null) drawModeVolume.weight = 0f;
+        if (brushCursor != null) brushCursor.gameObject.SetActive(false);
     }
 
-    void Update()
+    private void Update()
     {
+        if (IsDrawing && PlayerControlGate.IsBlocked(PlayerControlChannel.Draw, PlayerControlSource.Brush))
+        {
+            FinishDrawMode(false);
+            return;
+        }
         if (GameInput.DrawMode.WasPressedThisFrame())
-        {
-            if (IsDrawing || snapshotInProgress ||
-            PlayerControlGate.IsBlocked(PlayerControlChannel.Move) ||
-            PlayerControlGate.IsBlocked(PlayerControlChannel.Draw)) return;
-            if (DialoguesModern.Instance != null && DialoguesModern.Instance.IsDialogueActive) return;
-
-            cancelSnapshot = false;
-            StartCoroutine(CaptureSnapshotThenEnter());
-        }
-        else if (GameInput.DrawMode.WasReleasedThisFrame())
-        {
-            if (snapshotInProgress)
-                cancelSnapshot = true;
-            else
-                ExitDrawModeAndRecognize();
-        }
-    }
-
-    private IEnumerator CaptureSnapshotThenEnter()
-    {
-        snapshotInProgress = true;
-
-        if (snapshotCamera != null)
-        {
-            snapshotCamera.gameObject.SetActive(true);
-            yield return SnapshotEndOfFrame;
-            snapshotCamera.gameObject.SetActive(false);
-        }
-        else
-        {
-            Debug.LogWarning("[Brush] Snapshot Camera is not configured; entering draw mode without a new snapshot.");
-            yield return null;
-        }
-
-        snapshotInProgress = false;
-        if (!cancelSnapshot && GameInput.DrawMode.IsPressed())
             EnterDrawMode();
-    }
-
-    void LateUpdate()
-    {
-        if (!IsDrawing) return;
-        if (brushCursor == null) return;
-        if (mainCamera == null) mainCamera = Camera.main;
-        if (mainCamera == null) return;
-
-        Vector3 mousePos = (Vector3)GameInput.Pointer.ReadValue<Vector2>();
-        mousePos.z = 0.4f;
-        brushCursor.position = Vector3.Lerp(brushCursor.position, mainCamera.ScreenToWorldPoint(mousePos), 0.5f);
-        ClampPosition(brushCursor);
-
-        if (brushAnimator != null && brushAnimator.gameObject.activeSelf)
-        {
-            brushAnimator.SetFloat("X", Mathf.Lerp(brushAnimator.GetFloat("X"), GameInput.Look.ReadValue<Vector2>().x * 2, 0.07f));
-            brushAnimator.SetFloat("Y", Mathf.Lerp(brushAnimator.GetFloat("Y"), GameInput.Look.ReadValue<Vector2>().y * 2, 0.07f));
-            brushAnimator.SetBool("isDrawing", GameInput.Primary.IsPressed());
-        }
+        else if (GameInput.DrawMode.WasReleasedThisFrame())
+            ExitDrawModeAndRecognize();
     }
 
     public void EnterDrawMode()
     {
-        if (IsDrawing) return;
+        if (Instance != this || IsDrawing || !isActiveAndEnabled ||
+            PlayerControlGate.IsBlocked(PlayerControlChannel.Move | PlayerControlChannel.Draw))
+            return;
+        if (DialoguesModern.Instance != null && DialoguesModern.Instance.IsDialogueActive) return;
+
+        mainCamera = PlayerRigService.Active?.ViewCamera ?? Camera.main;
+        if (mainCamera == null || GameFlowManager.Instance == null) return;
+
         IsDrawing = true;
-
+        previousUIMode = CursorController.SystemUIMode;
         CursorController.SetUIMode(true);
+        PlayerControlGate.Acquire(PlayerControlSource.Brush,
+            PlayerControlChannel.Move | PlayerControlChannel.Look | PlayerControlChannel.Draw |
+            PlayerControlChannel.Interact | PlayerControlChannel.Teleport);
+        GameFlowManager.Instance.PauseGame(PlayerControlSource.Brush);
+        CameraShake.Stop(mainCamera);
+        defaultCullingMask = mainCamera.cullingMask;
+        mainCamera.cullingMask &= ~worldLayersToHide;
 
-        PlayerControlGate.Acquire(
-            PlayerControlSource.Brush,
-            PlayerControlChannel.Move | PlayerControlChannel.Look | PlayerControlChannel.Draw);
-
-        if (mainCamera == null) mainCamera = Camera.main;
-        if (mainCamera != null)
-        {
-            defaultCullingMask = mainCamera.cullingMask;
-            if (worldLayersToHide != 0)
-                mainCamera.cullingMask &= ~worldLayersToHide;
-        }
-
+        boardTiltTween?.Kill();
         if (drawingBoard != null)
         {
             drawingBoard.gameObject.SetActive(true);
-            boardTiltTween?.Kill();
-            boardTiltTween = drawingBoard
-                .DOLocalRotate(boardDrawRotation, boardTiltDuration, RotateMode.Fast)
-                .SetUpdate(true);
+            boardTiltTween = drawingBoard.DOLocalRotate(boardDrawRotation, boardTiltDuration).SetUpdate(true);
         }
-
-        if (brushCamera != null)
-            brushCamera.gameObject.SetActive(true);
-
+        if (brushCamera != null) brushCamera.gameObject.SetActive(true);
+        if (brushCursor != null) brushCursor.gameObject.SetActive(true);
+        volumeTween?.Kill();
         if (drawModeVolume != null)
-            DOVirtual.Float(0, 1, transitionDuration, v => drawModeVolume.weight = v)
-                     .SetUpdate(true);
-
-        if (brushCursor != null)
-            brushCursor.gameObject.SetActive(true);
-
-        GameFlowManager.Instance?.PauseGame();
+            volumeTween = DOVirtual.Float(drawModeVolume.weight, 1f, transitionDuration,
+                value => drawModeVolume.weight = value).SetUpdate(true);
+        captureRoutine = StartCoroutine(CaptureSnapshot());
     }
 
-    public void ExitDrawModeAndRecognize()
+    private IEnumerator CaptureSnapshot()
     {
-        if (!IsDrawing) return;
+        if (snapshotCamera != null)
+        {
+            snapshotCamera.transform.SetPositionAndRotation(mainCamera.transform.position, mainCamera.transform.rotation);
+            snapshotCamera.fieldOfView = mainCamera.fieldOfView;
+            snapshotCamera.orthographic = mainCamera.orthographic;
+            snapshotCamera.orthographicSize = mainCamera.orthographicSize;
+            snapshotCamera.gameObject.SetActive(true);
+        }
+        // 世界已暂停；等待这一帧的相机渲染，避免先截图后暂停产生位置偏差。
+        yield return null;
+        if (snapshotCamera != null) snapshotCamera.gameObject.SetActive(false);
+        captureRoutine = null;
+        gestureHandler.BeginSession(mainCamera, snapshotCamera != null ? snapshotCamera : mainCamera);
+    }
 
-        if (mainCamera != null)
-            mainCamera.cullingMask = defaultCullingMask;
+    public void ExitDrawModeAndRecognize() => FinishDrawMode(true);
 
+    private void FinishDrawMode(bool recognize)
+    {
+        if (Instance != this || (!IsDrawing && recognize)) return;
+        bool wasDrawing = IsDrawing;
+        bool canRecognize = recognize && captureRoutine == null;
+        if (captureRoutine != null) StopCoroutine(captureRoutine);
+        captureRoutine = null;
+        if (snapshotCamera != null) snapshotCamera.gameObject.SetActive(false);
+        if (wasDrawing && mainCamera != null) mainCamera.cullingMask = defaultCullingMask;
+        IsDrawing = false;
+        boardTiltTween?.Kill();
+        volumeTween?.Kill();
         if (drawingBoard != null)
         {
-            boardTiltTween?.Kill();
-            boardTiltTween = drawingBoard
-                .DOLocalRotate(boardIdleRotation, boardTiltDuration, RotateMode.Fast)
-                .SetUpdate(true)
-                .OnComplete(() =>
-                {
-                    if (!IsDrawing && drawingBoard != null)
-                        drawingBoard.gameObject.SetActive(false);
-                });
+            if (recognize)
+                boardTiltTween = drawingBoard.DOLocalRotate(boardIdleRotation, boardTiltDuration).SetUpdate(true)
+                    .OnComplete(() => drawingBoard.gameObject.SetActive(false));
+            else
+            {
+                drawingBoard.localEulerAngles = boardIdleRotation;
+                drawingBoard.gameObject.SetActive(false);
+            }
+        }
+        if (brushCamera != null) brushCamera.gameObject.SetActive(false);
+        if (brushCursor != null) brushCursor.gameObject.SetActive(false);
+        if (drawModeVolume != null)
+        {
+            if (recognize)
+                volumeTween = DOVirtual.Float(drawModeVolume.weight, 0f, transitionDuration,
+                    value => drawModeVolume.weight = value).SetUpdate(true);
+            else drawModeVolume.weight = 0f;
         }
 
-        if (brushCamera != null)
-            brushCamera.gameObject.SetActive(false);
-
-        if (drawModeVolume != null)
-            DOVirtual.Float(1, 0, transitionDuration, v => drawModeVolume.weight = v)
-                     .SetUpdate(true);
-
-        if (brushCursor != null)
-            brushCursor.gameObject.SetActive(false);
-
-        if (gestureHandler != null)
-            gestureHandler.TryRecognize();
-
-        GameFlowManager.Instance?.ResetTimeScale();
-
+        if (!wasDrawing) return;
+        GameFlowManager.Instance?.ResumeGame(PlayerControlSource.Brush);
         PlayerControlGate.Release(PlayerControlSource.Brush);
-
-        CursorController.SetUIMode(false);
-
-        IsDrawing = false;
+        CursorController.SetUIMode(previousUIMode || (GameFlowManager.Instance?.IsPaused ?? false));
+        // 先恢复模式，再执行技能；技能回调不能使玩家遗留在暂停状态。
+        gestureHandler.EndSession(canRecognize);
     }
 
-    private void OnDisable()
+    private void LateUpdate()
     {
-        PlayerControlGate.Release(PlayerControlSource.Brush);
+        if (!IsDrawing || brushCursor == null || mainCamera == null) return;
+        Vector3 pointer = GameInput.Pointer.ReadValue<Vector2>();
+        pointer.z = 0.4f;
+        brushCursor.position = mainCamera.ScreenToWorldPoint(pointer);
+        if (brushAnimator == null || !brushAnimator.gameObject.activeInHierarchy) return;
+        Vector2 look = GameInput.Look.ReadValue<Vector2>();
+        brushAnimator.SetFloat(AnimatorX, Mathf.Lerp(brushAnimator.GetFloat(AnimatorX), look.x * 2f, 0.07f));
+        brushAnimator.SetFloat(AnimatorY, Mathf.Lerp(brushAnimator.GetFloat(AnimatorY), look.y * 2f, 0.07f));
+        brushAnimator.SetBool(AnimatorDrawing, GameInput.Primary.IsPressed());
     }
 
-    void ClampPosition(Transform obj)
+    private void OnDisable() => FinishDrawMode(false);
+
+    private void OnDestroy()
     {
-        if (mainCamera == null) return;
-        Vector3 pos = mainCamera.WorldToViewportPoint(obj.position);
-        pos.x = Mathf.Clamp01(pos.x);
-        pos.y = Mathf.Clamp01(pos.y);
-        obj.position = mainCamera.ViewportToWorldPoint(pos);
+        if (Instance == this) Instance = null;
     }
 }

@@ -68,6 +68,16 @@ public class PlayerControlGateTests
     }
 
     [Test]
+    public void ExcludingOwner_StillHonorsOtherDrawBlockers()
+    {
+        PlayerControlGate.Acquire(PlayerControlSource.Brush, PlayerControlChannel.Draw);
+        Assert.That(PlayerControlGate.IsBlocked(PlayerControlChannel.Draw), Is.True);
+        Assert.That(PlayerControlGate.IsBlocked(PlayerControlChannel.Draw, PlayerControlSource.Brush), Is.False);
+        PlayerControlGate.Acquire(PlayerControlSource.Dialogue, PlayerControlChannel.Draw);
+        Assert.That(PlayerControlGate.IsBlocked(PlayerControlChannel.Draw, PlayerControlSource.Brush), Is.True);
+    }
+
+    [Test]
     public void Reset_ClearsAllBlockers()
     {
         PlayerControlGate.Acquire(PlayerControlSource.GameFlow, PlayerControlChannel.All);

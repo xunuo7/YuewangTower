@@ -1,0 +1,25 @@
+{
+  "dialogues": [
+    {
+      "roleName": "制陶师",
+      "content": "这场雨的声音，和那年很像。我竟把阿禾最后说的话也想起来了。"
+    },
+    {
+      "roleName": "制陶师",
+      "content": "她说：“别只记得水退了，也记得是谁没能回来。”"
+    },
+    {
+      "roleName": "制陶师",
+      "content": "你看石缝，墨在逆着雨水走。若它们真汇成了龙，里面也许装着许多人说不完的话。"
+    }
+  ],
+  "completionActions": [
+    {
+      "type": 0,
+      "target": "memory_potterRain",
+      "value": "true",
+      "delay": 0
+    }
+  ],
+  "suppressTraining": true
+}

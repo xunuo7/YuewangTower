@@ -13,7 +13,8 @@ public class YueWangTowerInteraction : MonoBehaviour
 {
     [Header("越王对话配置")]
     [SerializeField] private DialoguesModern yueWangDialogues;
-    [SerializeField] private string yueWangDialogueFile = "dialogues_yuewang";
+    [SerializeField] private string yueWangDialogueFile = "dialogues-yuewang";
+    [SerializeField] private string yueWangReturnDialogueFile = "dialogues-yuewang-ritual";
 
     [Header("提示UI")]
     [SerializeField] private GameObject tipPanelPrefab;
@@ -196,6 +197,20 @@ public class YueWangTowerInteraction : MonoBehaviour
     private void OnDestroy()
     {
         StoryProgressionManager.OnActChanged -= OnActChanged;
+        if (yueWangDialogues != null) yueWangDialogues.OnDialogueFinished -= ExitTowerFromFloor3;
+    }
+
+    public void ResumeFromCheckpoint()
+    {
+        int level = TowerTeleportManager.Instance.CurrentTowerLevel;
+        timeOfLastTeleport = Time.time;
+        flowState = level == 0 ? TowerFlowState.Outside : level == 1 ? TowerFlowState.Floor1 :
+            level == 2 ? TowerFlowState.Floor2 : TowerFlowState.Floor3;
+        if (!HasTalkedToYueWang || StoryProgressionManager.Instance.GetFlag(StoryFlagKeys.TOWER_STORY_COMPLETED)) return;
+        if (level > 0) ExitTowerFromFloor3();
+        else if (!HasCompletedCutscene2) PlayCutscene2();
+        else if (enableRainAfterCutscene2) StartRainSequence();
+        else PlayEnding();
     }
 
     private void OnActChanged(int newAct)
@@ -391,11 +406,13 @@ public class YueWangTowerInteraction : MonoBehaviour
     private void LoadYueWangDialogue()
     {
         if (yueWangDialogues != null && !string.IsNullOrEmpty(yueWangDialogueFile))
-            yueWangDialogues.LoadDialoguesFromFile(yueWangDialogueFile);
+            yueWangDialogues.LoadDialoguesFromFile(StoryProgressionManager.Instance.GetFlag(StoryFlagKeys.YUEWANG_TRUTH_HEARD)
+                ? yueWangReturnDialogueFile : yueWangDialogueFile);
     }
 
     public void ExitTowerFromFloor3()
     {
+        if (yueWangDialogues != null) yueWangDialogues.OnDialogueFinished -= ExitTowerFromFloor3;
         flowState = TowerFlowState.Outside;
 
         if (StoryProgressionManager.Instance != null)
@@ -426,8 +443,10 @@ public class YueWangTowerInteraction : MonoBehaviour
     {
         if (HasCompletedCutscene2)
         {
-            Debug.Log("[YueWangTower] 过场已播放过，跳过");
-            flowState = TowerFlowState.Outside;
+            if (StoryProgressionManager.Instance.GetFlag(StoryFlagKeys.TOWER_STORY_COMPLETED))
+                flowState = TowerFlowState.Outside;
+            else if (enableRainAfterCutscene2) StartRainSequence();
+            else PlayEnding();
             return;
         }
 
@@ -490,6 +509,7 @@ public class YueWangTowerInteraction : MonoBehaviour
 
     private void OnEndingFinished()
     {
+        StoryProgressionManager.Instance?.SetFlag(StoryFlagKeys.TOWER_STORY_COMPLETED, true);
         OnEndingStart?.Invoke();
         Debug.Log("[YueWangTower] 结局过场跳过");
     }

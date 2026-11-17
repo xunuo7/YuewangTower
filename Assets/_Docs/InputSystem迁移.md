@@ -16,6 +16,10 @@
 | 跳跃 / 驭马暂停 | 空格 | Jump / Pause |
 | 加速 | 左 Shift | Sprint |
 | 范围交互 | E | Interact |
+| NPC 靠近交互 | F | NpcInteract |
+| 对话补全文字／继续 | Enter | DialogueAdvance |
+| 结束／提前离开 NPC 对话 | Esc | DialogueCancel |
+| 对话末尾进入可用训练 | E | Interact |
 | 按住进入画笔，松开识别 | C | DrawMode |
 | 左键操作 / 右键操作 | 鼠标左右键 | Primary / Secondary |
 | 光标位置 / 鼠标移动 | 鼠标 | Pointer / Look |
@@ -34,7 +38,10 @@
 
 `ProjectSettings/ProjectSettings.asset` 的 `activeInputHandler: 1` 表示仅启用新 Input System，Unity 6 的 Input Manager 弃用警告随之消失。
 
-- `NPCInteraction` 与 `ExhibitData` 的 `OnMouseDown` 已改为 `GameInput.Primary.WasPressedThisFrame()` + `Pointer` 屏幕坐标射线检测，仍按碰撞体归属判断点击对象。
+- `ExhibitData` 使用 `GameInput.Primary.WasPressedThisFrame()` + `Pointer` 屏幕坐标射线检测，按碰撞体归属判断点击对象。
+- 2026-11-14：NPC 改用独立的 `GameInput.NpcInteract`（F），由 `PlayerControl` 统一发起，选择 `NPCInteraction.interactionDistance` 内最近的 NPC，当前主场景统一为 3 个 Unity 单位。距离按现有碰撞体边界计算，鼠标点击不再启动 NPC 对话；通用 `Interact` 的 E 绑定保持不变。
+- NPC 目标提示与训练入口提示共用现有 Canvas 下的 `NpcInteractionHint`，显示实际输入绑定。F 只开启交谈；Enter 补全当前句或继续，最后一句读完后保持对话，Esc 结束并恢复控制。提前离开不计为完整读完；E 复用可用的小游戏按钮。UI 不提示 Enter、Esc，绑定仍统一配置在 Input Actions 资源，供后续设置界面使用。
+- 提示复用现有新魏 SDF 字体并补齐所需字形；对应源 `.TTF` 已从 Git LFS 恢复，根 `.gitattributes` 增加大写 `.TTF` 匹配，避免源字体仍为占位文本而无法生成新字形。
 - `Assets/Plugins/_Reserved/Book-Page Curl Pro` 仍有旧 `Input.mousePosition`，但该插件未被任何场景或预制体引用，不影响运行。
 - 2026-11-04 验证：EditMode 12/12、PlayMode 4/4 通过。
 

@@ -1,7 +1,5 @@
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 public class Compelete_End : MonoBehaviour
@@ -23,7 +21,7 @@ public class Compelete_End : MonoBehaviour
 
     public void OnEnd()
     {
-        StartCoroutine(ShowEndDelay()); ;
+        StartCoroutine(ShowEndDelay());
     }
 
     private IEnumerator ShowEndDelay()
@@ -36,6 +34,7 @@ public class Compelete_End : MonoBehaviour
         print_Button.gameObject.SetActive(false);
         print_Button.Scroll.SetActive(false);
         chinaCTR.isGameOver = true;
+        StoryProgressionManager.Instance?.SetFlag(StoryFlagKeys.CHINA_SCENE_COMPLETED, true);
         
     }
 
@@ -43,13 +42,6 @@ public class Compelete_End : MonoBehaviour
     {
         GameFlowManager.Instance?.ResetTimeScale();
 
-        if (OptimizedSceneManager.Instance != null)
-        {
-            OptimizedSceneManager.Instance.ReloadCurrentSubScene();
-        }
-        else
-        {
-            SceneManager.LoadScene("ChinaScene");
-        }
+        OptimizedSceneManager.Instance.ReloadCurrentSubScene();
     }
 }

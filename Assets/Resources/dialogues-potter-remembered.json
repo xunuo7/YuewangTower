@@ -1,0 +1,34 @@
+{
+  "dialogues": [
+    {
+      "roleName": "制陶师",
+      "content": "陶灯还暗着。我想再等等；但提起阿禾时，已经能把她喜欢的笑话也说出来了。",
+      "conditions": [
+        {
+          "mode": 0,
+          "flagKey": "memory_lampLit",
+          "requiredValue": false,
+          "requiredProgress": 1
+        }
+      ]
+    },
+    {
+      "roleName": "制陶师",
+      "content": "陶灯亮着，旧盏也还在。我渐渐明白，往后的日子可以带着她一起过。",
+      "conditions": [
+        {
+          "mode": 0,
+          "flagKey": "memory_lampLit",
+          "requiredValue": true,
+          "requiredProgress": 1
+        }
+      ]
+    },
+    {
+      "roleName": "制陶师",
+      "content": "若你要去见越王，请替我带句话：祈一个好年景，也请给往事留个位置。"
+    }
+  ],
+  "completionActions": [],
+  "suppressTraining": true
+}

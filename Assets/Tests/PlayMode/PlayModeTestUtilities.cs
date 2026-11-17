@@ -11,6 +11,7 @@ internal static class PlayModeTestUtilities
     private static readonly string[] PersistentManagerTypeNames =
     {
         "GameFlowManager",
+        "BrushGameManager",
         "StoryProgressionManager",
         "NPCGameStateManager",
         "OptimizedSceneManager",

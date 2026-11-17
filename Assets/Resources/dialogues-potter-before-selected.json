@@ -1,0 +1,38 @@
+{
+  "dialogues": [
+    {
+      "roleName": "制陶师",
+      "content": "你上次选的样子，我记着呢。"
+    },
+    {
+      "roleName": "制陶师",
+      "content": "保留裂纹，也要把盏做稳。留住旧事，不能让活着的人连一口水都盛不住。",
+      "conditions": [
+        {
+          "mode": 0,
+          "flagKey": "memory_keepCrack",
+          "requiredValue": true,
+          "requiredProgress": 1
+        }
+      ]
+    },
+    {
+      "roleName": "制陶师",
+      "content": "新盏要做完整，旧盏也仍有它的位置。两件事不必互相抹掉。",
+      "conditions": [
+        {
+          "mode": 0,
+          "flagKey": "memory_keepCrack",
+          "requiredValue": false,
+          "requiredProgress": 1
+        }
+      ]
+    },
+    {
+      "roleName": "制陶师",
+      "content": "准备好了就开始制陶。泥还湿着，咱们慢慢来。"
+    }
+  ],
+  "completionActions": [],
+  "suppressTraining": false
+}

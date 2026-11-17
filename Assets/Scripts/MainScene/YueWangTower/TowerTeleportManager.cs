@@ -21,6 +21,8 @@ public class TowerTeleportManager : MonoBehaviour
     public bool IsTeleporting => isTeleporting;
     public int CurrentTowerLevel => currentTowerLevel;
 
+    public void RestoreLevel(int level) => currentTowerLevel = level;
+
     private void Awake()
     {
         if (Instance == null)
@@ -148,6 +150,8 @@ public class TowerTeleportManager : MonoBehaviour
 
         isTeleporting = false;
         PlayerControlGate.Release(PlayerControlSource.TowerTeleport);
+        NPCGameStateManager.Instance?.CaptureCheckpoint();
+        NPCGameStateManager.Instance?.SaveNow();
         Debug.Log($"[TowerTeleport] 传送完成，当前塔层: {currentTowerLevel}");
     }
 

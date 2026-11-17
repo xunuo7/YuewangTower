@@ -259,10 +259,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   npcID: guide_npc
+  displayName: 御马师
   dialoguesModern: {fileID: 0}
   cameraFocusPoint: {fileID: 505666873881244487}
   targetDistance: 0
-  clickCooldown: 0.5
+  interactionDistance: 3
   dialogueBridgeComponent: {fileID: 0}
   miniGameSceneName: YuScene
 --- !u!114 &2030533048204243761

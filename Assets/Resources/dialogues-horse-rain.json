@@ -1,0 +1,25 @@
+{
+  "dialogues": [
+    {
+      "roleName": "御马师",
+      "content": "雨落下来时，我想起小七走前说的最后一句话了。他说：“师父，那些名字不能只剩我记得。”"
+    },
+    {
+      "roleName": "我",
+      "content": "雨停了，旧路会重新出现吗？"
+    },
+    {
+      "roleName": "御马师",
+      "content": "墨还在往城中聚。若它真会化成什么东西，记住：小七还在等一个回答。"
+    }
+  ],
+  "completionActions": [
+    {
+      "type": 0,
+      "target": "memory_horseRain",
+      "value": "true",
+      "delay": 0
+    }
+  ],
+  "suppressTraining": true
+}

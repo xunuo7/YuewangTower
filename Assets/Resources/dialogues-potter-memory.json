@@ -1,0 +1,113 @@
+{
+  "dialogues": [
+    {
+      "roleName": "制陶师",
+      "content": "你上次烧成的盏，我留在旧盏旁了。今天想和你说说阿禾留下的陶灯。",
+      "conditions": [
+        {
+          "mode": 0,
+          "flagKey": "memory_potteryChoice",
+          "requiredValue": false
+        }
+      ]
+    },
+    {
+      "roleName": "制陶师",
+      "content": "盏烧好了。你留下的那道裂纹，我看见了。",
+      "conditions": [
+        {
+          "mode": 0,
+          "flagKey": "memory_keepCrack",
+          "requiredValue": true,
+          "requiredProgress": 1
+        }
+      ]
+    },
+    {
+      "roleName": "制陶师",
+      "content": "新盏烧好了，圆圆整整的。我把它放在旧盏旁边，两只都留着。",
+      "conditions": [
+        {
+          "mode": 0,
+          "flagKey": "memory_keepCrack",
+          "requiredValue": false,
+          "requiredProgress": 1
+        },
+        {
+          "mode": 0,
+          "flagKey": "memory_potteryChoice",
+          "requiredValue": true
+        }
+      ]
+    },
+    {
+      "roleName": "我",
+      "content": "你还愿意说说阿禾吗？"
+    },
+    {
+      "roleName": "制陶师",
+      "content": "她爱在晚饭前点一盏陶灯，说这样回家的人能远远看见。她走后，我把灯修好，却一直不敢再点。"
+    },
+    {
+      "roleName": "制陶师",
+      "content": "总觉得灯若亮了，便像我答应她不会再回来。"
+    },
+    {
+      "roleName": "我",
+      "content": "灯可以亮着，等人的心也可以留着。",
+      "choices": [
+        {
+          "text": "等你愿意，再点亮",
+          "roleName": "制陶师",
+          "response": "那就让它先暗着吧。多谢你没有替我决定。我今天能把她的名字说完，已经很好了。",
+          "actions": [
+            {
+              "type": 0,
+              "target": "memory_lampResolved",
+              "value": "true",
+              "delay": 0
+            },
+            {
+              "type": 0,
+              "target": "memory_lampLit",
+              "value": "false",
+              "delay": 0
+            }
+          ]
+        },
+        {
+          "text": "我陪你，一起点亮",
+          "roleName": "制陶师",
+          "response": "好，你陪我。阿禾若看见这盏灯，也会认得回家的路。我点灯，不是为了忘记她。",
+          "actions": [
+            {
+              "type": 0,
+              "target": "memory_lampResolved",
+              "value": "true",
+              "delay": 0
+            },
+            {
+              "type": 0,
+              "target": "memory_lampLit",
+              "value": "true",
+              "delay": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "roleName": "制陶师",
+      "content": "你做的第一只歪碗，我也摆出来了。它歪得很有精神，阿禾见了，大概会先笑我这个师父。"
+    }
+  ],
+  "completionActions": [
+    {
+      "type": 0,
+      "target": "memory_potterHeard",
+      "value": "true",
+      "delay": 0
+    }
+  ],
+  "suppressTraining": true
+}

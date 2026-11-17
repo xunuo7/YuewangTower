@@ -24,8 +24,7 @@ public enum PlayerControlSource
     Brush,
     Exhibit,
     TowerTeleport,
-    SessionRestore,
-    XRUILayer,
+    XRUILayer = 8,
     XRLocomotion,
     XRMenu
 }
@@ -45,14 +44,14 @@ public static class PlayerControlGate
     private static readonly Dictionary<PlayerControlSource, Entry> blockers =
         new Dictionary<PlayerControlSource, Entry>();
 
-    public static bool IsBlocked(PlayerControlChannel channel)
+    public static bool IsBlocked(PlayerControlChannel channel, PlayerControlSource? exceptSource = null)
     {
         if (channel == PlayerControlChannel.None)
             return false;
 
-        foreach (Entry entry in blockers.Values)
+        foreach (KeyValuePair<PlayerControlSource, Entry> pair in blockers)
         {
-            if ((entry.Channels & channel) != 0)
+            if (pair.Key != exceptSource && (pair.Value.Channels & channel) != 0)
                 return true;
         }
 
