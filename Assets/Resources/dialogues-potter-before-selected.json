@@ -10,7 +10,7 @@
       "conditions": [
         {
           "mode": 0,
-          "flagKey": "memory_keepCrack",
+          "key": "memory_keepCrack",
           "requiredValue": true,
           "requiredProgress": 1
         }
@@ -22,7 +22,7 @@
       "conditions": [
         {
           "mode": 0,
-          "flagKey": "memory_keepCrack",
+          "key": "memory_keepCrack",
           "requiredValue": false,
           "requiredProgress": 1
         }
@@ -33,6 +33,6 @@
       "content": "准备好了就开始制陶。泥还湿着，咱们慢慢来。"
     }
   ],
-  "completionActions": [],
-  "suppressTraining": false
+  "suppressTraining": false,
+  "completionFlags": []
 }

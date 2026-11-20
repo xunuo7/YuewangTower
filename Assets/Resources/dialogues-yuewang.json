@@ -33,13 +33,11 @@
       "content": "好。待你从三层出口离楼，便请见证这场雨。若墨随雨醒来，寡人也会认下自己的愿。"
     }
   ],
-  "completionActions": [
+  "suppressTraining": true,
+  "completionFlags": [
     {
-      "type": 0,
-      "target": "memory_yuewangTruth",
-      "value": "true",
-      "delay": 0
+      "key": "memory_yuewangTruth",
+      "value": true
     }
-  ],
-  "suppressTraining": true
+  ]
 }

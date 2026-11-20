@@ -23,40 +23,24 @@ public class StoryProgressionManager : MonoBehaviour
     public static event Action<string> OnStoryEventTriggered; // 事件触发时触发
     public static event Action OnProgressChanged;
 
-    // ========== 配置数据结构 ==========
-
-    /// <summary>剧情配置（可在Inspector中配置）</summary>
-    [System.Serializable]
-    public class StoryConfig
-    {
-        public int startAct = 1;                    // 起始章节
-        public List<StoryFlag> initialFlags;       // 初始Flag
-        public List<StoryAct> acts;                 // 章节列表
-        public List<StoryObjective> objectives = new List<StoryObjective>();
-    }
-
-    /// <summary>剧情Flag定义</summary>
-    [System.Serializable]
-    public class StoryFlag
-    {
-        public string key;          // Flag标识
-        public bool value;         // Flag值
-        public string description;  // 描述（用于Editor）
-    }
-
-    /// <summary>章节定义</summary>
-    [System.Serializable]
-    public class StoryAct
-    {
-        public int actNumber;           // 章节编号
-        public string actName;         // 章节名称
-        public List<StoryCondition> entryConditions;  // 进入条件
-    }
-
     private int currentAct = 1;
 
     public int CurrentAct => currentAct;
-    public IReadOnlyList<StoryObjective> Objectives => storyConfig.objectives;
+    public IReadOnlyList<StoryObjective> Objectives =>
+        storyConfig != null ? storyConfig.objectives : Array.Empty<StoryObjective>();
+
+    public (StoryObjective main, StoryObjective side) GetTrackedObjectives()
+    {
+        StoryObjective main = null, side = null;
+        foreach (var objective in Objectives)
+        {
+            if (objective.IsCompleted || !objective.IsAvailable) continue;
+            if (objective.optional) side ??= objective;
+            else main ??= objective;
+            if (main != null && side != null) break;
+        }
+        return (main, side);
+    }
 
     private void Awake()
     {
@@ -137,6 +121,23 @@ public class StoryProgressionManager : MonoBehaviour
         }
     }
 
+    public void CommitDialogueFlags(IReadOnlyList<StoryFlagChange> completion, IReadOnlyList<StoryFlagChange> choices)
+    {
+        var updates = new Dictionary<string, bool>();
+        if (completion != null)
+            foreach (var change in completion) updates[change.key] = change.value;
+        foreach (var choice in choices) updates[choice.key] = choice.value;
+
+        var changed = new List<KeyValuePair<string, bool>>();
+        foreach (var update in updates)
+            if (SetFlagInternal(update.Key, update.Value)) changed.Add(update);
+        if (changed.Count == 0) return;
+
+        UpdateActFromConditions();
+        foreach (var update in changed) OnFlagChanged?.Invoke(update.Key, update.Value);
+        OnProgressChanged?.Invoke();
+    }
+
     /// <summary>内部设置Flag（不触发事件）</summary>
     private bool SetFlagInternal(string key, bool value)
     {
@@ -178,42 +179,6 @@ public class StoryProgressionManager : MonoBehaviour
     {
         int current = GetProgress(key);
         SetProgress(key, current + delta);
-    }
-
-    // ========== 条件检查 ==========
-
-    /// <summary>检查单个条件（格式如 "flagKey=true" 或 "flagKey=1"）</summary>
-    public bool CheckCondition(string condition)
-    {
-        if (string.IsNullOrEmpty(condition)) return true;
-
-        // 解析条件字符串
-        string[] parts = condition.Split(new[] { '=' }, 2);
-        if (parts.Length != 2)
-        {
-            Debug.LogWarning($"[Story] 无效的条件格式: {condition}");
-            return true;
-        }
-
-        string key = parts[0].Trim();
-        string valueStr = parts[1].Trim();
-
-        // 布尔值条件
-        if (valueStr.Equals("true", StringComparison.OrdinalIgnoreCase) ||
-            valueStr.Equals("false", StringComparison.OrdinalIgnoreCase))
-        {
-            bool expectedValue = valueStr.Equals("true", StringComparison.OrdinalIgnoreCase);
-            return GetFlag(key) == expectedValue;
-        }
-
-        // 整数值条件
-        if (int.TryParse(valueStr, out int expectedInt))
-        {
-            return GetProgress(key) == expectedInt;
-        }
-
-        Debug.LogWarning($"[Story] 无法解析的条件值: {valueStr}");
-        return true;
     }
 
     // ========== 章节管理 ==========
@@ -260,15 +225,6 @@ public class StoryProgressionManager : MonoBehaviour
     {
         OnStoryEventTriggered?.Invoke(eventId);
         Debug.Log($"[Story] 事件触发: {eventId}");
-    }
-
-    /// <summary>注册一个新Flag（如果已存在则忽略）</summary>
-    public void RegisterFlag(string key, bool initialValue = false)
-    {
-        if (!flagDict.ContainsKey(key))
-        {
-            SetFlagInternal(key, initialValue);
-        }
     }
 
 }

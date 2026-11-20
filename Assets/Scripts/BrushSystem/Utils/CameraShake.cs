@@ -21,7 +21,7 @@ public static class CameraShake
             return;
 
         activeCamera = camera;
-        restingLocalPosition = controller.InitialLocalPosition;
+        restingLocalPosition = controller.RestingLocalPosition;
         camera.transform.localPosition = restingLocalPosition;
 
         Tweener tween = camera.transform.DOShakePosition(duration, strength).SetUpdate(true);

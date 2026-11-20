@@ -21,13 +21,11 @@
       "content": "把信交给他吧。若能找回一个名字，也请替我问问小七的消息。"
     }
   ],
-  "completionActions": [
+  "suppressTraining": true,
+  "completionFlags": [
     {
-      "type": 0,
-      "target": "memory_letterReceived",
-      "value": "true",
-      "delay": 0
+      "key": "memory_letterReceived",
+      "value": true
     }
-  ],
-  "suppressTraining": true
+  ]
 }

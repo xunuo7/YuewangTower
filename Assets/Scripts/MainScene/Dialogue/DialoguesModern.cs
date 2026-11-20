@@ -37,8 +37,8 @@ public class DialoguesModern : MonoBehaviour
     [SerializeField] private GameObject choicesPanel;
     [SerializeField] private Button[] choiceButtons = Array.Empty<Button>();
     private UnityAction[] choiceCallbacks;
-    private List<StoryAction> completionActions;
-    private readonly List<StoryAction> pendingChoiceActions = new List<StoryAction>();
+    private List<StoryFlagChange> completionFlags;
+    private readonly List<StoryFlagChange> pendingChoiceFlags = new();
     private bool suppressTraining;
     private int selectedChoice;
     private int previousChoiceDirection;
@@ -72,7 +72,6 @@ public class DialoguesModern : MonoBehaviour
     {
         public string roleName;
         public string content;
-        public bool gameComplete = false;
         public List<StoryCondition> conditions;
         public List<DialogueChoice> choices;
     }
@@ -83,14 +82,14 @@ public class DialoguesModern : MonoBehaviour
         public string text;
         public string roleName;
         public string response;
-        public List<StoryAction> actions;
+        public List<StoryFlagChange> flags;
     }
 
     [Serializable]
     private class DialogueData
     {
         public List<DialogueEntry> dialogues;
-        public List<StoryAction> completionActions;
+        public List<StoryFlagChange> completionFlags;
         public bool suppressTraining;
     }
 
@@ -123,7 +122,7 @@ public class DialoguesModern : MonoBehaviour
         if (Instance == this) Instance = null;
         for (int i = 0; i < choiceButtons.Length; i++) choiceButtons[i].onClick.RemoveListener(choiceCallbacks[i]);
         if (choicesPanel != null) choicesPanel.SetActive(false);
-        pendingChoiceActions.Clear();
+        pendingChoiceFlags.Clear();
         if (dialogueEventSystem != null)
             dialogueEventSystem.sendNavigationEvents = previousNavigationEvents;
         if (typingCoroutine != null) StopCoroutine(typingCoroutine);
@@ -174,7 +173,7 @@ public class DialoguesModern : MonoBehaviour
         isTyping = false;
         isDialogueActive = false;
         dialogueEntries.Clear();
-        pendingChoiceActions.Clear();
+        pendingChoiceFlags.Clear();
         if (choicesPanel != null) choicesPanel.SetActive(false);
         currentDialogueFile = filename;
         TextAsset jsonFile = Resources.Load<TextAsset>(filename);
@@ -184,15 +183,34 @@ public class DialoguesModern : MonoBehaviour
             return;
         }
 
-        DialogueData data = JsonUtility.FromJson<DialogueData>(jsonFile.text);
-        if (data == null || data.dialogues == null)
+        DialogueData data;
+        try
+        {
+            data = JsonUtility.FromJson<DialogueData>(jsonFile.text);
+        }
+        catch (ArgumentException exception)
+        {
+            Debug.LogError($"对话文件格式错误: {filename}.json，{exception.Message}");
+            return;
+        }
+
+        bool ValidFlags(List<StoryFlagChange> flags) =>
+            flags == null || flags.TrueForAll(flag => flag != null && !string.IsNullOrWhiteSpace(flag.key));
+        if (data?.dialogues == null || !ValidFlags(data.completionFlags) ||
+            !data.dialogues.TrueForAll(entry => entry != null &&
+                (entry.choices == null || entry.choices.TrueForAll(choice => choice != null && ValidFlags(choice.flags)))))
         {
             Debug.LogError($"对话文件格式错误: {filename}.json");
             return;
         }
 
-        bool gameCompleted = IsGameCompleted();
-        completionActions = data.completionActions;
+        if (StoryProgressionManager.Instance == null)
+        {
+            Debug.LogError("无法打开剧情对话：缺少 StoryProgressionManager");
+            return;
+        }
+
+        completionFlags = data.completionFlags;
         suppressTraining = data.suppressTraining;
 
         foreach (var entry in data.dialogues)
@@ -203,7 +221,7 @@ public class DialoguesModern : MonoBehaviour
                 dialogueEntries.Clear();
                 return;
             }
-            if ((!entry.gameComplete || gameCompleted) && StoryConditionEvaluator.AreMet(entry.conditions, true))
+            if (StoryConditionEvaluator.AreMet(entry.conditions, true))
             {
                 dialogueEntries.Add(entry);
             }
@@ -315,8 +333,7 @@ public class DialoguesModern : MonoBehaviour
 
         if (!hideButtonsOnStart) return;
 
-        bool gameCompleted = IsGameCompleted();
-        bool shouldShowButtons = isLastLine && !isTyping && !HasChoices && !gameCompleted;
+        bool shouldShowButtons = isLastLine && !isTyping && !HasChoices && !IsGameCompleted();
 
         if (returnButton != null)
             returnButton.SetActive(shouldShowButtons);
@@ -334,8 +351,8 @@ public class DialoguesModern : MonoBehaviour
     private void CommitDialogue()
     {
         isDialogueActive = false;
-        StoryActionRunner.Execute(completionActions, this);
-        StoryActionRunner.Execute(pendingChoiceActions, this);
+        if ((completionFlags?.Count ?? 0) > 0 || pendingChoiceFlags.Count > 0)
+            StoryProgressionManager.Instance.CommitDialogueFlags(completionFlags, pendingChoiceFlags);
         OnDialogueFinished?.Invoke();
     }
 
@@ -350,7 +367,7 @@ public class DialoguesModern : MonoBehaviour
     {
         if (!isDialogueActive || isTyping || !HasChoices || index < 0 || index >= dialogueEntries[currentIndex].choices.Count) return;
         var choice = dialogueEntries[currentIndex].choices[index];
-        if (choice.actions != null) pendingChoiceActions.AddRange(choice.actions);
+        if (choice.flags != null) pendingChoiceFlags.AddRange(choice.flags);
         dialogueEntries.Insert(currentIndex + 1, new DialogueEntry { roleName = choice.roleName, content = choice.response });
         currentIndex++;
         ShowDialogue(currentIndex);

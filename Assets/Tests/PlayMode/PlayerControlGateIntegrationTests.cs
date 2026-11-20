@@ -91,7 +91,11 @@ public class PlayerControlGateIntegrationTests
         MonoBehaviour brush = PlayModeTestUtilities.FindComponent("BrushGameManager");
         Assert.That(brush, Is.Not.Null, "MainScene 未找到 BrushGameManager。");
 
+        Camera view = PlayerRigService.Active.ViewCamera;
+        Assert.That(view.orthographic, Is.True);
         PlayModeTestUtilities.InvokePublicMethod(brush, "EnterDrawMode");
+        Assert.That(view.orthographic, Is.False, "笔业画板应使用近距离透视取景。");
+        Assert.That(PlayModeTestUtilities.GetPrivateField<Camera>(brush, "snapshotCamera").orthographic, Is.False);
         Assert.That(PlayerControlGate.IsBlocked(PlayerControlChannel.Move), Is.True,
             "进入画笔后 Move 应被阻塞。");
         Assert.That(PlayerControlGate.IsBlocked(PlayerControlChannel.Draw), Is.True,
@@ -102,6 +106,7 @@ public class PlayerControlGateIntegrationTests
             "进入画笔后游戏应暂停。");
 
         PlayModeTestUtilities.InvokePublicMethod(brush, "ExitDrawModeAndRecognize");
+        Assert.That(view.orthographic, Is.True, "退出笔业应恢复正交俯视。");
 
         Assert.That(PlayerControlGate.IsBlocked(PlayerControlChannel.Move), Is.False,
             "退出画笔后 Move 锁未释放。");
@@ -148,7 +153,6 @@ public class PlayerControlGateIntegrationTests
             () => module.enabled, 5f, "UI 解锁后输入模块未恢复。");
     }
 
-    [Ignore("传送组件尚未绑定，本轮不运行")]
     [UnityTest]
     public IEnumerator ExhibitAndTeleport_KeepMoveBlockedUntilExhibitReleases()
     {

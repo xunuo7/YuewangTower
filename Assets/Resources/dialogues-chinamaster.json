@@ -20,18 +20,14 @@
           "text": "保留旧盏的裂纹",
           "roleName": "制陶师",
           "response": "你肯留下它？那就照着旧盏的样子做。有些裂纹，是我还记得她的证据。",
-          "actions": [
+          "flags": [
             {
-              "type": 0,
-              "target": "memory_potteryChoice",
-              "value": "true",
-              "delay": 0
+              "key": "memory_potteryChoice",
+              "value": true
             },
             {
-              "type": 0,
-              "target": "memory_keepCrack",
-              "value": "true",
-              "delay": 0
+              "key": "memory_keepCrack",
+              "value": true
             }
           ]
         },
@@ -39,18 +35,14 @@
           "text": "做一只完整的新盏",
           "roleName": "制陶师",
           "response": "也好，新盏可以盛新雨。我会把旧盏另收着；新东西不必替旧东西承担所有念想。",
-          "actions": [
+          "flags": [
             {
-              "type": 0,
-              "target": "memory_potteryChoice",
-              "value": "true",
-              "delay": 0
+              "key": "memory_potteryChoice",
+              "value": true
             },
             {
-              "type": 0,
-              "target": "memory_keepCrack",
-              "value": "false",
-              "delay": 0
+              "key": "memory_keepCrack",
+              "value": false
             }
           ]
         }
@@ -61,6 +53,6 @@
       "content": "选好了就记在心里。待会儿揉泥、拉坯、烧制，先学会让泥留下你的手势。第一只歪碗，我也会替你留着。"
     }
   ],
-  "completionActions": [],
-  "suppressTraining": false
+  "suppressTraining": false,
+  "completionFlags": []
 }

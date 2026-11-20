@@ -17,13 +17,11 @@
       "content": "我会写下他们的名字，也给尚未归来的人留一个位置。"
     }
   ],
-  "completionActions": [
+  "suppressTraining": true,
+  "completionFlags": [
     {
-      "type": 0,
-      "target": "memory_witnessesRecorded",
-      "value": "true",
-      "delay": 0
+      "key": "memory_witnessesRecorded",
+      "value": true
     }
-  ],
-  "suppressTraining": true
+  ]
 }

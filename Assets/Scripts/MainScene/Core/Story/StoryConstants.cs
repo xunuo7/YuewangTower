@@ -10,8 +10,6 @@ public static class StoryFlagKeys
     public const string CHINA_SCENE_COMPLETED = "chinaScene_completed";
 
     // ========== 越王楼相关 ==========
-    /// <summary>玩家在越王楼内</summary>
-    public const string IN_YUEWANG_TOWER = "inYueWangTower";
     /// <summary>已与越王对话过</summary>
     public const string YUEWANG_TALKED = "yueWangTalked";
     /// <summary>Cutscene2已触发</summary>

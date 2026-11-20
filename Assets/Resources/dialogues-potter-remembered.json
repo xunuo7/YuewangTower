@@ -6,7 +6,7 @@
       "conditions": [
         {
           "mode": 0,
-          "flagKey": "memory_lampLit",
+          "key": "memory_lampLit",
           "requiredValue": false,
           "requiredProgress": 1
         }
@@ -18,7 +18,7 @@
       "conditions": [
         {
           "mode": 0,
-          "flagKey": "memory_lampLit",
+          "key": "memory_lampLit",
           "requiredValue": true,
           "requiredProgress": 1
         }
@@ -29,6 +29,6 @@
       "content": "若你要去见越王，请替我带句话：祈一个好年景，也请给往事留个位置。"
     }
   ],
-  "completionActions": [],
-  "suppressTraining": true
+  "suppressTraining": true,
+  "completionFlags": []
 }

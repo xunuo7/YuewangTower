@@ -13,6 +13,6 @@
       "content": "若你还要继续查，先听听制陶师的旧事。人不是碑上几个吉利的字。"
     }
   ],
-  "completionActions": [],
-  "suppressTraining": true
+  "suppressTraining": true,
+  "completionFlags": []
 }

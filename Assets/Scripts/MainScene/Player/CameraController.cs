@@ -1,189 +1,117 @@
 using UnityEngine;
 using YuewangTower.Input;
-using UnityEngine.SceneManagement;
 
+[RequireComponent(typeof(Camera))]
 public class PlayerCameraController : MonoBehaviour
 {
-    // Look 输入已在 Input Actions 中按 0.1 缩放；直接乘像素 delta，避免帧率影响手感。
+    // Look 的像素输入已经在 Input Actions 中缩放。
     public float mouseSensitivity = 4.2f;
-    public float xRotation = 0f;
+    public float xRotation;
     public Transform playerBody;
-    public Vector3 InitialLocalPosition { get; private set; }
+    [SerializeField] private Transform playerModel;
+    [SerializeField] private Vector3 firstPersonLocalPosition = new(0f, 0.85f, 0f);
 
-    private float mouseX, mouseY;
+    private Camera view;
+    private Renderer[] modelRenderers;
+    private Vector3 overheadOffset;
+    private Quaternion overheadRotation;
+    private float defaultOrthoSize;
+    private float defaultFov;
 
-    void Awake()
+    public bool IsFirstPerson { get; private set; }
+    public Vector3 RestingLocalPosition { get; private set; }
+
+    private void Awake()
     {
-        InitialLocalPosition = transform.localPosition;
+        view = GetComponent<Camera>();
+        if (playerBody == null) playerBody = transform.parent;
+        modelRenderers = playerModel != null ? playerModel.GetComponentsInChildren<Renderer>(true) : System.Array.Empty<Renderer>();
+        overheadOffset = transform.position - playerBody.position;
+        overheadRotation = transform.rotation;
+        defaultOrthoSize = view.orthographicSize;
+        defaultFov = view.fieldOfView;
+        RestoreGameplayView();
     }
 
-    void Start()
-    {
-        CursorController.SetUIMode(false);
-        SceneManager.sceneLoaded += OnSceneLoaded;
-    }
+    private void Start() => CursorController.SetUIMode(false);
 
-    void OnDisable()
-    {
-        CursorController.SetHoldMode(false);
-    }
+    private void OnDisable() => CursorController.SetHoldMode(false);
 
-    void OnDestroy()
-    {
-        Camera camera = GetComponent<Camera>();
-        if (camera != null)
-            CameraShake.Stop(camera);
-        SceneManager.sceneLoaded -= OnSceneLoaded;
-    }
+    private void OnDestroy() => CameraShake.Stop(view);
 
-    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-    {
-        Debug.Log($"CameraController 场景已加载: {scene.name}, 重新查找playerBody");
-        RefreshPlayerBodyReference();
-    }
-
-    private void RefreshPlayerBodyReference()
-    {
-        FindPlayerInMainScene();
-    }
-
-    void Update()
+    private void Update()
     {
         if (Application.isFocused)
             CursorController.SetHoldMode(GameInput.ToggleCursor.IsPressed());
 
-        if (PlayerControlGate.IsBlocked(PlayerControlChannel.Look) || CursorController.IsUIMode)
+        if (PlayerControlGate.IsBlocked(PlayerControlChannel.Look) || CursorController.IsUIMode ||
+            (DialoguesModern.Instance != null && DialoguesModern.Instance.IsDialogueActive)) return;
+
+        if (GameInput.TogglePerspective.WasPressedThisFrame())
         {
+            CameraShake.Stop(view);
+            IsFirstPerson = !IsFirstPerson;
+            RestoreGameplayView();
             return;
         }
 
-        Vector2 look = GameInput.Look.ReadValue<Vector2>();
-        mouseX = look.x * mouseSensitivity;
-        mouseY = look.y * mouseSensitivity;
+        float zoom = GameInput.ZoomIn.IsPressed() ? -1f : GameInput.ZoomOut.IsPressed() ? 1f : 0f;
+        if (!IsFirstPerson)
+        {
+            view.orthographicSize = zoom == 0f
+                ? Mathf.Lerp(view.orthographicSize, defaultOrthoSize, Time.deltaTime * 10f)
+                : Mathf.Clamp(view.orthographicSize + zoom * Time.deltaTime * 6f, defaultOrthoSize * 0.5f, defaultOrthoSize * 2f);
+            return;
+        }
 
-        xRotation -= mouseY;
-        xRotation = Mathf.Clamp(xRotation, -70f, 70f);
-
-        if (playerBody != null)
-            playerBody.Rotate(Vector3.up * mouseX);
-        transform.localRotation = Quaternion.Euler(xRotation, 0, 0);
-
+        view.fieldOfView = zoom == 0f
+            ? Mathf.Lerp(view.fieldOfView, defaultFov, Time.deltaTime * 10f)
+            : Mathf.Clamp(view.fieldOfView + zoom * Time.deltaTime * 10f, 10f, 80f);
+        Vector2 look = GameInput.Look.ReadValue<Vector2>() * mouseSensitivity;
+        xRotation = Mathf.Clamp(xRotation - look.y, -70f, 70f);
+        playerBody.Rotate(Vector3.up, look.x, Space.World);
+        transform.localRotation = Quaternion.Euler(xRotation, 0f, 0f);
     }
 
-    /// <summary>
-    /// 强制重置相机控制
-    /// </summary>
-    /// <param name="enabledState">是否启用相机控制</param>
-    /// <param name="resetPlayerBody">是否强制重新查找playerBody</param>
-    public void ForceReset(bool enabledState, bool resetPlayerBody = true)
+    public void UseDialogueView()
     {
-        Debug.Log("=== CameraController.ForceReset 被调用 ===");
+        view.orthographic = false;
+        view.fieldOfView = defaultFov;
+        enabled = false;
+    }
 
-        Camera camera = GetComponent<Camera>();
-        if (camera != null)
-            CameraShake.Stop(camera);
-        transform.localPosition = InitialLocalPosition;
+    public void RestoreGameplayView()
+    {
+        ApplyView(IsFirstPerson, playerBody.rotation * Quaternion.Euler(xRotation, 0f, 0f));
+        enabled = true;
+    }
 
-        // 1. 启用/禁用组件
+    public void UseBrushView()
+    {
+        float yaw = playerModel != null ? playerModel.eulerAngles.y : playerBody.eulerAngles.y;
+        ApplyView(true, Quaternion.Euler(0f, yaw, 0f));
+    }
+
+    private void ApplyView(bool firstPerson, Quaternion firstPersonRotation)
+    {
+        view.orthographic = !firstPerson;
+        view.fieldOfView = defaultFov;
+        view.orthographicSize = defaultOrthoSize;
+        if (firstPerson)
+            transform.SetPositionAndRotation(playerBody.TransformPoint(firstPersonLocalPosition), firstPersonRotation);
+        else
+            transform.SetPositionAndRotation(playerBody.position + overheadOffset, overheadRotation);
+
+        RestingLocalPosition = transform.localPosition;
+        foreach (var renderer in modelRenderers) renderer.forceRenderingOff = firstPerson;
+    }
+
+    public void ForceReset(bool enabledState, float lookPitch = 0f)
+    {
+        CameraShake.Stop(view);
+        xRotation = lookPitch;
+        RestoreGameplayView();
         enabled = enabledState;
-        Debug.Log($"组件启用状态: {enabled}");
-
-        // 2. 强制重置鼠标状态
         CursorController.SetUIMode(false);
-        Debug.Log($"鼠标状态: 锁定={Cursor.lockState}, 可见={Cursor.visible}");
-
-        // 3. 重置旋转角度
-        xRotation = 0f;
-        transform.localRotation = Quaternion.Euler(xRotation, 0, 0);
-        Debug.Log("相机旋转已重置");
-
-        // 4. 重新查找playerBody引用（在主场景中查找PlayerControl组件）
-        if (resetPlayerBody)
-        {
-            Debug.Log("强制重新查找playerBody引用");
-            FindPlayerInMainScene();
-        }
-
-        Debug.Log("=== CameraController.ForceReset 完成 ===");
-    }
-
-    /// <summary>
-    /// 在主场景中查找玩家（避免子场景干扰）
-    /// </summary>
-    private void FindPlayerInMainScene()
-    {
-        string mainSceneName = "MainScene";
-        Scene mainScene = SceneManager.GetSceneByName(mainSceneName);
-
-        if (!mainScene.IsValid())
-        {
-            Debug.LogWarning("主场景无效，尝试使用Tag查找");
-            GameObject player = FindPlayerInScene(mainScene);
-            if (player != null)
-            {
-                playerBody = player.transform;
-                Debug.Log($"已重新设置playerBody引用: {player.name}");
-            }
-            return;
-        }
-
-        GameObject[] rootObjects = mainScene.GetRootGameObjects();
-        foreach (GameObject obj in rootObjects)
-        {
-            PlayerControl playerControl = obj.GetComponentInChildren<PlayerControl>();
-            if (playerControl != null)
-            {
-                playerBody = playerControl.transform;
-                Debug.Log($"已重新设置playerBody引用（主场景查找）: {playerControl.name}");
-                return;
-            }
-        }
-
-        Debug.LogWarning("在主场景中未找到PlayerControl，尝试在主场景中使用Tag查找");
-        GameObject playerByTag = FindPlayerInScene(mainScene);
-        if (playerByTag != null)
-        {
-            playerBody = playerByTag.transform;
-            Debug.Log($"已重新设置playerBody引用（Tag方式）: {playerByTag.name}");
-        }
-    }
-
-    /// <summary>
-    /// 在指定场景中查找Player对象
-    /// </summary>
-    private GameObject FindPlayerInScene(Scene targetScene)
-    {
-        if (!targetScene.IsValid()) return null;
-
-        GameObject[] rootObjects = targetScene.GetRootGameObjects();
-        foreach (GameObject obj in rootObjects)
-        {
-            if (obj.CompareTag("Player"))
-            {
-                return obj;
-            }
-
-            GameObject child = FindChildByTag(obj.transform, "Player");
-            if (child != null) return child;
-        }
-        return null;
-    }
-
-    /// <summary>
-    /// 在子对象中递归查找带指定Tag的对象
-    /// </summary>
-    private GameObject FindChildByTag(Transform parent, string tag)
-    {
-        foreach (Transform child in parent)
-        {
-            if (child.CompareTag(tag))
-            {
-                return child.gameObject;
-            }
-
-            GameObject result = FindChildByTag(child, tag);
-            if (result != null) return result;
-        }
-        return null;
     }
 }

@@ -6,7 +6,7 @@
       "conditions": [
         {
           "mode": 0,
-          "flagKey": "memory_horseIntro",
+          "key": "memory_horseIntro",
           "requiredValue": true
         }
       ]
@@ -17,7 +17,7 @@
       "conditions": [
         {
           "mode": 0,
-          "flagKey": "memory_horseIntro",
+          "key": "memory_horseIntro",
           "requiredValue": false
         }
       ]
@@ -28,7 +28,7 @@
       "conditions": [
         {
           "mode": 0,
-          "flagKey": "memory_horseIntro",
+          "key": "memory_horseIntro",
           "requiredValue": false
         }
       ]
@@ -39,7 +39,7 @@
       "conditions": [
         {
           "mode": 0,
-          "flagKey": "memory_horseIntro",
+          "key": "memory_horseIntro",
           "requiredValue": false
         }
       ]
@@ -50,7 +50,7 @@
       "conditions": [
         {
           "mode": 0,
-          "flagKey": "memory_horseIntro",
+          "key": "memory_horseIntro",
           "requiredValue": false
         }
       ]
@@ -61,7 +61,7 @@
       "conditions": [
         {
           "mode": 0,
-          "flagKey": "memory_horseIntro",
+          "key": "memory_horseIntro",
           "requiredValue": false
         }
       ]
@@ -72,7 +72,7 @@
       "conditions": [
         {
           "mode": 0,
-          "flagKey": "memory_horseIntro",
+          "key": "memory_horseIntro",
           "requiredValue": false
         }
       ]
@@ -82,13 +82,11 @@
       "content": "别看那匹“豆包”名字软，它可最会欺负心急的人。准备好了，就开始吧。"
     }
   ],
-  "completionActions": [
+  "suppressTraining": false,
+  "completionFlags": [
     {
-      "type": 0,
-      "target": "memory_horseIntro",
-      "value": "true",
-      "delay": 0
+      "key": "memory_horseIntro",
+      "value": true
     }
-  ],
-  "suppressTraining": false
+  ]
 }

@@ -13,13 +13,11 @@
       "content": "它是众人的遗憾与怨念，也是寡人那句错愿留下的影子。下一次面对它时，寡人不会再命众人忘记。"
     }
   ],
-  "completionActions": [
+  "suppressTraining": true,
+  "completionFlags": [
     {
-      "type": 0,
-      "target": "memory_yuewangRain",
-      "value": "true",
-      "delay": 0
+      "key": "memory_yuewangRain",
+      "value": true
     }
-  ],
-  "suppressTraining": true
+  ]
 }

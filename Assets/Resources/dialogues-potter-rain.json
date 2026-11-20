@@ -13,13 +13,11 @@
       "content": "你看石缝，墨在逆着雨水走。若它们真汇成了龙，里面也许装着许多人说不完的话。"
     }
   ],
-  "completionActions": [
+  "suppressTraining": true,
+  "completionFlags": [
     {
-      "type": 0,
-      "target": "memory_potterRain",
-      "value": "true",
-      "delay": 0
+      "key": "memory_potterRain",
+      "value": true
     }
-  ],
-  "suppressTraining": true
+  ]
 }

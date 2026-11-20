@@ -10,7 +10,7 @@
       "conditions": [
         {
           "mode": 0,
-          "flagKey": "memory_letterDelivered",
+          "key": "memory_letterDelivered",
           "requiredValue": true
         }
       ]
@@ -21,7 +21,7 @@
       "conditions": [
         {
           "mode": 0,
-          "flagKey": "memory_letterDelivered",
+          "key": "memory_letterDelivered",
           "requiredValue": false
         }
       ]
@@ -31,13 +31,11 @@
       "content": "去吧。带着这些名字走出楼门。倘若遗忘凝成了墨魇，莫只听见它的怒，也听听它在替谁说话。"
     }
   ],
-  "completionActions": [
+  "suppressTraining": true,
+  "completionFlags": [
     {
-      "type": 0,
-      "target": "memory_yuewangTruth",
-      "value": "true",
-      "delay": 0
+      "key": "memory_yuewangTruth",
+      "value": true
     }
-  ],
-  "suppressTraining": true
+  ]
 }

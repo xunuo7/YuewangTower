@@ -763,7 +763,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   exitButton: {fileID: 436353246}
-  exitDelay: 0.1
 --- !u!1 &541240496
 GameObject:
   m_ObjectHideFlags: 0
@@ -1176,7 +1175,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 722575845}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ad5012b400e45984aaf5d6cb9d0f80d8, type: 3}
   m_Name: 
@@ -1184,10 +1183,7 @@ MonoBehaviour:
   m_ChatPanel: {fileID: 1422362943}
   inputField: {fileID: 1422362942}
   displayText: {fileID: 1422362941}
-  m_AudioSource: {fileID: 722575849}
-  m_CommitMsgBtn: {fileID: 1422362940}
   m_Animator: {fileID: 967344843}
-  m_IsVoiceMode: 1
   m_CreateVoiceMode: 0
   m_AutoSend: 1
   m_VoiceInputBotton: {fileID: 1422362939}
@@ -1197,7 +1193,6 @@ MonoBehaviour:
   m_AliyunSTT: {fileID: 300384430}
   m_AliyunTTS: {fileID: 2027452111}
   m_WordWaitTime: 0.2
-  m_WriteState: 0
   m_ChatHistory: []
   m_TempChatBox: []
   m_HistoryPanel: {fileID: 541240496}
@@ -1205,7 +1200,6 @@ MonoBehaviour:
   m_PostChatPrefab: {fileID: 3347313778458694974, guid: 9336f02f7d683774792edbe52a73be99, type: 3}
   m_RobotChatPrefab: {fileID: 6704969703062290011, guid: 7b08016540f609a489a071301bfc81c2, type: 3}
   m_ScroTectObject: {fileID: 1861688998}
-  scrollRect: {fileID: 1422362935}
 --- !u!4 &722575847
 Transform:
   m_ObjectHideFlags: 0
@@ -2196,17 +2190,6 @@ PrefabInstance:
       addedObject: {fileID: 436353245}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: b76bbdb011c6a6f4988f748c586a4e2a, type: 3}
---- !u!114 &1422362935 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 7190591770030273187, guid: b76bbdb011c6a6f4988f748c586a4e2a, type: 3}
-  m_PrefabInstance: {fileID: 1422362934}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1aa08ab6e0800fa44ae55d278d1423e3, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!224 &1422362936 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 18529561393208378, guid: b76bbdb011c6a6f4988f748c586a4e2a, type: 3}
@@ -2237,17 +2220,6 @@ MonoBehaviour:
 --- !u!114 &1422362939 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 2398976873178202359, guid: b76bbdb011c6a6f4988f748c586a4e2a, type: 3}
-  m_PrefabInstance: {fileID: 1422362934}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
---- !u!114 &1422362940 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 2627685106915510038, guid: b76bbdb011c6a6f4988f748c586a4e2a, type: 3}
   m_PrefabInstance: {fileID: 1422362934}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}

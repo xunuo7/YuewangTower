@@ -12,6 +12,7 @@ public class UnifiedProgressTests
 {
     private const string HorseScene = "YuScene";
     private const string PotteryScene = "ChinaScene";
+    private const string ChatScene = "ChatScene";
     private const string BrushProgress = "test_brush_progress";
     private string slot;
     private MonoBehaviour saves;
@@ -52,6 +53,25 @@ public class UnifiedProgressTests
     }
 
     [UnityTest]
+    public IEnumerator Continue_OldTowerCoordinatesUseRelocatedFloorSpawn()
+    {
+        ClickStart();
+        var tower = PlayModeTestUtilities.FindComponent("TowerTeleportManager");
+        PlayModeTestUtilities.InvokePublicMethod(tower, "RestoreLevel", 3);
+        player.position = Vector3.zero;
+        PlayModeTestUtilities.InvokePublicMethod(saves, "CaptureCheckpoint");
+        PlayModeTestUtilities.InvokePublicMethod(saves, "SaveNow");
+        PlayerPrefs.SetString(slot, PlayerPrefs.GetString(slot).Replace(",\"towerLayoutRevision\":1", ""));
+        yield return Reload();
+        ClickStart();
+        yield return null;
+
+        tower = PlayModeTestUtilities.FindComponent("TowerTeleportManager");
+        var home = PlayModeTestUtilities.GetPrivateField<Transform>(tower, "tower3SpawnPoint");
+        Assert.That(Vector3.Distance(player.position, home.position), Is.LessThan(.05f));
+    }
+
+    [UnityTest]
     public IEnumerator Continue_RestoresStoryPositionViewAndTowerLevel()
     {
         ClickStart();
@@ -62,6 +82,8 @@ public class UnifiedProgressTests
         camera.GetType().GetField("xRotation").SetValue(camera, 23f);
         PlayModeTestUtilities.InvokePublicMethod(PlayModeTestUtilities.FindComponent("TowerTeleportManager"), "RestoreLevel", 3);
         var story = StoryProgressionManager.Instance;
+        const string legacyInTowerFlag = "inYueWangTower";
+        story.SetFlag(legacyInTowerFlag, false);
         story.SetFlag(StoryFlagKeys.YU_SCENE_COMPLETED, true);
         story.SetFlag(StoryFlagKeys.FIRST_INSCRIPTION_RESTORED, true);
         story.SetFlag(StoryFlagKeys.CHINA_SCENE_COMPLETED, true);
@@ -77,14 +99,14 @@ public class UnifiedProgressTests
         Assert.That(Vector3.Distance(player.position, position), Is.LessThan(.01f));
         Assert.That(Quaternion.Angle(player.rotation, Quaternion.Euler(0, 75f, 0)), Is.LessThan(.1f));
         Assert.That(PlayModeTestUtilities.GetProperty<int>(PlayModeTestUtilities.FindComponent("TowerTeleportManager"), "CurrentTowerLevel"), Is.EqualTo(3));
+        StringAssert.DoesNotContain(legacyInTowerFlag, PlayerPrefs.GetString(slot));
         Assert.That(StoryProgressionManager.Instance.CurrentAct, Is.EqualTo(2));
         Assert.That(StoryProgressionManager.Instance.GetProgress(BrushProgress), Is.EqualTo(4));
-        Assert.That(StoryProgressionManager.Instance.GetFlag(StoryFlagKeys.IN_YUEWANG_TOWER), Is.True);
         Assert.That(Objective(StoryFlagKeys.YU_SCENE_COMPLETED).IsCompleted, Is.True);
         var hud = PlayModeTestUtilities.FindComponent("StoryObjectivePanel");
         var label = PlayModeTestUtilities.GetPrivateField<Component>(hud, "objectivesText");
         StringAssert.Contains("已完成 · 完成御马训练", (string)label.GetType().GetProperty("text").GetValue(label));
-        StringAssert.Contains("登楼流程待修复", (string)label.GetType().GetProperty("text").GetValue(label));
+        StringAssert.Contains("沿楼梯前往三层", (string)label.GetType().GetProperty("text").GetValue(label));
         camera = PlayerRigService.Active.ViewCamera.GetComponents<MonoBehaviour>().Single(item => item.GetType().Name == "PlayerCameraController");
         Assert.That((float)camera.GetType().GetField("xRotation").GetValue(camera), Is.EqualTo(23f).Within(.01f));
     }
@@ -98,6 +120,44 @@ public class UnifiedProgressTests
         yield return PlayModeTestUtilities.WaitForCondition(() =>
             PlayModeTestUtilities.GetProperty<string>(scenes, "CurrentSubScene") == scene &&
             !PlayModeTestUtilities.GetProperty<bool>(scenes, "IsTransitioning"), 20f, "训练场景未完成加载");
+    }
+
+    [UnityTest]
+    public IEnumerator ChatEntry_FollowsStartContinueAndTrainingScenes()
+    {
+        GameObject entry = ChatEntry();
+        Assert.That(entry.activeInHierarchy, Is.False, "开场菜单应隐藏书本入口。");
+
+        PlayModeTestUtilities.GetPrivateField<Button>(menu, "startButton").onClick.Invoke();
+        yield return PlayModeTestUtilities.WaitForCondition(() => entry.activeInHierarchy, 5f, "开始游戏后应显示书本入口。");
+
+        var scenes = PlayModeTestUtilities.FindComponent("OptimizedSceneManager");
+        foreach (string scene in new[] { HorseScene, PotteryScene })
+        {
+            yield return EnterTraining(scene);
+            Assert.That(entry.activeInHierarchy, Is.False, $"{scene} 中应隐藏书本入口。");
+
+            PlayModeTestUtilities.InvokePublicMethod(scenes, "ReturnToMainScene");
+            yield return PlayModeTestUtilities.WaitForCondition(() => entry.activeInHierarchy, 20f, "返回主场景后应显示书本入口。");
+            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(SceneNames.MAIN));
+        }
+
+        yield return Reload();
+        entry = ChatEntry();
+        Assert.That(PlayerPrefs.HasKey(slot), Is.True);
+        Assert.That(entry.activeInHierarchy, Is.False, "有存档时，点击继续前也应隐藏书本入口。");
+
+        PlayModeTestUtilities.GetPrivateField<Button>(menu, "startButton").onClick.Invoke();
+        yield return PlayModeTestUtilities.WaitForCondition(() => entry.activeInHierarchy, 5f, "继续游戏后应显示书本入口。");
+
+        entry.GetComponent<Button>().onClick.Invoke();
+        yield return PlayModeTestUtilities.WaitForCondition(
+            () => SceneManager.GetActiveScene().name == ChatScene && !entry.activeInHierarchy,
+            20f,
+            "书本按钮应打开 ChatScene，并在子场景中隐藏。");
+
+        static GameObject ChatEntry() => PlayModeTestUtilities.GetPrivateField<GameObject>(
+            PlayModeTestUtilities.FindComponent("ChatSceneVisibilityManager"), "aiButton");
     }
 
     [UnityTest]
@@ -187,5 +247,5 @@ public class UnifiedProgressTests
     }
 
     private static StoryObjective Objective(string key) => StoryProgressionManager.Instance.Objectives.Single(
-        item => item.completion.Any(condition => condition.flagKey == key));
+        item => item.completion.Any(condition => condition.key == key));
 }

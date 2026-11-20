@@ -37,6 +37,7 @@ public class BrushRepairIntegrationTests
         rig.Root.GetComponent<Rigidbody>().isKinematic = true;
         rig.Root.position = target.transform.position + new Vector3(0, 0, 6);
         rig.ViewCamera.GetComponents<MonoBehaviour>().Single(item => item.GetType().Name == "PlayerCameraController").enabled = false;
+        rig.ViewCamera.orthographic = false;
         rig.ViewCamera.transform.position = target.transform.position + new Vector3(0, .5f, 6);
         rig.ViewCamera.transform.LookAt((target.WorldStart + target.WorldEnd) * .5f);
         Physics.SyncTransforms();
@@ -95,7 +96,7 @@ public class BrushRepairIntegrationTests
         Assert.That(target.transform.Find("BrokenPattern").gameObject.activeSelf, Is.False);
         Assert.That(target.HitTarget.vulnerable, Is.False);
         Assert.That(StoryProgressionManager.Instance.Objectives.Single(item => item.completion.Any(condition =>
-            condition.flagKey == StoryFlagKeys.REPAIR_PATTERN_COMPLETED)).IsCompleted, Is.True);
+            condition.key == StoryFlagKeys.REPAIR_PATTERN_COMPLETED)).IsCompleted, Is.True);
     }
 
     [UnityTest]

@@ -1,4 +1,3 @@
-using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -36,15 +35,13 @@ public static class StoryActionRunner
             case StoryActionType.SetFlag:
                 if (StoryProgressionManager.Instance == null)
                     return;
-                bool boolValue = string.Equals(action.value, "true", StringComparison.OrdinalIgnoreCase);
-                StoryProgressionManager.Instance.SetFlag(action.target, boolValue);
+                StoryProgressionManager.Instance.SetFlag(action.target, action.flagValue);
                 break;
 
             case StoryActionType.AdvanceAct:
                 if (StoryProgressionManager.Instance == null)
                     return;
-                if (int.TryParse(action.value, out int act))
-                    StoryProgressionManager.Instance.AdvanceToAct(act);
+                StoryProgressionManager.Instance.AdvanceToAct(action.number);
                 break;
 
             case StoryActionType.TriggerEvent:
@@ -75,10 +72,7 @@ public static class StoryActionRunner
                     Debug.LogWarning("[StoryAction] TowerTeleportManager 实例未找到");
                     return;
                 }
-                if (int.TryParse(action.target, out int floor))
-                    TowerTeleportManager.Instance.TeleportToFloor(floor);
-                else
-                    Debug.LogWarning($"[StoryAction] 无效的传送目标: {action.target}");
+                TowerTeleportManager.Instance.TeleportToFloor(action.number);
                 break;
         }
     }

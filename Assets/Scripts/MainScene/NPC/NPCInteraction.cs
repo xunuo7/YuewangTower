@@ -158,14 +158,7 @@ public class NPCInteraction : MonoBehaviour
             cameraController = mainCamera.GetComponent<PlayerCameraController>();
         }
 
-        if (cameraController != null)
-        {
-            cameraController.enabled = true;
-            cameraController.ForceReset(true, false);
-
-            mainCamera.transform.localPosition = new Vector3(0f, 1f, 0f);
-            Debug.Log($"[DelayedStateRecovery] 强制设置摄像机位置为 (0, 1, 0)");
-        }
+        if (cameraController != null) cameraController.ForceReset(true);
 
         CursorController.SetUIMode(false);
 
@@ -227,8 +220,7 @@ public class NPCInteraction : MonoBehaviour
         originalCamRotation = mainCamera.transform.rotation;
         Debug.Log($"[InteractionRoutine] 保存原始摄像机 | pos={originalCamPosition}, rot={originalCamRotation.eulerAngles}");
 
-        // 禁用摄像机控制器
-        if (cameraController) cameraController.enabled = false;
+        if (cameraController) cameraController.UseDialogueView();
 
         // 距离为 0（或负数）时相机精确落在 focusPoint，正数时沿焦点朝向后退该距离
         Transform focus = cameraFocusPoint ? cameraFocusPoint : transform;
@@ -299,11 +291,6 @@ public class NPCInteraction : MonoBehaviour
             Debug.Log($"[EndInteraction] 对话框已隐藏");
         }
 
-        if (dialogueBridge != null)
-        {
-            dialogueBridge.ResetTrigger();
-        }
-
         isInteracting = true;
         StartCoroutine(EndInteractionRoutine(fromMiniGameReturn));
     }
@@ -326,8 +313,7 @@ public class NPCInteraction : MonoBehaviour
 
         Debug.Log($"[EndInteractionRoutine] MoveCamera完成 | 当前camera world rotation={mainCamera?.transform.rotation.eulerAngles}, localRotation={mainCamera?.transform.localRotation.eulerAngles}");
 
-        if (cameraController) cameraController.enabled = true;
-        Debug.Log($"[EndInteractionRoutine] cameraController.enabled = true | camera world rotation={mainCamera?.transform.rotation.eulerAngles}");
+        if (cameraController) cameraController.RestoreGameplayView();
 
         ReleaseDialogueBlock();
 
@@ -421,7 +407,6 @@ public class NPCInteraction : MonoBehaviour
             Debug.LogError("[OnMiniGameButtonClick] dialoguesModern 为空！请检查 Inspector 中的赋值");
         }
 
-        dialogueBridge?.ResetTrigger();
         LoadMiniGame();
     }
 

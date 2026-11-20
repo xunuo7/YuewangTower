@@ -7,30 +7,10 @@ using UnityEngine.Events;
 
 public class InteractionGate : MonoBehaviour
 {
-    public enum GateMode
-    {
-        FlagBased,
-        ProgressBased,
-        SceneBased,
-        Manual
-    }
-
     [Header("门控配置")]
     [SerializeField] private string gateId;
-    [SerializeField] private GateMode gateMode = GateMode.FlagBased;
-
-    [Header("标志位条件")]
-    [SerializeField] private List<StoryCondition> requiredFlags = new List<StoryCondition>();
-    [SerializeField] private bool requireAllFlags = true;
-
-    [Header("进度条件")]
-    [SerializeField] private string progressKey;
-    [SerializeField] private int requiredProgress = 1;
-    [SerializeField] private bool checkProgress = false;
-
-    [Header("场景条件")]
-    [SerializeField] private string requiredScene;
-    [SerializeField] private bool checkScene = false;
+    [SerializeField] private List<StoryCondition> conditions = new();
+    [SerializeField] private bool requireAll = true;
 
     [Header("交互设置")]
     [SerializeField] private bool showInteractPrompt = true;
@@ -122,27 +102,7 @@ public class InteractionGate : MonoBehaviour
         canInteract = EvaluateConditions();
     }
 
-    private bool EvaluateConditions()
-    {
-        if (gateMode == GateMode.Manual)
-        {
-            return canInteract;
-        }
-
-        bool shouldCheckProgress = gateMode == GateMode.ProgressBased || checkProgress;
-        bool shouldCheckScene = gateMode == GateMode.SceneBased || checkScene;
-
-        if (shouldCheckScene && !StoryConditionEvaluator.IsSceneLoaded(requiredScene))
-            return false;
-
-        if (shouldCheckProgress && !StoryConditionEvaluator.HasReachedProgress(progressKey, requiredProgress))
-            return false;
-
-        if (gateMode != GateMode.FlagBased)
-            return true;
-
-        return StoryConditionEvaluator.AreMet(requiredFlags, requireAllFlags);
-    }
+    private bool EvaluateConditions() => StoryConditionEvaluator.AreMet(conditions, requireAll);
 
     private void ExecuteSuccessActions()
     {

@@ -31,11 +31,6 @@ public class PlayerControl : MonoBehaviour, IPlayerRig
     public float airControlFactor = 0.8f;
     public float maxFallSpeed = 20f;
 
-    float zoomSensitivity = 2;
-    float minFov = 10;
-    float maxFov = 80;
-    float fov;
-    float defaultFov;
     #endregion
 
     Transform MainCamera;
@@ -96,12 +91,6 @@ public class PlayerControl : MonoBehaviour, IPlayerRig
     void Start()
     {
         RefreshReferences();
-
-        if (MainCamera != null)
-        {
-            fov = MainCamera.GetComponent<Camera>().fieldOfView;
-            defaultFov = fov;
-        }
 
         rigidbody = GetComponent<Rigidbody>();
         baseMoveSpeed = move_speed;
@@ -177,25 +166,6 @@ public class PlayerControl : MonoBehaviour, IPlayerRig
         HandleJump();
 
         move_speed = GameInput.Sprint.IsPressed() ? baseMoveSpeed * 2f : baseMoveSpeed;
-
-        #region 视角缩放
-        if (GameInput.ZoomIn.IsPressed())
-        {
-            fov -= zoomSensitivity * Time.deltaTime * 5f;
-            fov = Mathf.Clamp(fov, minFov, maxFov);
-        }
-        else if (GameInput.ZoomOut.IsPressed())
-        {
-            fov += zoomSensitivity * Time.deltaTime * 5f;
-            fov = Mathf.Clamp(fov, minFov, maxFov);
-        }
-        else
-        {
-            fov = Mathf.Lerp(fov, defaultFov, Time.deltaTime * 10f);
-        }
-        if (Camera.main != null)
-            Camera.main.fieldOfView = fov;
-        #endregion
 
         if (isGrounded)
             lastGroundedTime = Time.time;

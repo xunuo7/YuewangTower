@@ -155,7 +155,11 @@ public class BrushGestureHandler : MonoBehaviour
             float depth = viewCamera.WorldToViewportPoint(worldPoint).z;
             float height = viewCamera.orthographic ? 2f * viewCamera.orthographicSize :
                 2f * depth * Mathf.Tan(viewCamera.fieldOfView * Mathf.Deg2Rad * 0.5f);
-            currentLine.widthCurve = AnimationCurve.Constant(0f, 1f, 1f);
+            currentLine.widthCurve = new AnimationCurve(new Keyframe(0f, .25f),
+                new Keyframe(.18f, 1f), new Keyframe(.72f, .85f), new Keyframe(1f, .08f));
+            currentLine.numCapVertices = 3;
+            currentLine.numCornerVertices = 3;
+            currentLine.textureMode = LineTextureMode.Stretch;
             currentLine.widthMultiplier = height * lineWidthPixels / viewCamera.pixelHeight;
             lines.Add(currentLine);
         }

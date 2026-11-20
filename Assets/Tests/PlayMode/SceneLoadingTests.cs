@@ -1,10 +1,16 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
+using YuewangTower.Input;
 
 public class SceneLoadingTests
 {
@@ -56,6 +62,35 @@ public class SceneLoadingTests
             Assert.That(PlayModeTestUtilities.GetProperty<string>(manager, "CurrentSubScene"), Is.EqualTo("ChatScene"));
             Assert.That(PlayModeTestUtilities.GetProperty<int>(manager, "LoadedSceneCount"), Is.EqualTo(2));
             Assert.That(loadedSceneEvent, Is.EqualTo("ChatScene"));
+
+            var chat = PlayModeTestUtilities.FindComponent("ChatManager");
+            Assert.That(chat.isActiveAndEnabled, Is.True);
+            PlayModeTestUtilities.SetPrivateField<MonoBehaviour>(chat, "m_AliyunTTS", null);
+            var input = chat.GetType().GetField("inputField").GetValue(chat);
+            var text = input.GetType().GetProperty("text");
+            var sendButton = UnityEngine.Object.FindObjectsByType<Button>(FindObjectsSortMode.None)
+                .Single(button => Enumerable.Range(0, button.onClick.GetPersistentEventCount())
+                    .Any(i => button.onClick.GetPersistentTarget(i) == chat &&
+                        button.onClick.GetPersistentMethodName(i) == "SendData"));
+            var history = PlayModeTestUtilities.GetPrivateField<List<string>>(chat, "m_ChatHistory");
+
+            var jump = GameInput.Jump;
+            jump.ApplyBindingOverride(0, "<Keyboard>/k");
+            try
+            {
+                text.SetValue(input, "怎么跳？");
+                sendButton.onClick.Invoke();
+                Assert.That(history, Is.EqualTo(new[] { "怎么跳？", $"跳跃：按 {jump.GetBindingDisplayString()}。" }));
+                text.SetValue(input, "阿禾是谁？");
+                var submit = (UnityEvent<string>)input.GetType().GetProperty("onSubmit").GetValue(input);
+                submit.Invoke("阿禾是谁？");
+                Assert.That(history, Has.Count.EqualTo(4));
+                Assert.That(history[3], Is.EqualTo("这部分游戏背景资料暂未开放。"));
+            }
+            finally
+            {
+                jump.RemoveBindingOverride(0);
+            }
 
             PlayModeTestUtilities.InvokePublicMethod(manager, "ReturnToMainScene");
             yield return PlayModeTestUtilities.WaitForCondition(

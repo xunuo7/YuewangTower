@@ -190,14 +190,11 @@ public class BrushCombatTests
         GameObject wall = Create("PlacementSurface");
         wall.transform.position = new Vector3(0f, 0f, 5f);
         wall.AddComponent<BoxCollider>().size = new Vector3(3f, 3f, 0.2f);
-        GameObject template = Create("BombTemplate");
-        template.transform.position = Vector3.left * 100f;
         Component action = Add(Create("BombAction"), "BombAction");
-        Set(action, "bombPrefab", template);
         Physics.SyncTransforms();
         BrushGesture gesture = Stroke(new Vector3(-1f, 0f, 5f), new Vector3(1f, 0f, 5f));
         Assert.That(Call(action, "Execute", gesture), Is.True);
-        GameObject spawned = GameObject.Find("BombTemplate(Clone)");
+        GameObject spawned = GameObject.Find("BrushInkImpact");
         Assert.That(spawned, Is.Not.Null);
         objects.Add(spawned);
         Assert.That(spawned.transform.position.x, Is.EqualTo(0f).Within(0.01f));
@@ -208,22 +205,26 @@ public class BrushCombatTests
     }
 
     [UnityTest]
-    public IEnumerator Bomb_FusePausesAndExplosionDeduplicatesColliders()
+    public IEnumerator Bomb_ExplodesImmediatelyAndDeduplicatesColliders()
     {
-        int hits = 0;
-        BrushCombatTarget target = Target(new Vector3(0f, 0f, 1f), () => hits++);
-        target.gameObject.AddComponent<SphereCollider>().radius = 0.3f;
-        Component bomb = Add(Create("Bomb"), "BombScript");
-        Set(bomb, "explosionTime", 0.05f);
+        int hits = 0, excludedHits = 0;
+        GameObject wall = Create("PlacementSurface");
+        wall.transform.position = new Vector3(0f, 0f, 5f);
+        wall.AddComponent<BoxCollider>().size = new Vector3(3f, 3f, .2f);
+        BrushCombatTarget target = Target(new Vector3(0f, 0f, 3.9f), () => hits++);
+        target.gameObject.layer = 29;
+        target.gameObject.AddComponent<SphereCollider>().radius = .3f;
+        Target(new Vector3(.4f, 0f, 3.9f), () => excludedHits++).gameObject.layer = 28;
+        Component action = Add(Create("BombAction"), "BombAction");
+        Set(action, "targetLayers", (LayerMask)(1 << 29));
+        Set(action, "placementLayers", (LayerMask)1);
         Physics.SyncTransforms();
-        Time.timeScale = 0f;
-        yield return new WaitForSecondsRealtime(0.15f);
-        Assert.That(bomb != null, Is.True);
-        Assert.That(hits, Is.Zero);
-        Time.timeScale = 1f;
-        yield return new WaitForSeconds(0.15f);
-        Assert.That(bomb == null, Is.True);
-        Assert.That(hits, Is.EqualTo(1));
+        Assert.That(Call(action, "Execute", Stroke(new Vector3(-1f, 0f, 5f),
+            new Vector3(1f, 0f, 5f))), Is.True);
+        Assert.That(hits, Is.EqualTo(1), "Resume and submit must hit immediately, without a fuse or tween.");
+        Assert.That(excludedHits, Is.Zero);
+        yield return new WaitForSeconds(.15f);
+        Assert.That(hits, Is.EqualTo(1), "Compound colliders must not schedule a second explosion.");
     }
 }
 

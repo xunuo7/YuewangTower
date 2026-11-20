@@ -1,0 +1,78 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 17a17f25ecef4289a32c24a5e325d49f, type: 3}
+  m_Name: HorseMasterDialogue
+  m_EditorClassIdentifier: 
+  defaultDialogueFile: dialogues-hourse-before
+  variants:
+  - dialogueFile: dialogues-horse-rain
+    conditions:
+    - mode: 0
+      key: towerStory_completed
+      requiredValue: 1
+      requiredProgress: 1
+      description: 
+    - mode: 0
+      key: memory_horseRain
+      requiredValue: 0
+      requiredProgress: 1
+      description: 
+  - dialogueFile: dialogues-horse-recorded
+    conditions:
+    - mode: 0
+      key: memory_witnessesRecorded
+      requiredValue: 1
+      requiredProgress: 1
+      description: 
+  - dialogueFile: dialogues-horse-record
+    conditions:
+    - mode: 0
+      key: memory_letterDelivered
+      requiredValue: 1
+      requiredProgress: 1
+      description: 
+    - mode: 0
+      key: memory_potterHeard
+      requiredValue: 1
+      requiredProgress: 1
+      description: 
+    - mode: 0
+      key: memory_firstInscription
+      requiredValue: 1
+      requiredProgress: 1
+      description: 
+    - mode: 0
+      key: memory_secondInscription
+      requiredValue: 1
+      requiredProgress: 1
+      description: 
+  - dialogueFile: dialogues-horse-letter-delivered
+    conditions:
+    - mode: 0
+      key: memory_letterDelivered
+      requiredValue: 1
+      requiredProgress: 1
+      description: 
+  - dialogueFile: dialogues-horse-letter-held
+    conditions:
+    - mode: 0
+      key: memory_letterReceived
+      requiredValue: 1
+      requiredProgress: 1
+      description: 
+  - dialogueFile: dialogues-hourse-after
+    conditions:
+    - mode: 0
+      key: yuScene_completed
+      requiredValue: 1
+      requiredProgress: 1
+      description: 

@@ -477,7 +477,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &8406680660684278430
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1203,6 +1203,7 @@ GameObject:
   - component: {fileID: 5809862840517220150}
   - component: {fileID: 2828986989292583967}
   - component: {fileID: 2770159860273262177}
+  - component: {fileID: 6153893419623284401}
   m_Layer: 5
   m_Name: Canvas
   m_TagString: Untagged
@@ -1313,6 +1314,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::NpcInteractionPrompt
   panel: {fileID: 8325851852192933743}
   label: {fileID: 5444445789915227862}
+--- !u!114 &6153893419623284401
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6008863185931045205}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 850590a91995a0c4981a6200ef6a66d5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ChatSceneVisibilityManager
+  aiButton: {fileID: 3605240826961936697}
 --- !u!1 &6442933506372131134
 GameObject:
   m_ObjectHideFlags: 0

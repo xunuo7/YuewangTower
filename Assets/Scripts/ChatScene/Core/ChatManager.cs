@@ -4,7 +4,6 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
 using TMPro;
-using UnityEngine.Networking;
 
 public class ChatManager : MonoBehaviour
 {
@@ -12,7 +11,6 @@ public class ChatManager : MonoBehaviour
     [SerializeField] private GameObject m_ChatPanel;
     public TMP_InputField inputField;
     [SerializeField] private TMP_Text displayText;
-    [SerializeField] private Button m_CommitMsgBtn;
     #endregion
 
     #region 动画控制
@@ -32,7 +30,8 @@ public class ChatManager : MonoBehaviour
 
     #region 打字效果
     [SerializeField] private float m_WordWaitTime = 0.2f;
-    [SerializeField] private bool m_WriteState = false;
+    private Coroutine typing;
+    private bool waitingForReply;
     #endregion
 
     #region 消息显示
@@ -56,67 +55,48 @@ public class ChatManager : MonoBehaviour
 
     private void Awake()
     {
-        if (m_CommitMsgBtn != null)
-            m_CommitMsgBtn.onClick.AddListener(delegate { SendData(); });
         if (inputField != null)
             inputField.onSubmit.AddListener(delegate { SendData(); });
         RegistButtonEvent();
     }
 
-    public void SendData()
+    public void SendData() => SendData(inputField.text);
+
+    public void SendData(string question)
     {
+        if (waitingForReply || string.IsNullOrWhiteSpace(question)) return;
+        if (typing != null)
+        {
+            StopCoroutine(typing);
+            typing = null;
+        }
+        question = question.Trim();
+        inputField.text = "";
         SetAnimator("state", 1);
-        if (inputField.text.Equals(""))
-            return;
 
         if (m_CreateVoiceMode)
         {
-            CallBack(inputField.text);
-            inputField.text = "";
+            CallBack(question);
             return;
         }
 
-        m_ChatHistory.Add(inputField.text);
-        string _msg = inputField.text;
-
-        inputField.text = "";
-        displayText.text += $"\n<color={COLOR_VISITOR}>访客:</color> {_msg}\n";
+        m_ChatHistory.Add(question);
+        displayText.text += $"\n<color={COLOR_VISITOR}>访客:</color> {question}\n";
         m_PendingAiPrefix = $"<color={COLOR_LINGYU}>灵雨:</color> ";
         displayText.text += $"<color={COLOR_THINKING}>灵雨: 思考中...</color>";
-
-        DeepSeekDialogueManager.GetInstance().SendMessageToDeepSeek(_msg, CallBack);
-    }
-
-    public void SendData(string _postWord)
-    {
-        if (_postWord.Equals(""))
-            return;
-
-        if (m_CreateVoiceMode)
-        {
-            CallBack(_postWord);
-            inputField.text = "";
-            return;
-        }
-
-        m_ChatHistory.Add(_postWord);
-        string _msg = _postWord;
-
-        inputField.text = "";
-        displayText.text += $"\n<color={COLOR_VISITOR}>访客:</color> {_msg}\n";
-        m_PendingAiPrefix = $"<color={COLOR_LINGYU}>灵雨:</color> ";
-        displayText.text += $"<color={COLOR_THINKING}>灵雨: 思考中...</color>";
-
-        SetAnimator("state", 1);
-
-        DeepSeekDialogueManager.GetInstance().SendMessageToDeepSeek(_msg, CallBack);
+        waitingForReply = true;
+        DeepSeekDialogueManager.GetInstance().SendMessage(question, CallBack);
     }
 
     private void CallBack(string _response)
     {
+        if (this == null) return;
+        waitingForReply = false;
         if (string.IsNullOrEmpty(_response))
         {
-            displayText.text = displayText.text.Replace($"<color={COLOR_THINKING}>灵雨: 思考中...</color>", $"<color={COLOR_LINGYU}>灵雨:</color> 抱歉，未收到回复");
+            const string failure = "背景问答服务暂时未返回结果。";
+            displayText.text = displayText.text.Replace($"<color={COLOR_THINKING}>灵雨: 思考中...</color>", m_PendingAiPrefix + failure);
+            m_ChatHistory.Add(failure);
             SetAnimator("state", 0);
             return;
         }
@@ -215,26 +195,20 @@ public class ChatManager : MonoBehaviour
         if (_msg == "")
             return;
 
-        m_WriteState = true;
-        StartCoroutine(SetTextPerWord(_msg));
+        typing = StartCoroutine(SetTextPerWord(_msg));
     }
 
     private IEnumerator SetTextPerWord(string _msg)
     {
-        int currentPos = 0;
         displayText.text = m_PendingAiPrefix;
 
-        while (m_WriteState)
+        for (int currentPos = 1; currentPos <= _msg.Length; currentPos++)
         {
             yield return new WaitForSeconds(m_WordWaitTime);
-            currentPos++;
-            if (currentPos <= _msg.Length)
-            {
-                displayText.text = m_PendingAiPrefix + _msg.Substring(0, currentPos);
-            }
-            m_WriteState = currentPos < _msg.Length;
+            displayText.text = m_PendingAiPrefix + _msg.Substring(0, currentPos);
         }
 
+        typing = null;
         m_PendingAiPrefix = "";
         SetAnimator("state", 0);
     }

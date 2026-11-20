@@ -8,8 +8,10 @@ public class NPCGameStateManager : MonoBehaviour
     public static NPCGameStateManager Instance;
     public const string DefaultSaveKey = "YuewangTower.UnifiedSave.v1";
     private const string LegacySessionKey = "LastNPCSession";
+    private const string LegacyInTowerFlag = "inYueWangTower";
     private const string LegacyHorseKey = "HorseGameCompleted";
     private const int SaveVersion = 1;
+    private const int TowerLayoutRevision = 1;
     private const float AutosaveInterval = 10f;
 
     [SerializeField] private string saveKey = DefaultSaveKey;
@@ -40,6 +42,7 @@ public class NPCGameStateManager : MonoBehaviour
         public Quaternion rotation;
         public float lookPitch;
         public int towerLevel;
+        public int towerLayoutRevision;
     }
 
     [Serializable]
@@ -141,6 +144,7 @@ public class NPCGameStateManager : MonoBehaviour
         }
 
         IsSessionActive = false;
+        data.story.flags.RemoveAll(flag => flag.key == LegacyInTowerFlag);
         StoryProgressionManager.Instance.RestoreSnapshot(data.story);
         checkpoint = data.checkpoint;
         ApplyCheckpoint();
@@ -166,7 +170,8 @@ public class NPCGameStateManager : MonoBehaviour
             position = rig.Root.position,
             rotation = rig.Root.rotation,
             lookPitch = camera != null && camera.enabled ? camera.xRotation : checkpoint?.lookPitch ?? 0f,
-            towerLevel = TowerTeleportManager.Instance != null ? TowerTeleportManager.Instance.CurrentTowerLevel : 0
+            towerLevel = TowerTeleportManager.Instance != null ? TowerTeleportManager.Instance.CurrentTowerLevel : 0,
+            towerLayoutRevision = TowerLayoutRevision
         };
         dirty = true;
     }
@@ -174,25 +179,26 @@ public class NPCGameStateManager : MonoBehaviour
     private void ApplyCheckpoint()
     {
         IPlayerRig rig = PlayerRigService.Active;
+        var tower = TowerTeleportManager.Instance;
+        if (checkpoint.towerLevel > 0 && checkpoint.towerLayoutRevision < TowerLayoutRevision)
+        {
+            var relocatedSpawn = tower.GetDestination(checkpoint.towerLevel);
+            checkpoint.position = relocatedSpawn.position;
+            checkpoint.rotation = relocatedSpawn.rotation;
+            checkpoint.lookPitch = 0f;
+            checkpoint.towerLayoutRevision = TowerLayoutRevision;
+        }
         rig.SetPose(checkpoint.position, checkpoint.rotation);
         rig.ForceReset();
-        TowerTeleportManager.Instance.RestoreLevel(checkpoint.towerLevel);
+        tower.RestoreLevel(checkpoint.towerLevel);
         var camera = rig.ViewCamera != null ? rig.ViewCamera.GetComponent<PlayerCameraController>() : null;
-        if (camera != null)
-        {
-            camera.ForceReset(true);
-            camera.xRotation = checkpoint.lookPitch;
-            camera.transform.localRotation = Quaternion.Euler(checkpoint.lookPitch, 0f, 0f);
-        }
+        if (camera != null) camera.ForceReset(true, checkpoint.lookPitch);
     }
 
     public void SaveNow()
     {
         if (!IsSessionActive || checkpoint == null) return;
         var story = StoryProgressionManager.Instance.CaptureSnapshot();
-        // 在传送结束前退出时，持久化的楼内标记必须与保留的检查点匹配。
-        story.flags.RemoveAll(flag => flag.key == StoryFlagKeys.IN_YUEWANG_TOWER);
-        story.flags.Add(new StoryProgressSnapshot.FlagValue { key = StoryFlagKeys.IN_YUEWANG_TOWER, value = checkpoint.towerLevel > 0 });
         try
         {
             PlayerPrefs.SetString(saveKey, JsonUtility.ToJson(new SaveData { version = SaveVersion, story = story, checkpoint = checkpoint }));

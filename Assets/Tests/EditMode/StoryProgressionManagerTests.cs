@@ -28,6 +28,37 @@ public class StoryProgressionManagerTests
     }
 
     [Test]
+    public void DialogueCommit_ObserversSeeFinalChoicesInOneProgressUpdate()
+    {
+        const string resolved = "lamp_resolved";
+        const string lit = "lamp_lit";
+        int notifications = 0;
+        void Inspect()
+        {
+            notifications++;
+            Assert.That(manager.GetFlag(resolved), Is.True);
+            Assert.That(manager.GetFlag(lit), Is.True);
+        }
+
+        StoryProgressionManager.OnProgressChanged += Inspect;
+        try
+        {
+            manager.CommitDialogueFlags(
+                new[] { new StoryFlagChange { key = lit, value = false } },
+                new[]
+                {
+                    new StoryFlagChange { key = resolved, value = true },
+                    new StoryFlagChange { key = lit, value = true }
+                });
+            Assert.That(notifications, Is.EqualTo(1));
+        }
+        finally
+        {
+            StoryProgressionManager.OnProgressChanged -= Inspect;
+        }
+    }
+
+    [Test]
     public void SetFlag_ThenGetFlag_ReturnsUpdatedValue()
     {
         manager.SetFlag("test_flag", true);
@@ -41,18 +72,6 @@ public class StoryProgressionManagerTests
         manager.SetProgress("test_progress", 3);
 
         Assert.That(manager.GetProgress("test_progress"), Is.EqualTo(3));
-    }
-
-    [Test]
-    public void CheckCondition_SupportsBooleanAndIntegerValues()
-    {
-        manager.SetFlag("door_open", true);
-        manager.SetProgress("horse_game_score", 2);
-
-        Assert.That(manager.CheckCondition("door_open=true"), Is.True);
-        Assert.That(manager.CheckCondition("door_open=false"), Is.False);
-        Assert.That(manager.CheckCondition("horse_game_score=2"), Is.True);
-        Assert.That(manager.CheckCondition("horse_game_score=1"), Is.False);
     }
 
     [Test]

@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -5,10 +6,13 @@ using Newtonsoft.Json;
 
 public class DeepSeekDialogueManager : MonoBehaviour
 {
+    private const string ApiConfigResource = "AIConfig";
+    private const string GuidePrompt = "你是《越王楼》的向导灵雨。用简洁中文回答玩家的问题，只采用下方经游戏解锁的背景资料。资料不足就说明，勿编造剧情、操作键位或任务进度。";
     private string apiKey;
     private string apiUrl;
     private string modelName;
-    private int maxTokens = 1000;
+    private const int MaxTokens = 1000;
+    private GameGuideKnowledge knowledge;
 
     private static DeepSeekDialogueManager instance;
 
@@ -18,7 +22,6 @@ public class DeepSeekDialogueManager : MonoBehaviour
         {
             GameObject go = new GameObject("DeepSeekDialogueManager");
             instance = go.AddComponent<DeepSeekDialogueManager>();
-            DontDestroyOnLoad(go);
         }
         return instance;
     }
@@ -33,56 +36,74 @@ public class DeepSeekDialogueManager : MonoBehaviour
         instance = this;
         DontDestroyOnLoad(gameObject);
 
-        LoadConfig();
+        knowledge = GameGuideKnowledge.Load();
     }
 
-    private void LoadConfig()
+    private bool LoadConfig()
     {
-        TextAsset configFile = Resources.Load<TextAsset>("AIConfig");
-        if (configFile == null)
+        TextAsset configFile = Resources.Load<TextAsset>(ApiConfigResource);
+        try
         {
-            Debug.LogError("未找到 AIConfig.json，请从 AIConfig.example.json 复制并填入真实密钥");
+            var config = configFile == null ? null : JsonConvert.DeserializeObject<AIConfig>(configFile.text)?.deepseek;
+            if (config == null || string.IsNullOrWhiteSpace(config.apiKey) ||
+                string.IsNullOrWhiteSpace(config.modelName) ||
+                !Uri.TryCreate(config.apiUrl, UriKind.Absolute, out var endpoint) ||
+                (endpoint.Scheme != Uri.UriSchemeHttps && endpoint.Scheme != Uri.UriSchemeHttp))
+            {
+                Debug.LogWarning("AIConfig 的模型服务配置不完整");
+                return false;
+            }
+            apiKey = config.apiKey;
+            apiUrl = config.apiUrl;
+            modelName = config.modelName;
+            return true;
+        }
+        catch (JsonException)
+        {
+            Debug.LogWarning("AIConfig 的 JSON 格式错误");
+            return false;
+        }
+    }
+
+    public void SendMessage(string question, Action<string> onComplete)
+    {
+        if (knowledge == null)
+        {
+            onComplete?.Invoke("游戏知识库暂时无法读取。");
             return;
         }
 
-        AIConfig config = JsonConvert.DeserializeObject<AIConfig>(configFile.text);
-        if (config?.deepseek == null)
+        var (reply, background) = knowledge.Lookup(question);
+        if (reply != null)
         {
-            Debug.LogError("AIConfig.json 中缺少 deepseek 配置");
+            onComplete?.Invoke(reply);
             return;
         }
 
-        apiKey = config.deepseek.apiKey;
-        apiUrl = config.deepseek.apiUrl;
-        modelName = config.deepseek.modelName;
-
-        if (string.IsNullOrEmpty(apiKey))
+        if (apiKey == null && !LoadConfig())
         {
-            Debug.LogError("AIConfig.json 中 deepseek.apiKey 为空，请填入真实密钥");
+            onComplete?.Invoke("背景问答服务暂时不可用。");
+            return;
         }
+        StartCoroutine(PostRequest(question, background, onComplete));
     }
 
-    public void SendMessageToDeepSeek(string data, System.Action<string> onComplete)
-    {
-        StartCoroutine(PostRequest(data, onComplete));
-    }
-
-    private IEnumerator PostRequest(string message, System.Action<string> onComplete)
+    private IEnumerator PostRequest(string message, string background, Action<string> onComplete)
     {
         var requestBody = new
         {
             model = modelName,
-            max_tokens = maxTokens,
+            max_tokens = MaxTokens,
             messages = new[]
             {
+                new { role = "system", content = $"{GuidePrompt}\n\n已解锁的游戏资料\n{background}" },
                 new { role = "user", content = message }
             },
         };
 
         string jsonBody = JsonConvert.SerializeObject(requestBody);
-        Debug.Log("发送内容:" + jsonBody);
 
-        UnityWebRequest request = new UnityWebRequest(apiUrl, "POST");
+        using var request = new UnityWebRequest(apiUrl, "POST");
         byte[] bodyRaw = System.Text.Encoding.UTF8.GetBytes(jsonBody);
 
         request.uploadHandler = new UploadHandlerRaw(bodyRaw);
@@ -92,30 +113,24 @@ public class DeepSeekDialogueManager : MonoBehaviour
 
         yield return request.SendWebRequest();
 
-        if (request.result == UnityWebRequest.Result.ConnectionError || request.result == UnityWebRequest.Result.ProtocolError)
+        if (request.result != UnityWebRequest.Result.Success)
         {
-            Debug.LogError($"请求错误: {request.result}, Error: {request.error}, Response: {request.downloadHandler.text}");
+            Debug.LogWarning($"背景问答请求失败（HTTP {request.responseCode}）");
             onComplete?.Invoke(null);
+            yield break;
         }
-        else
-        {
-            string responseJson = request.downloadHandler.text;
-            Debug.Log("响应:" + responseJson);
 
-            var response = JsonConvert.DeserializeObject<DeepSeekResponse>(responseJson);
-            if (response != null && response.choices != null && response.choices.Length > 0)
-            {
-                string reply = response.choices[0].message.content;
-                Debug.Log("DeepSeek回复:" + reply);
-                onComplete?.Invoke(reply);
-            }
-            else
-            {
-                Debug.LogError("解析响应失败");
-                onComplete?.Invoke(null);
-            }
+        string reply = null;
+        try
+        {
+            var response = JsonConvert.DeserializeObject<DeepSeekResponse>(request.downloadHandler.text);
+            if (response?.choices?.Length > 0) reply = response.choices[0]?.message?.content;
         }
-        request.Dispose();
+        catch (JsonException)
+        {
+            Debug.LogWarning("背景问答响应格式错误");
+        }
+        onComplete?.Invoke(reply);
     }
 
     private class DeepSeekResponse

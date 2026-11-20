@@ -91,7 +91,6 @@ public class MenuButtonManager : MonoBehaviour
         {
             menuPanel.SetActive(false);
             GameFlowManager.Instance.StartGame();
-            FindFirstObjectByType<YueWangTowerInteraction>().ResumeFromCheckpoint();
         }
         else menuMessage.text = saves.LastError;
 
@@ -100,6 +99,7 @@ public class MenuButtonManager : MonoBehaviour
             SceneTransitionManager.Instance.FadeIn();
             yield return new WaitUntil(() => !SceneTransitionManager.Instance.IsFading);
         }
+        if (started && resume) FindFirstObjectByType<YueWangTowerInteraction>()?.ResumeFromCheckpoint();
         isStarting = false;
     }
 

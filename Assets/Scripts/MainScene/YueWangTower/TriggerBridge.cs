@@ -2,48 +2,33 @@ using UnityEngine;
 
 public class TriggerBridge : MonoBehaviour
 {
-    [SerializeField] private float checkRadius = 2f;
-    [SerializeField] private string targetTag = "Player";
-
-    private YueWangTowerInteraction cachedManager;
-    private bool isPlayerInRange = false;
-
-    private YueWangTowerInteraction GetManager()
-    {
-        if (cachedManager == null)
-        {
-            cachedManager = FindFirstObjectByType<YueWangTowerInteraction>();
-        }
-        return cachedManager;
-    }
+    [SerializeField] private int fromFloor;
+    [SerializeField] private int destinationFloor;
+    [SerializeField] private float checkRadius = 1.5f;
+    [SerializeField] private YueWangTowerInteraction ritual;
+    private bool wasInRange;
 
     private void Update()
     {
-        var manager = GetManager();
-        if (manager == null) return;
-
-        Collider[] hitColliders = Physics.OverlapSphere(transform.position, checkRadius);
-        bool playerFound = false;
-
-        foreach (var hit in hitColliders)
+        var tower = TowerTeleportManager.Instance;
+        if (tower == null || tower.CurrentTowerLevel != fromFloor)
         {
-            if (hit.CompareTag(targetTag))
-            {
-                playerFound = true;
-                break;
-            }
+            wasInRange = false;
+            return;
         }
+        if (!(GameFlowManager.Instance?.IsGameActive ?? false) ||
+            (SceneTransitionManager.Instance?.IsFading ?? false) || tower.IsTeleporting ||
+            PlayerControlGate.IsBlocked(PlayerControlChannel.Teleport)) return;
 
-        if (playerFound && !isPlayerInRange)
-        {
-            isPlayerInRange = true;
-            Debug.Log($"[TriggerBridge] {name} detected player in range");
-            manager.OnTriggerHit(gameObject);
-        }
-        else if (!playerFound && isPlayerInRange)
-        {
-            isPlayerInRange = false;
-        }
+        var player = PlayerRigService.Active;
+        bool inRange = player != null &&
+            (player.Root.position - transform.position).sqrMagnitude < checkRadius * checkRadius;
+        bool entered = inRange && !wasInRange;
+        wasInRange = inRange;
+        if (!entered) return;
+
+        if (ritual != null && (ritual.IsRunning || ritual.TryStartAtExit())) return;
+        tower.TryTeleport(destinationFloor);
     }
 
     private void OnDrawGizmosSelected()

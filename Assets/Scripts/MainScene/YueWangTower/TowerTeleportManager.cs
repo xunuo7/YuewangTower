@@ -11,81 +11,26 @@ public class TowerTeleportManager : MonoBehaviour
     [SerializeField] private Transform tower2SpawnPoint;
     [SerializeField] private Transform tower3SpawnPoint;
     [SerializeField] private Transform towerExitPoint;
-
-    [Header("过渡配置")]
     [SerializeField] private float teleportFadeDuration = 0.5f;
 
-    private int currentTowerLevel = 0;
-    private bool isTeleporting = false;
+    private Coroutine teleport;
+    public bool IsTeleporting { get; private set; }
+    public int CurrentTowerLevel { get; private set; }
 
-    public bool IsTeleporting => isTeleporting;
-    public int CurrentTowerLevel => currentTowerLevel;
-
-    public void RestoreLevel(int level) => currentTowerLevel = level;
+    public void RestoreLevel(int level) => CurrentTowerLevel = level;
 
     private void Awake()
     {
-        if (Instance == null)
-            Instance = this;
-        else
-            Destroy(gameObject);
+        if (Instance == null) Instance = this;
+        else Destroy(gameObject);
     }
 
     private void OnDisable()
     {
-        if (!isTeleporting)
-            return;
-
-        isTeleporting = false;
+        if (!IsTeleporting) return;
+        StopCoroutine(teleport);
+        IsTeleporting = false;
         PlayerControlGate.Release(PlayerControlSource.TowerTeleport);
-    }
-
-    public void TeleportToTower(int level)
-    {
-        if (PlayerControlGate.IsBlocked(PlayerControlChannel.Teleport))
-            return;
-
-        if (isTeleporting)
-        {
-            Debug.LogWarning("[TowerTeleport] 正在传送中，请稍后再试");
-            return;
-        }
-
-        Transform targetPoint = level switch
-        {
-            1 => tower1SpawnPoint,
-            2 => tower2SpawnPoint,
-            3 => tower3SpawnPoint,
-            _ => null
-        };
-
-        if (targetPoint == null)
-        {
-            Debug.LogError($"[TowerTeleport] 无效的塔层: {level}，或传送点未配置");
-            return;
-        }
-
-        StartCoroutine(TeleportRoutine(targetPoint, level));
-    }
-
-    public void TeleportToExit()
-    {
-        if (PlayerControlGate.IsBlocked(PlayerControlChannel.Teleport))
-            return;
-
-        if (isTeleporting)
-        {
-            Debug.LogWarning("[TowerTeleport] 正在传送中，请稍后再试");
-            return;
-        }
-
-        if (towerExitPoint == null)
-        {
-            Debug.LogError("[TowerTeleport] 塔外返回点未配置");
-            return;
-        }
-
-        StartCoroutine(TeleportRoutine(towerExitPoint, 0));
     }
 
     public void TeleportToFloor(int floor)
@@ -95,77 +40,70 @@ public class TowerTeleportManager : MonoBehaviour
             Debug.LogError($"[TowerTeleport] 无效的楼层: {floor}");
             return;
         }
-        TeleportToTower(floor);
+        TryTeleport(floor);
     }
 
-    private IEnumerator TeleportRoutine(Transform targetPoint, int targetLevel)
+    public void TeleportToExit() => TryTeleport(0);
+
+    internal bool TryTeleport(int level, Action onComplete = null)
     {
-        isTeleporting = true;
-        PlayerControlGate.Acquire(
-            PlayerControlSource.TowerTeleport,
+        if (IsTeleporting || PlayerControlGate.IsBlocked(PlayerControlChannel.Teleport)) return false;
+
+        Transform target = GetDestination(level);
+        if (target == null)
+        {
+            Debug.LogError($"[TowerTeleport] 无效的塔层: {level}，或传送点未配置");
+            return false;
+        }
+
+        var rig = PlayerRigService.Active;
+        if (rig == null) return false;
+        teleport = StartCoroutine(TeleportRoutine(rig, target, level, onComplete));
+        return true;
+    }
+
+    internal Transform GetDestination(int level) => level switch
+    {
+        0 => towerExitPoint,
+        1 => tower1SpawnPoint,
+        2 => tower2SpawnPoint,
+        3 => tower3SpawnPoint,
+        _ => null
+    };
+
+    private IEnumerator TeleportRoutine(IPlayerRig rig, Transform target, int level, Action onComplete)
+    {
+        IsTeleporting = true;
+        PlayerControlGate.Acquire(PlayerControlSource.TowerTeleport,
             PlayerControlChannel.Move | PlayerControlChannel.Look | PlayerControlChannel.Teleport);
 
-        if (SceneTransitionManager.Instance != null)
+        var transition = SceneTransitionManager.Instance;
+        if (transition != null)
         {
-            SceneTransitionManager.Instance.SetFadeDuration(teleportFadeDuration);
-            SceneTransitionManager.Instance.FadeOut();
-            while (SceneTransitionManager.Instance.IsFading)
-                yield return null;
+            transition.SetFadeDuration(teleportFadeDuration);
+            transition.FadeOut();
+            while (transition.IsFading) yield return null;
         }
-        else
+        else yield return new WaitForSeconds(teleportFadeDuration);
+
+        rig.SetPose(target.position, Quaternion.Euler(0, target.eulerAngles.y, 0));
+        rig.ForceReset();
+        var camera = rig.ViewCamera != null ? rig.ViewCamera.GetComponent<PlayerCameraController>() : null;
+        if (camera != null) camera.ForceReset(true);
+        CurrentTowerLevel = level;
+
+        if (transition != null)
         {
-            yield return new WaitForSeconds(teleportFadeDuration);
+            transition.FadeIn();
+            while (transition.IsFading) yield return null;
         }
+        else yield return null;
 
-        PlayerControl player = FindPlayer();
-        if (player != null)
-        {
-            Rigidbody rb = player.GetComponent<Rigidbody>();
-            if (rb != null)
-            {
-                rb.linearVelocity = Vector3.zero;
-                rb.angularVelocity = Vector3.zero;
-            }
-
-            player.transform.position = targetPoint.position;
-            Quaternion targetRotation = targetPoint.rotation;
-            targetRotation.eulerAngles = new Vector3(0, targetRotation.eulerAngles.y, 0);
-            player.transform.rotation = targetRotation;
-
-            Debug.Log($"[TowerTeleport] 玩家已传送到: {targetPoint.name}, 位置: {targetPoint.position}");
-        }
-
-        currentTowerLevel = targetLevel;
-
-        PlayerCameraController camCtrl = FindCameraController();
-        if (camCtrl != null)
-            camCtrl.ForceReset(true);
-
-        yield return new WaitForSeconds(0.1f);
-
-        if (SceneTransitionManager.Instance != null)
-        {
-            SceneTransitionManager.Instance.FadeIn();
-        }
-
-        isTeleporting = false;
+        IsTeleporting = false;
+        teleport = null;
         PlayerControlGate.Release(PlayerControlSource.TowerTeleport);
         NPCGameStateManager.Instance?.CaptureCheckpoint();
         NPCGameStateManager.Instance?.SaveNow();
-        Debug.Log($"[TowerTeleport] 传送完成，当前塔层: {currentTowerLevel}");
-    }
-
-    private PlayerControl FindPlayer()
-    {
-        PlayerControl player = FindFirstObjectByType<PlayerControl>();
-        if (player == null)
-            Debug.LogWarning("[TowerTeleport] 未找到PlayerControl");
-        return player;
-    }
-
-    private PlayerCameraController FindCameraController()
-    {
-        PlayerCameraController camCtrl = FindFirstObjectByType<PlayerCameraController>();
-        return camCtrl;
+        onComplete?.Invoke();
     }
 }

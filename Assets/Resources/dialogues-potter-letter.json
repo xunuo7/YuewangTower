@@ -20,12 +20,10 @@
           "text": "把旧信交给他",
           "roleName": "制陶师",
           "response": "多谢。我不求你替这封信改个结局。让我把她写过的字再读一遍，就好。",
-          "actions": [
+          "flags": [
             {
-              "type": 0,
-              "target": "memory_letterDelivered",
-              "value": "true",
-              "delay": 0
+              "key": "memory_letterDelivered",
+              "value": true
             }
           ]
         },
@@ -33,7 +31,7 @@
           "text": "先替他保管",
           "roleName": "制陶师",
           "response": "也好，等你准备好了再来。别让它淋雨，褪去的字已经够多了。",
-          "actions": []
+          "flags": []
         }
       ]
     },
@@ -47,12 +45,12 @@
       "conditions": [
         {
           "mode": 0,
-          "flagKey": "chinaScene_completed",
+          "key": "chinaScene_completed",
           "requiredValue": false
         },
         {
           "mode": 0,
-          "flagKey": "memory_potteryChoice",
+          "key": "memory_potteryChoice",
           "requiredValue": false
         }
       ]
@@ -63,12 +61,12 @@
       "conditions": [
         {
           "mode": 0,
-          "flagKey": "chinaScene_completed",
+          "key": "chinaScene_completed",
           "requiredValue": false
         },
         {
           "mode": 0,
-          "flagKey": "memory_potteryChoice",
+          "key": "memory_potteryChoice",
           "requiredValue": false
         }
       ]
@@ -79,12 +77,12 @@
       "conditions": [
         {
           "mode": 0,
-          "flagKey": "chinaScene_completed",
+          "key": "chinaScene_completed",
           "requiredValue": false
         },
         {
           "mode": 0,
-          "flagKey": "memory_potteryChoice",
+          "key": "memory_potteryChoice",
           "requiredValue": false
         }
       ]
@@ -97,18 +95,14 @@
           "text": "保留旧盏的裂纹",
           "roleName": "制陶师",
           "response": "你肯留下它？那就照着旧盏的样子做。有些裂纹，是我还记得她的证据。",
-          "actions": [
+          "flags": [
             {
-              "type": 0,
-              "target": "memory_potteryChoice",
-              "value": "true",
-              "delay": 0
+              "key": "memory_potteryChoice",
+              "value": true
             },
             {
-              "type": 0,
-              "target": "memory_keepCrack",
-              "value": "true",
-              "delay": 0
+              "key": "memory_keepCrack",
+              "value": true
             }
           ]
         },
@@ -116,18 +110,14 @@
           "text": "做一只完整的新盏",
           "roleName": "制陶师",
           "response": "也好，新盏可以盛新雨。我会把旧盏另收着；新东西不必替旧东西承担所有念想。",
-          "actions": [
+          "flags": [
             {
-              "type": 0,
-              "target": "memory_potteryChoice",
-              "value": "true",
-              "delay": 0
+              "key": "memory_potteryChoice",
+              "value": true
             },
             {
-              "type": 0,
-              "target": "memory_keepCrack",
-              "value": "false",
-              "delay": 0
+              "key": "memory_keepCrack",
+              "value": false
             }
           ]
         }
@@ -135,12 +125,12 @@
       "conditions": [
         {
           "mode": 0,
-          "flagKey": "chinaScene_completed",
+          "key": "chinaScene_completed",
           "requiredValue": false
         },
         {
           "mode": 0,
-          "flagKey": "memory_potteryChoice",
+          "key": "memory_potteryChoice",
           "requiredValue": false
         }
       ]
@@ -151,12 +141,12 @@
       "conditions": [
         {
           "mode": 0,
-          "flagKey": "chinaScene_completed",
+          "key": "chinaScene_completed",
           "requiredValue": false
         },
         {
           "mode": 0,
-          "flagKey": "memory_potteryChoice",
+          "key": "memory_potteryChoice",
           "requiredValue": false
         }
       ]
@@ -167,12 +157,12 @@
       "conditions": [
         {
           "mode": 0,
-          "flagKey": "chinaScene_completed",
+          "key": "chinaScene_completed",
           "requiredValue": false
         },
         {
           "mode": 0,
-          "flagKey": "memory_potteryChoice",
+          "key": "memory_potteryChoice",
           "requiredValue": true
         }
       ]
@@ -183,18 +173,18 @@
       "conditions": [
         {
           "mode": 0,
-          "flagKey": "memory_keepCrack",
+          "key": "memory_keepCrack",
           "requiredValue": true,
           "requiredProgress": 1
         },
         {
           "mode": 0,
-          "flagKey": "chinaScene_completed",
+          "key": "chinaScene_completed",
           "requiredValue": false
         },
         {
           "mode": 0,
-          "flagKey": "memory_potteryChoice",
+          "key": "memory_potteryChoice",
           "requiredValue": true
         }
       ]
@@ -205,18 +195,18 @@
       "conditions": [
         {
           "mode": 0,
-          "flagKey": "memory_keepCrack",
+          "key": "memory_keepCrack",
           "requiredValue": false,
           "requiredProgress": 1
         },
         {
           "mode": 0,
-          "flagKey": "chinaScene_completed",
+          "key": "chinaScene_completed",
           "requiredValue": false
         },
         {
           "mode": 0,
-          "flagKey": "memory_potteryChoice",
+          "key": "memory_potteryChoice",
           "requiredValue": true
         }
       ]
@@ -227,17 +217,17 @@
       "conditions": [
         {
           "mode": 0,
-          "flagKey": "chinaScene_completed",
+          "key": "chinaScene_completed",
           "requiredValue": false
         },
         {
           "mode": 0,
-          "flagKey": "memory_potteryChoice",
+          "key": "memory_potteryChoice",
           "requiredValue": true
         }
       ]
     }
   ],
-  "completionActions": [],
-  "suppressTraining": false
+  "suppressTraining": false,
+  "completionFlags": []
 }

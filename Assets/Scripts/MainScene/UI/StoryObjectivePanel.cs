@@ -35,15 +35,12 @@ public class StoryObjectivePanel : MonoBehaviour
         foreach (var objective in objectives) if (objective.IsCompleted) completed++;
         text.Append("<b>旅程目标</b>  ").Append(completed).Append('/').Append(objectives.Count).Append('\n');
         text.Append(story.GetActName(story.CurrentAct)).Append('\n');
-        bool trackingMain = false;
-        bool trackingSide = false;
+        var tracked = story.GetTrackedObjectives();
         foreach (var objective in objectives)
         {
             bool done = objective.IsCompleted;
-            bool current = !done && objective.IsAvailable && (objective.optional ? !trackingSide : !trackingMain);
+            bool current = objective == tracked.main || objective == tracked.side;
             if (!done && !current) continue;
-            if (current && !objective.optional) trackingMain = true;
-            if (current && objective.optional) trackingSide = true;
             if (done) text.Append("<size=75%>");
             text.Append(done ? "<color=#A6C9A1>已完成 · " : "<color=#E5C77C>进行中 · ");
             if (objective.optional) text.Append("支线：");

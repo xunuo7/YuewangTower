@@ -113,6 +113,80 @@ public class StoryExpansionTests
     }
 
     [UnityTest]
+    public IEnumerator TowerGate_RealInputAndWalkReachAllFloors()
+    {
+        var story = StoryProgressionManager.Instance;
+        story.SetFlag(StoryFlagKeys.YU_SCENE_COMPLETED, true);
+        var rig = PlayerRigService.Active;
+        var body = rig.Root.GetComponent<Rigidbody>();
+        var gate = PlayModeTestUtilities.FindComponent("InteractionGate");
+        var tower = PlayModeTestUtilities.FindComponent("TowerTeleportManager");
+        var map = PlayModeTestUtilities.FindComponent("TourDistrictMap").GetComponent<Canvas>();
+        yield return null;
+        Assert.That(map.enabled, Is.True, "室外游览时应显示小地图。");
+        PlayModeTestUtilities.SetPrivateField(tower, "teleportFadeDuration", .025f);
+        rig.Root.position = gate.transform.position + Vector3.back;
+        body.isKinematic = false;
+        Physics.SyncTransforms();
+        yield return new WaitForFixedUpdate();
+        yield return new WaitForFixedUpdate();
+        yield return Tap(Key.E);
+        yield return ArriveAt(1);
+        yield return null;
+        Assert.That(map.enabled, Is.False, "塔内不应继续显示室外舆图。");
+
+        yield return WalkUpTo(2);
+        yield return WalkUpTo(3);
+        Assert.That(Vector3.Distance(rig.Root.position, gate.transform.position), Is.GreaterThan(500f));
+
+        IEnumerator ArriveAt(int floor)
+        {
+            yield return PlayModeTestUtilities.WaitForCondition(() =>
+                PlayModeTestUtilities.GetProperty<int>(tower, "CurrentTowerLevel") == floor &&
+                !PlayModeTestUtilities.GetProperty<bool>(tower, "IsTeleporting"), 8f,
+                $"未通过现有传送流程抵达 {floor} 层，玩家位置 {rig.Root.position}。");
+        }
+
+        IEnumerator WalkUpTo(int floor)
+        {
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W));
+            yield return ArriveAt(floor);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return null;
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator TowerRitual_WaitsForExitTeleportBeforeAdvancing()
+    {
+        var tower = PlayModeTestUtilities.FindComponent("TowerTeleportManager");
+        var ritual = PlayModeTestUtilities.FindComponent("YueWangTowerInteraction");
+        var trigger = GameObject.Find("Trigger_Floor3Exit").transform;
+        PlayModeTestUtilities.SetPrivateField(ritual, "enableRainAfterCutscene2", false);
+        PlayModeTestUtilities.SetPrivateField(tower, "teleportFadeDuration", 0.6f);
+        PlayModeTestUtilities.InvokePublicMethod(tower, "RestoreLevel", 3);
+        PlayerRigService.Active.Root.position = trigger.position;
+        dialogue = PlayModeTestUtilities.GetPrivateField<MonoBehaviour>(ritual, "yueWangDialogues");
+        yield return PlayModeTestUtilities.WaitForCondition(
+            () => PlayModeTestUtilities.GetProperty<bool>(dialogue, "IsDialogueActive"), 5f, "三层出口未开启对话。");
+
+        yield return ReadUntilStop();
+        yield return Tap(Key.Escape);
+        var story = StoryProgressionManager.Instance;
+        Assert.That(story.GetFlag(StoryFlagKeys.YUEWANG_TALKED), Is.True);
+        Assert.That(PlayModeTestUtilities.GetProperty<bool>(tower, "IsTeleporting"), Is.True);
+        Assert.That(story.GetFlag(StoryFlagKeys.CUTSCENE2_TRIGGERED), Is.False);
+        yield return new WaitForSeconds(0.55f);
+        Assert.That(PlayModeTestUtilities.GetProperty<bool>(tower, "IsTeleporting"), Is.True);
+        Assert.That(story.GetFlag(StoryFlagKeys.CUTSCENE2_TRIGGERED), Is.False);
+
+        yield return PlayModeTestUtilities.WaitForCondition(
+            () => story.GetFlag(StoryFlagKeys.TOWER_STORY_COMPLETED), 5f, "离楼后祈丰流程未完成。");
+        Assert.That(PlayModeTestUtilities.GetProperty<int>(tower, "CurrentTowerLevel"), Is.Zero);
+        Assert.That(PlayModeTestUtilities.GetProperty<bool>(tower, "IsTeleporting"), Is.False);
+    }
+
+    [UnityTest]
     public IEnumerator ChoiceCancellation_DoesNotCommitStoryOrUnlockTraining()
     {
         yield return Open(Potter);

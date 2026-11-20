@@ -101,6 +101,42 @@ public class NpcProximityInteractionTests
     }
 
     [UnityTest]
+    public IEnumerator PerspectiveKey_ReusesMainCameraAndRestoresOverheadAfterDialogue()
+    {
+        var camera = PlayerRigService.Active.ViewCamera;
+        var model = player.Find("PlayerScholar").GetComponentInChildren<SkinnedMeshRenderer>();
+        Assert.That(camera.transform.parent, Is.EqualTo(player));
+        Assert.That(camera.orthographic, Is.True);
+        Assert.That(Vector3.Dot(camera.transform.forward, Vector3.down), Is.GreaterThan(0.7f));
+        Vector3 viewport = camera.WorldToViewportPoint(model.bounds.center);
+        Assert.That(viewport.x, Is.InRange(0.25f, 0.75f));
+        Assert.That(viewport.y, Is.InRange(0.25f, 0.75f));
+        Assert.That(viewport.z, Is.GreaterThan(camera.nearClipPlane));
+        Assert.That(model.forceRenderingOff, Is.False);
+
+        CursorController.SetUIMode(false);
+        Quaternion overheadRotation = camera.transform.rotation;
+        yield return Tap(Key.V);
+        Assert.That(PlayerRigService.Active.ViewCamera, Is.SameAs(camera));
+        Assert.That(camera.orthographic, Is.False);
+        Assert.That(model.forceRenderingOff, Is.True);
+
+        yield return Tap(Key.V);
+        Assert.That(camera.orthographic, Is.True);
+        Assert.That(model.forceRenderingOff, Is.False);
+        Assert.That(Quaternion.Angle(camera.transform.rotation, overheadRotation), Is.LessThan(0.1f));
+
+        yield return OpenTargetDialogue();
+        Assert.That(camera.orthographic, Is.False);
+        yield return Tap(Key.V);
+        yield return Tap(Key.Escape);
+        yield return PlayModeTestUtilities.WaitForCondition(
+            () => !PlayerControlGate.IsBlocked(PlayerControlChannel.Look), 5f, "退出对话后未恢复看向控制。");
+        Assert.That(camera.orthographic, Is.True);
+        Assert.That(Quaternion.Angle(camera.transform.rotation, overheadRotation), Is.LessThan(0.1f));
+    }
+
+    [UnityTest]
     public IEnumerator NearF_SelectsNearestNpcWithoutMouseAimAndOpensExistingDialogue()
     {
         Vector3 origin = new Vector3(10000f, 100f, 10000f);
@@ -377,10 +413,9 @@ public class NpcProximityInteractionTests
     public IEnumerator UnavailableCondition_ShowsReasonWithoutMovingCameraOrTakingControl()
     {
         MonoBehaviour bridge = target.GetComponents<MonoBehaviour>().Single(component => component.GetType().Name == "NPCDialogueStoryBridge");
-        PlayModeTestUtilities.SetPrivateField(bridge, "checkConditionsBeforeDialogue", true);
         PlayModeTestUtilities.SetPrivateField(bridge, "preConditions", new List<StoryCondition>
         {
-            new StoryCondition { mode = StoryConditionMode.Flag, flagKey = AvailabilityFlag, requiredValue = true }
+            new StoryCondition { mode = StoryConditionMode.Flag, key = AvailabilityFlag, requiredValue = true }
         });
         PlayModeTestUtilities.SetPrivateField<string>(bridge, "conditionsFailedDialogueFile", null);
         foreach (MonoBehaviour npc in npcs)

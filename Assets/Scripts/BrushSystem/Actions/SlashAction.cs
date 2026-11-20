@@ -45,8 +45,12 @@ public class SlashAction : MonoBehaviour, IBrushAction
                         target = hit.collider.GetComponentInParent<BrushCombatTarget>();
                         targetsByCollider.Add(hit.collider, target);
                     }
-                    if (target != null && hitTargets.Add(target))
-                        accepted |= target.ReceiveHit(BrushTechnique.Slash, hit.point);
+                    if (target != null && hitTargets.Add(target) && target.ReceiveHit(BrushTechnique.Slash, hit.point))
+                    {
+                        accepted = true;
+                        BrushInkEffect.Play(BrushTechnique.Slash, hit.point, .8f,
+                            camera.transform.right * direction.x + camera.transform.up * direction.y);
+                    }
                 }
             }
         }

@@ -61,7 +61,11 @@ public class RepairAction : MonoBehaviour, IBrushAction
                 { valid = false; break; }
             }
             if (valid && target.HitTarget.ReceiveHit(BrushTechnique.Repair, (target.WorldStart + target.WorldEnd) * .5f))
+            {
                 repaired.Add(target);
+                BrushInkEffect.Play(BrushTechnique.Repair, (target.WorldStart + target.WorldEnd) * .5f,
+                    Vector3.Distance(target.WorldStart, target.WorldEnd) * .5f, target.WorldEnd - target.WorldStart);
+            }
         }
         return repaired.Count > 0;
     }

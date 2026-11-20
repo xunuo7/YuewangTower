@@ -28,6 +28,7 @@ public class BrushGameManager : MonoBehaviour
 
     private BrushGestureHandler gestureHandler;
     private Camera mainCamera;
+    private PlayerCameraController borrowedCamera;
     private int defaultCullingMask;
     private DG.Tweening.Tween boardTiltTween;
     private DG.Tweening.Tween volumeTween;
@@ -78,6 +79,12 @@ public class BrushGameManager : MonoBehaviour
             PlayerControlChannel.Interact | PlayerControlChannel.Teleport);
         GameFlowManager.Instance.PauseGame(PlayerControlSource.Brush);
         CameraShake.Stop(mainCamera);
+        if (mainCamera.orthographic && mainCamera.TryGetComponent<PlayerCameraController>(out var controller) &&
+            controller.isActiveAndEnabled)
+        {
+            borrowedCamera = controller;
+            borrowedCamera.UseBrushView();
+        }
         defaultCullingMask = mainCamera.cullingMask;
         mainCamera.cullingMask &= ~worldLayersToHide;
 
@@ -124,6 +131,8 @@ public class BrushGameManager : MonoBehaviour
         captureRoutine = null;
         if (snapshotCamera != null) snapshotCamera.gameObject.SetActive(false);
         if (wasDrawing && mainCamera != null) mainCamera.cullingMask = defaultCullingMask;
+        if (borrowedCamera != null) borrowedCamera.RestoreGameplayView();
+        borrowedCamera = null;
         IsDrawing = false;
         boardTiltTween?.Kill();
         volumeTween?.Kill();

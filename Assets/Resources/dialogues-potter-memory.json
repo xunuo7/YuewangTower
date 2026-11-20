@@ -6,7 +6,7 @@
       "conditions": [
         {
           "mode": 0,
-          "flagKey": "memory_potteryChoice",
+          "key": "memory_potteryChoice",
           "requiredValue": false
         }
       ]
@@ -17,7 +17,7 @@
       "conditions": [
         {
           "mode": 0,
-          "flagKey": "memory_keepCrack",
+          "key": "memory_keepCrack",
           "requiredValue": true,
           "requiredProgress": 1
         }
@@ -29,13 +29,13 @@
       "conditions": [
         {
           "mode": 0,
-          "flagKey": "memory_keepCrack",
+          "key": "memory_keepCrack",
           "requiredValue": false,
           "requiredProgress": 1
         },
         {
           "mode": 0,
-          "flagKey": "memory_potteryChoice",
+          "key": "memory_potteryChoice",
           "requiredValue": true
         }
       ]
@@ -60,18 +60,14 @@
           "text": "等你愿意，再点亮",
           "roleName": "制陶师",
           "response": "那就让它先暗着吧。多谢你没有替我决定。我今天能把她的名字说完，已经很好了。",
-          "actions": [
+          "flags": [
             {
-              "type": 0,
-              "target": "memory_lampResolved",
-              "value": "true",
-              "delay": 0
+              "key": "memory_lampResolved",
+              "value": true
             },
             {
-              "type": 0,
-              "target": "memory_lampLit",
-              "value": "false",
-              "delay": 0
+              "key": "memory_lampLit",
+              "value": false
             }
           ]
         },
@@ -79,18 +75,14 @@
           "text": "我陪你，一起点亮",
           "roleName": "制陶师",
           "response": "好，你陪我。阿禾若看见这盏灯，也会认得回家的路。我点灯，不是为了忘记她。",
-          "actions": [
+          "flags": [
             {
-              "type": 0,
-              "target": "memory_lampResolved",
-              "value": "true",
-              "delay": 0
+              "key": "memory_lampResolved",
+              "value": true
             },
             {
-              "type": 0,
-              "target": "memory_lampLit",
-              "value": "true",
-              "delay": 0
+              "key": "memory_lampLit",
+              "value": true
             }
           ]
         }
@@ -101,13 +93,11 @@
       "content": "你做的第一只歪碗，我也摆出来了。它歪得很有精神，阿禾见了，大概会先笑我这个师父。"
     }
   ],
-  "completionActions": [
+  "suppressTraining": true,
+  "completionFlags": [
     {
-      "type": 0,
-      "target": "memory_potterHeard",
-      "value": "true",
-      "delay": 0
+      "key": "memory_potterHeard",
+      "value": true
     }
-  ],
-  "suppressTraining": true
+  ]
 }

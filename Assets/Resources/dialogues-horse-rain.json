@@ -13,13 +13,11 @@
       "content": "墨还在往城中聚。若它真会化成什么东西，记住：小七还在等一个回答。"
     }
   ],
-  "completionActions": [
+  "suppressTraining": true,
+  "completionFlags": [
     {
-      "type": 0,
-      "target": "memory_horseRain",
-      "value": "true",
-      "delay": 0
+      "key": "memory_horseRain",
+      "value": true
     }
-  ],
-  "suppressTraining": true
+  ]
 }

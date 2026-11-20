@@ -1,4 +1,5 @@
 using System;
+using UnityEngine.Serialization;
 
 public enum StoryConditionMode
 {
@@ -11,7 +12,7 @@ public enum StoryConditionMode
 public class StoryCondition
 {
     public StoryConditionMode mode;
-    public string flagKey;
+    [FormerlySerializedAs("flagKey")] public string key;
     public bool requiredValue;
     public int requiredProgress = 1;
     public string description;
@@ -33,6 +34,14 @@ public class StoryAction
 {
     public StoryActionType type;
     public string target;
-    public string value;
+    public bool flagValue;
+    public int number;
     public float delay;
+}
+
+[Serializable]
+public class StoryFlagChange
+{
+    public string key;
+    public bool value;
 }

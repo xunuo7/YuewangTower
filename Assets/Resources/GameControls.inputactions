@@ -7,6 +7,15 @@
             "id": "ee995930-7115-4598-8625-2655b0e56c2b",
             "actions": [
                 {
+                    "name": "TogglePerspective",
+                    "type": "Button",
+                    "id": "e661cc710477412bb999c5aa09cf00e2",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
                     "name": "Move",
                     "type": "Value",
                     "id": "f9fc648b-72ba-4522-a87a-69c3c3186b4d",
@@ -197,6 +206,17 @@
                 }
             ],
             "bindings": [
+                {
+                    "name": "",
+                    "id": "bbc1fef308fd452799cce2a4e066f279",
+                    "path": "<Keyboard>/v",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "TogglePerspective",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
                 {
                     "name": "WASD",
                     "id": "453ae53c-135a-4894-89e5-93fc509cc0d6",

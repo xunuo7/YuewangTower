@@ -9,6 +9,6 @@
       "content": "豆包今天终于肯朝旧驿路迈一步了。别笑，一步也算数。"
     }
   ],
-  "completionActions": [],
-  "suppressTraining": true
+  "suppressTraining": true,
+  "completionFlags": []
 }

@@ -5,6 +5,7 @@ using System.Collections.Generic;
 [Serializable]
 public class StoryObjective
 {
+    public string id;
     public string title;
     public string instruction;
     public bool optional;

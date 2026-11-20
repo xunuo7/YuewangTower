@@ -52,18 +52,40 @@ public class MainSceneSmokeTests
         MonoBehaviour gate = PlayModeTestUtilities.FindComponent("InteractionGate");
         Assert.That(gate, Is.Not.Null, "MainScene 未找到 InteractionGate。");
 
-        var conditions = PlayModeTestUtilities.GetPrivateField<System.Collections.IList>(gate, "requiredFlags");
-        Assert.That(conditions, Is.Not.Null, "requiredFlags 未序列化。");
-        Assert.That(conditions.Count, Is.EqualTo(1), "requiredFlags 数据丢失。");
+        var conditions = PlayModeTestUtilities.GetPrivateField<System.Collections.IList>(gate, "conditions");
+        Assert.That(conditions, Is.Not.Null, "conditions 未序列化。");
+        Assert.That(conditions.Count, Is.EqualTo(1), "conditions 数据丢失。");
         StoryCondition condition = (StoryCondition)conditions[0];
-        Assert.That(condition.flagKey, Is.EqualTo("yuScene_completed"));
+        Assert.That(condition.key, Is.EqualTo("yuScene_completed"));
         Assert.That(condition.requiredValue, Is.True);
 
         var actions = PlayModeTestUtilities.GetPrivateField<System.Collections.IList>(gate, "successActions");
         Assert.That(actions, Is.Not.Null, "successActions 未序列化。");
-        Assert.That(actions.Count, Is.EqualTo(2), "successActions 数据丢失。");
-        Assert.That(((StoryAction)actions[0]).type, Is.EqualTo(StoryActionType.SetFlag));
-        Assert.That(((StoryAction)actions[1]).type, Is.EqualTo(StoryActionType.Teleport));
+        Assert.That(actions.Count, Is.EqualTo(1), "successActions 数据丢失。");
+        var teleport = (StoryAction)actions[0];
+        Assert.That(teleport.type, Is.EqualTo(StoryActionType.Teleport));
+        Assert.That(teleport.number, Is.EqualTo(1));
+    }
+
+    [UnityTest]
+    public IEnumerator Conditions_UseTheSameEvaluatorForFlagsAndProgress()
+    {
+        yield return PlayModeTestUtilities.LoadFreshMainScene();
+        var manager = StoryProgressionManager.Instance;
+        manager.SetFlag("door_open", true);
+        manager.SetProgress("horse_game_score", 2);
+        var flag = new StoryCondition { key = "door_open", requiredValue = true };
+        var progress = new StoryCondition
+        {
+            mode = StoryConditionMode.Progress,
+            key = "horse_game_score",
+            requiredProgress = 2
+        };
+
+        Assert.That(StoryConditionEvaluator.AreMet(new[] { flag, progress }, true), Is.True);
+        progress.requiredProgress = 3;
+        Assert.That(StoryConditionEvaluator.AreMet(new[] { flag, progress }, true), Is.False);
+        Assert.That(StoryConditionEvaluator.AreMet(new[] { flag, progress }, false), Is.True);
     }
 
     [UnityTest]
