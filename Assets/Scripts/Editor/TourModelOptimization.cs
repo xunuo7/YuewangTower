@@ -107,7 +107,7 @@ internal static class TourModelOptimization
         return indices / 3;
     }
 
-    private static Mesh BakeMesh(Mesh source, int level, string meshName, bool distanceLods)
+    internal static Mesh BakeMesh(Mesh source, int level, string meshName, bool distanceLods)
     {
         var indexedLods = Object.Instantiate(source);
         MeshLodUtility.GenerateMeshLods(indexedLods, level);

@@ -101,13 +101,16 @@ public class NpcProximityInteractionTests
     }
 
     [UnityTest]
-    public IEnumerator PerspectiveKey_ReusesMainCameraAndRestoresOverheadAfterDialogue()
+    public IEnumerator PerspectiveKey_ReusesMainCameraAndRestoresFollowViewAfterDialogue()
     {
         var camera = PlayerRigService.Active.ViewCamera;
         var model = player.Find("PlayerScholar").GetComponentInChildren<SkinnedMeshRenderer>();
         Assert.That(camera.transform.parent, Is.EqualTo(player));
-        Assert.That(camera.orthographic, Is.True);
-        Assert.That(Vector3.Dot(camera.transform.forward, Vector3.down), Is.GreaterThan(0.7f));
+        Assert.That(camera.orthographic, Is.False);
+        Vector3 offset = player.InverseTransformPoint(camera.transform.position);
+        Assert.That(offset.y, Is.InRange(.7f, 1.5f));
+        Assert.That(offset.z, Is.InRange(-3f, -2f));
+        Assert.That(Vector3.Dot(camera.transform.forward, Vector3.down), Is.InRange(.1f, .3f));
         Vector3 viewport = camera.WorldToViewportPoint(model.bounds.center);
         Assert.That(viewport.x, Is.InRange(0.25f, 0.75f));
         Assert.That(viewport.y, Is.InRange(0.25f, 0.75f));
@@ -115,16 +118,16 @@ public class NpcProximityInteractionTests
         Assert.That(model.forceRenderingOff, Is.False);
 
         CursorController.SetUIMode(false);
-        Quaternion overheadRotation = camera.transform.rotation;
+        Quaternion followRotation = camera.transform.rotation;
         yield return Tap(Key.V);
         Assert.That(PlayerRigService.Active.ViewCamera, Is.SameAs(camera));
         Assert.That(camera.orthographic, Is.False);
         Assert.That(model.forceRenderingOff, Is.True);
 
         yield return Tap(Key.V);
-        Assert.That(camera.orthographic, Is.True);
+        Assert.That(camera.orthographic, Is.False);
         Assert.That(model.forceRenderingOff, Is.False);
-        Assert.That(Quaternion.Angle(camera.transform.rotation, overheadRotation), Is.LessThan(0.1f));
+        Assert.That(Quaternion.Angle(camera.transform.rotation, followRotation), Is.LessThan(0.1f));
 
         yield return OpenTargetDialogue();
         Assert.That(camera.orthographic, Is.False);
@@ -132,8 +135,40 @@ public class NpcProximityInteractionTests
         yield return Tap(Key.Escape);
         yield return PlayModeTestUtilities.WaitForCondition(
             () => !PlayerControlGate.IsBlocked(PlayerControlChannel.Look), 5f, "退出对话后未恢复看向控制。");
-        Assert.That(camera.orthographic, Is.True);
-        Assert.That(Quaternion.Angle(camera.transform.rotation, overheadRotation), Is.LessThan(0.1f));
+        Assert.That(camera.orthographic, Is.False);
+        Assert.That(model.forceRenderingOff, Is.False);
+        Assert.That(Quaternion.Angle(camera.transform.rotation, followRotation), Is.LessThan(0.1f));
+    }
+
+    [UnityTest]
+    public IEnumerator FollowCamera_AvoidsCourtyardPillarsAndKeepsShedRoofsSolid()
+    {
+        var camera = PlayerRigService.Active.ViewCamera;
+        var courtyards = GameObject.Find("游览区地编").transform.Find("制陶坊与御马院");
+        foreach (string path in new[] { "制陶作坊/陶器棚", "御马院/马厩" })
+        {
+            Transform shed = courtyards.Find(path);
+            var pillar = shed.GetComponentsInChildren<BoxCollider>().Where(collider => collider.name == "木柱")
+                .OrderBy(collider => collider.bounds.center.z)
+                .ThenByDescending(collider => collider.bounds.center.x).First();
+            var roof = shed.GetComponentInChildren<MeshCollider>();
+            var underside = roof.transform.parent.Find("檐下梁").GetComponent<BoxCollider>();
+            Assert.That(roof.Raycast(new Ray(roof.bounds.center + Vector3.up * 8f, Vector3.down), out _, 12f), Is.True);
+            Assert.That(underside.Raycast(new Ray(underside.bounds.center - Vector3.up * 5f, Vector3.up), out _, 7f), Is.True);
+
+            Vector3 nearPillar = pillar.bounds.center + Vector3.forward * 2.5f;
+            nearPillar.y = pillar.bounds.max.y - 1.8f;
+            player.SetPositionAndRotation(nearPillar, Quaternion.identity);
+            Physics.SyncTransforms();
+            yield return null;
+            yield return null;
+            Assert.That(camera.transform.position.z, Is.GreaterThan(pillar.bounds.max.z));
+            Assert.That(camera.transform.position.z, Is.LessThan(player.position.z - 1f));
+        }
+
+        player.position += Vector3.right * 150f;
+        yield return PlayModeTestUtilities.WaitForCondition(
+            () => camera.transform.localPosition.z < -2.55f, 3f, "相机离开障碍后未恢复跟随距离。");
     }
 
     [UnityTest]

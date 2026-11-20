@@ -7,6 +7,8 @@ public static class CameraShake
     private static Tweener activeTween;
     private static Vector3 restingLocalPosition;
 
+    public static bool IsShaking(Camera camera) => activeCamera == camera;
+
     public static void Shake(float duration = 0.3f, float strength = 0.5f)
     {
         Stop();

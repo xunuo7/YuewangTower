@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Collections.Generic;
+using Unity.Collections;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -15,15 +16,31 @@ public static class TourDistrictAuthoring
 {
     private const string MainScenePath = "Assets/Scenes/MainScene.unity";
     private const string ArtPath = "Assets/Art/TourPreview";
+    private const string MapLabelMaterialPath = ArtPath + "/TourDistrictMapLabels.mat";
+    private const string MapTexturePath = ArtPath + "/TourDistrictMap.png";
     private const string GeometryPath = ArtPath + "/TourDistrictGeometry.asset";
     private const string ModelMeshPath = ArtPath + "/TourDistrictModelMeshes.asset";
     private const string GateModel = ArtPath + "/Landmarks/EntranceGate.glb";
     private const string BannerModel = ArtPath + "/Landmarks/Banner.glb";
     private const string BridgeModel = ArtPath + "/Landmarks/BridgeArch.glb";
     private const string BridgeLanternModel = ArtPath + "/Landmarks/BridgeLantern.glb";
+    private const string BoundaryWallModel = ArtPath + "/Landmarks/BoundaryWall.glb";
+    private const string BoundaryWallMesh = ArtPath + "/Landmarks/BoundaryWallMesh.asset";
     private const string RockPack = ArtPath + "/RockFREE";
     private const string DistrictName = "游览区地编";
+    private const string BoundaryName = "游览区外围城墙";
     private const string InteriorName = "离图塔内空间";
+    private const string CourtyardsName = "制陶坊与御马院";
+    private const string PotteryHallName = "单层殿";
+    private const string RidingHallName = "双层阁B";
+    private const string TowerName = "越王楼";
+    private const string TowerPlaqueName = "平面.065";
+    private const string TowerShellName = "平面.208";
+    private const string TowerWallGroupName = "一层门廊四面墙";
+    private const string PlaqueDetailsName = "越王楼牌匾";
+    private const string PlaqueFontPath = "Assets/Fonts/STXINWEI SDF.asset";
+    private const string EavesSuffix = "青瓦曲檐";
+    private const string EavesBeamName = "檐下梁";
     private const float Ground = 10.08f;
     private const float Plateau = 13.25f;
     private const float WaterHeight = 9.15f;
@@ -35,7 +52,7 @@ public static class TourDistrictAuthoring
     private const string HorseCoat = "Assets/Art/Materials/YuScene/HORBODY.mat";
     private static readonly Vector3 Center = new(550f, 0f, 512f);
     private static readonly Vector2 MapCenter = new(6f, -9f);
-    private const float MapRadius = 152f;
+    private const float MapRadius = 163f;
     private static readonly Vector2 PondCenter = new(88f, 37f);
     private static readonly Vector2 PondRadius = new(32f, 49f);
     private static readonly Vector2[] WestLoop =
@@ -57,6 +74,13 @@ public static class TourDistrictAuthoring
     {
         new(107,4),new(113,4),new(121,16),new(129,34),new(125,55),new(118,73),
         new(101,89),new(82,93),new(68,85),new(61,68),new(58,49),new(61,34)
+    };
+    private static readonly Vector2[] Boundary =
+    {
+        new(-42,-147), new(36,-147), new(80,-124), new(116,-94), new(140,-54),
+        new(150,-4), new(142,47), new(127,78), new(98,105), new(52,124),
+        new(-19,124), new(-70,116), new(-106,88), new(-130,46), new(-142,-16),
+        new(-131,-68), new(-100,-110), new(-65,-132)
     };
     private enum SurfacePattern { Ground, Paving, Stone, Wood, Tile, Water }
 
@@ -104,9 +128,9 @@ public static class TourDistrictAuthoring
         RenderSettings.fogColor = new Color32(195,191,172,255);
         AddRoutes(paths, terrain, paving, stone, earth, groundLayer);
 
-        var tower = buildings.Find("越王楼");
-        var hall = buildings.Find("单层殿");
-        var ridingHall = buildings.Find("双层阁B");
+        var tower = buildings.Find(TowerName);
+        var hall = buildings.Find(PotteryHallName);
+        var ridingHall = buildings.Find(RidingHallName);
         var waterfront = buildings.Find("亭子");
         var westPavilion = buildings.Find("亭子 (1)");
         var eastPavilion = (GameObject)PrefabUtility.InstantiatePrefab(PrefabUtility.GetCorrespondingObjectFromSource(
@@ -142,7 +166,7 @@ public static class TourDistrictAuthoring
         Gatehouse(paths, gateModel, wood, roof, stone, lantern);
         var rockMeshes = BuildRockMeshes();
         Pond(district, bridgeModel, bridgeLanternModel, water, stone, rock, lotus, petal, rockMeshes, groundLayer);
-        var courtyards = Group(district, "制陶坊与御马院");
+        var courtyards = Group(district, CourtyardsName);
         Courtyards(courtyards, wood, roof, plaster, stone, ochre, porcelain);
         Fence(district, new[] { new Vector2(-5.95f,-94), new(-39,-86), new(-63,-78), new(-88,-67), new(-101,-43),
             new(-102,-14), new(-91,12), new(-68,33), new(-53,46) }, plaster, roof);
@@ -162,10 +186,12 @@ public static class TourDistrictAuthoring
         AxisDetails(paths, bannerModel, stone, lantern);
 
         PlantGardens(planting, terrain, rockPrefabs);
+        AddTourBoundary(district, terrain);
         var towerRooms = BindInteriors(groundLayer, rootHeight, stone, wood, lantern);
         SetTourObjectives();
         ValidateWalkways(groundLayer, terrain);
         TourModelOptimization.Bake(exteriorBuildings, towerRooms, ModelMeshPath);
+        UpdateTowerAndCourtyardDetails(buildings, courtyards, wood, lantern);
         AddMiniMap(district, buildings, gate.transform);
         AssetDatabase.SaveAssets();
         EditorSceneManager.MarkSceneDirty(scene);
@@ -650,6 +676,102 @@ public static class TourDistrictAuthoring
         }
     }
 
+    [MenuItem("Tools/YuewangTower/Update Tour Boundary")]
+    public static void RefreshTourBoundary()
+    {
+        var scene = EditorSceneManager.GetActiveScene();
+        if (Application.isBatchMode && scene.path != MainScenePath) scene = EditorSceneManager.OpenScene(MainScenePath);
+        if (scene.path != MainScenePath) throw new InvalidOperationException("请先打开 MainScene。");
+        var district = GameObject.Find(DistrictName).transform;
+        var terrain = GameObject.Find("Terrain").GetComponent<Terrain>();
+        AddTourBoundary(district, terrain);
+        BakeMiniMapTexture(At(MapCenter, 0f));
+        var map = new SerializedObject(district.GetComponentInChildren<TourDistrictMap>(true));
+        map.FindProperty("worldRadius").floatValue = MapRadius;
+        map.ApplyModifiedPropertiesWithoutUndo();
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+    }
+
+    private static void AddTourBoundary(Transform district, Terrain terrain)
+    {
+        const float wallHeight = 8.8f;
+        const float wallDepth = 3.2f;
+        const float buriedCollision = .9f;
+        const float collisionHeight = 10.6f;
+        const float maxSectionLength = 13f;
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(BoundaryWallModel);
+        if (prefab == null) throw new InvalidOperationException("城墙 GLB 尚未导入。");
+        var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(BoundaryWallMesh);
+        if (mesh == null)
+        {
+            var source = prefab.GetComponentInChildren<MeshFilter>().sharedMesh;
+            mesh = TourModelOptimization.BakeMesh(source, 2, BoundaryName, true);
+            AssetDatabase.CreateAsset(mesh, BoundaryWallMesh);
+        }
+
+        var oldBoundary = district.Find(BoundaryName);
+        if (oldBoundary != null) UnityEngine.Object.DestroyImmediate(oldBoundary.gameObject);
+        var boundary = Group(district, BoundaryName);
+        var probes = new List<(BoxCollider Collider, Vector3 Start, Vector3 End, Vector3 Normal)>();
+        for (int i = 0; i < Boundary.Length; i++)
+        {
+            Vector2 a = Boundary[i];
+            Vector2 b = Boundary[(i + 1) % Boundary.Length];
+            int count = Mathf.CeilToInt(Vector2.Distance(a, b) / maxSectionLength);
+            for (int section = 0; section < count; section++)
+            {
+                var start = GroundPoint(Vector2.Lerp(a, b, section / (float)count));
+                var end = GroundPoint(Vector2.Lerp(a, b, (section + 1f) / count));
+                Vector3 center = (start + end) * .5f;
+                float midHeight = terrain.SampleHeight(center) + terrain.transform.position.y;
+                Vector3 basePoint = center - Vector3.up * (Mathf.Max(0f, center.y - midHeight) + .45f);
+                Vector3 direction = (end - start).normalized;
+                Vector3 normal = Vector3.Cross(direction, Vector3.up).normalized;
+                float length = Vector3.Distance(start, end);
+                var wall = PlaceLandmark(prefab, boundary, $"城墙 {probes.Count + 1:00}", basePoint,
+                    new(length + .85f, wallHeight, wallDepth), 0f);
+                var localBase = wall.InverseTransformPoint(basePoint);
+                wall.rotation = Quaternion.LookRotation(normal, Vector3.Cross(normal, direction));
+                wall.position += basePoint - wall.TransformPoint(localBase);
+
+                var filter = wall.GetComponentInChildren<MeshFilter>();
+                filter.sharedMesh = mesh;
+                PrefabUtility.RecordPrefabInstancePropertyModifications(filter);
+                var collider = wall.gameObject.AddComponent<BoxCollider>();
+                Vector3 scale = wall.lossyScale;
+                collider.center = localBase + Vector3.up * ((collisionHeight - buriedCollision) * .5f / scale.y);
+                collider.size = new Vector3((length + 1.8f) / scale.x,
+                    (collisionHeight + buriedCollision) / scale.y, wallDepth / scale.z);
+                probes.Add((collider, start, end, normal));
+            }
+        }
+
+        Physics.SyncTransforms();
+        float jumpSpeed = UnityEngine.Object.FindFirstObjectByType<PlayerControl>().jumpForce;
+        float jumpHeight = jumpSpeed * jumpSpeed / (-2f * Physics.gravity.y);
+        foreach (var (collider, start, end, normal) in probes)
+        foreach (var point in new[] { start, (start + end) * .5f, end })
+        {
+            Vector3 inside = point + normal * 5f;
+            if (!collider.Raycast(new Ray(inside + Vector3.up * 2f, -normal), out _, 10f))
+                throw new InvalidOperationException($"城墙碰撞在 {collider.name} 有断点。");
+            inside.y = terrain.SampleHeight(inside) + terrain.transform.position.y + jumpHeight;
+            if (!Physics.RaycastAll(inside, -normal, 10f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                    .Any(hit => hit.transform.IsChildOf(boundary)))
+                throw new InvalidOperationException($"可从 {collider.name} 附近跳出游览区。");
+        }
+        CheckLandmark(boundary);
+        Debug.Log($"[Tour] Closed boundary built and collision checked at {probes.Count} sections, including joints and jump height.");
+
+        Vector3 GroundPoint(Vector2 point)
+        {
+            var world = At(point, 0f);
+            world.y = terrain.SampleHeight(world) + terrain.transform.position.y;
+            return world;
+        }
+    }
+
     private static void CheckLandmark(Transform item)
     {
         var renderers = item.GetComponentsInChildren<Renderer>();
@@ -785,7 +907,157 @@ public static class TourDistrictAuthoring
         }
         SaveMesh(group, name, vertices, triangles, tile, uv);
         Block(group, "屋脊", At(center,eaves+rise),new(size.x*.99f,.23f,.22f),tile);
-        Block(group, "檐下梁", At(center,eaves-.14f),new(size.x*.91f,.37f,size.y*.71f),wood);
+        Block(group, EavesBeamName, At(center,eaves-.14f),new(size.x*.91f,.37f,size.y*.71f),wood);
+    }
+
+    [MenuItem("Tools/YuewangTower/Update Tower and Courtyard Details")]
+    public static void RefreshTowerAndCourtyardDetails()
+    {
+        var scene = EditorSceneManager.GetActiveScene();
+        if (Application.isBatchMode && scene.path != MainScenePath) scene = EditorSceneManager.OpenScene(MainScenePath);
+        if (scene.path != MainScenePath)
+            throw new InvalidOperationException("请先打开 MainScene。");
+
+        var materials = AssetDatabase.LoadAllAssetsAtPath(GeometryPath).OfType<Material>().ToArray();
+        UpdateTowerAndCourtyardDetails(GameObject.Find("Building").transform, GameObject.Find(DistrictName).transform.Find(CourtyardsName),
+            materials.Single(item => item.name == "旧木"), materials.Single(item => item.name == "暖纸灯"));
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+    }
+
+    private static void UpdateTowerAndCourtyardDetails(Transform buildings, Transform courtyards, Material wood, Material trim)
+    {
+        foreach (string name in new[] { PotteryHallName, RidingHallName })
+            AddMeshCollision(buildings.Find(name).GetComponentInChildren<MeshFilter>());
+
+        var kilnYard = courtyards.Find("制陶作坊");
+        var ridingYard = courtyards.Find("御马院");
+        foreach (var shed in new[] { kilnYard.Find("陶器棚"), kilnYard.Find("晒坯棚"),
+                     ridingYard.Find("马厩"), ridingYard.Find("马具棚") })
+        {
+            string roofName = shed.name + EavesSuffix;
+            Transform roof = shed.Find(roofName);
+            AddMeshCollision(roof.Find(roofName).GetComponent<MeshFilter>());
+            var beam = roof.Find(EavesBeamName);
+            if (!beam.TryGetComponent<BoxCollider>(out _)) beam.gameObject.AddComponent<BoxCollider>();
+        }
+        AddMeshCollision(kilnYard.Find("柴烧馒头窑/砖砌窑身").GetComponent<MeshFilter>());
+        foreach (Transform post in ridingYard)
+        {
+            if (post.name == "围栏柱" && !post.TryGetComponent<BoxCollider>(out _))
+                post.gameObject.AddComponent<BoxCollider>();
+        }
+
+        var tower = buildings.Find(TowerName);
+        AddTowerEntranceWalls(tower);
+        var plaque = tower.Find(TowerPlaqueName);
+        var plaqueSurface = plaque.GetComponent<MeshRenderer>();
+        plaqueSurface.sharedMaterial = wood;
+        PrefabUtility.RecordPrefabInstancePropertyModifications(plaqueSurface);
+        using var data = MeshUtility.AcquireReadOnlyMeshData(plaque.GetComponent<MeshFilter>().sharedMesh);
+        using var vertices = new NativeArray<Vector3>(data[0].vertexCount, Allocator.Temp);
+        data[0].GetVertices(vertices);
+        Vector3 a = plaque.TransformPoint(vertices[0]);
+        Vector3 b = plaque.TransformPoint(vertices[1]);
+        Vector3 c = plaque.TransformPoint(vertices[2]);
+        Vector3 outward = Vector3.Cross(b - a, c - a).normalized;
+        if (Vector3.Dot(outward, At(new(0,25), Ground) - a) < 0f) outward = -outward;
+        Quaternion rotation = Quaternion.LookRotation(-outward);
+        Quaternion inverse = Quaternion.Inverse(rotation);
+        var faceBounds = new Bounds(inverse * a, Vector3.zero);
+        foreach (Vector3 vertex in vertices) faceBounds.Encapsulate(inverse * plaque.TransformPoint(vertex));
+        Vector3 center = rotation * faceBounds.center;
+        float width = faceBounds.size.x;
+        float height = faceBounds.size.y;
+
+        var details = plaque.Find(PlaqueDetailsName);
+        if (details == null)
+        {
+            // Build the lettering and rim at world scale before attaching them to the imported plane.
+            details = new GameObject(PlaqueDetailsName).transform;
+            details.SetPositionAndRotation(center, rotation);
+            float rim = height * .045f;
+            foreach (int side in new[] { -1, 1 })
+            {
+                AddRim("横框", new(0f, side * (height-rim)*.5f, -.03f), new(width, rim, .095f));
+                AddRim("竖框", new(side * (width-rim)*.5f, 0f, -.03f), new(rim, height-2f*rim, .095f));
+            }
+
+            var label = new GameObject("越王楼", typeof(RectTransform)).AddComponent<TextMeshPro>();
+            label.transform.SetParent(details, false);
+            label.transform.localPosition = Vector3.back * .055f;
+            label.rectTransform.sizeDelta = new Vector2(width * .92f, height * .86f);
+            label.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(PlaqueFontPath);
+            label.fontSize = height * 7.6f;
+            label.fontStyle = FontStyles.Bold;
+            label.alignment = TextAlignmentOptions.Center;
+            label.color = new Color32(244,205,119,255);
+            label.text = "越王楼";
+            details.SetParent(plaque, true);
+
+            void AddRim(string name, Vector3 offset, Vector3 size)
+            {
+                var piece = Block(details, name, details.TransformPoint(offset), size, trim);
+                piece.transform.localRotation = Quaternion.identity;
+            }
+        }
+
+        string preview = Environment.GetEnvironmentVariable("YUEWANG_TOUR_PLAQUE");
+        if (!string.IsNullOrEmpty(preview))
+        {
+            Vector3 offset = outward * 15f - Vector3.up * 4f;
+            const int previewWidth = 1200;
+            const int previewHeight = 650;
+            float size = Mathf.Max(height * 1.7f, width * previewHeight / previewWidth * .64f);
+            var image = RenderImage(center + offset, Quaternion.LookRotation(-offset), size, previewWidth, previewHeight);
+            File.WriteAllBytes(preview, image.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(image);
+        }
+        Debug.Log($"[Tour] {TowerName}/{TowerPlaqueName} and entrance walls checked. Courtyard collision installed.");
+
+        static void AddMeshCollision(MeshFilter surface)
+        {
+            if (!surface.TryGetComponent<MeshCollider>(out var collision))
+                collision = surface.gameObject.AddComponent<MeshCollider>();
+            collision.sharedMesh = surface.sharedMesh;
+            if (PrefabUtility.IsPartOfPrefabInstance(surface))
+                PrefabUtility.RecordPrefabInstancePropertyModifications(collision);
+        }
+    }
+
+    private static void AddTowerEntranceWalls(Transform tower)
+    {
+        if (tower.Find(TowerWallGroupName) != null) return;
+
+        // 平面.208 的墙线和门洞，以下坐标以越王楼模型根物体为基准。
+        const float east = -29.586f;
+        const float west = -21.111f;
+        const float north = -4.912f;
+        const float south = 4.464f;
+        const float bottom = 15.08f;
+        const float top = 20.49f;
+        const float doorEast = -27.521f;
+        const float doorWest = -23.237f;
+        const float doorHead = 18.378f;
+        const float half = .09f;
+
+        var material = tower.Find(TowerShellName).GetComponent<MeshRenderer>().sharedMaterial;
+        var walls = Group(tower, TowerWallGroupName);
+        Wall(walls, "东墙", east-half, east+half, bottom, top, north-half, south+half);
+        Wall(walls, "西墙", west-half, west+half, bottom, top, north-half, south+half);
+        Wall(walls, "后墙", east-half, west+half, bottom, top, north-half, north+half);
+        var front = Group(walls, "大门正墙");
+        Wall(front, "东门旁墙", east-half, doorEast, bottom, top, south-half, south+half);
+        Wall(front, "西门旁墙", doorWest, west+half, bottom, top, south-half, south+half);
+        Wall(front, "门楣墙", doorEast, doorWest, doorHead, top, south-half, south+half);
+
+        void Wall(Transform parent, string name, float x0, float x1, float y0, float y1, float z0, float z1)
+        {
+            Vector3 min = new(x0, y0, z0);
+            Vector3 max = new(x1, y1, z1);
+            var block = Block(parent, name, parent.TransformPoint((min+max)*.5f), max-min, material, true);
+            block.transform.localRotation = Quaternion.identity;
+        }
     }
 
     private static void Lamp(Transform parent, Vector2 point, Material wood, Material paper)
@@ -910,7 +1182,7 @@ public static class TourDistrictAuthoring
                 Block(shed, "木柱石脚", At(pillar,Ground+.19f), new(.62f,.38f,.62f), stone);
                 Block(shed, "木柱", At(pillar,Ground+1.92f), new(.31f,3.64f,.31f), wood, true);
             }
-            TileRoof(shed, name + "青瓦曲檐", p, Ground+3.78f, size, 1.18f, roof, wood);
+            TileRoof(shed, name + EavesSuffix, p, Ground+3.78f, size, 1.18f, roof, wood);
         }
     }
 
@@ -1361,10 +1633,8 @@ public static class TourDistrictAuthoring
         EditorUtility.SetDirty(story);
     }
 
-    private static void AddMiniMap(Transform district, Transform buildings, Transform gate)
+    private static void BakeMiniMapTexture(Vector3 mapFocus)
     {
-        const string mapPath = ArtPath + "/TourDistrictMap.png";
-        var mapFocus = At(MapCenter, 0f);
         var image = RenderImage(mapFocus + Vector3.up * 190f, Quaternion.Euler(90f, 0f, 0f), MapRadius, 768, 768);
         var pixels = image.GetPixels32();
         for (int y = 0; y < image.height; y++)
@@ -1380,10 +1650,15 @@ public static class TourDistrictAuthoring
         }
         image.SetPixels32(pixels);
         image.Apply();
-        File.WriteAllBytes(mapPath, image.EncodeToPNG());
+        File.WriteAllBytes(MapTexturePath, image.EncodeToPNG());
         UnityEngine.Object.DestroyImmediate(image);
-        AssetDatabase.ImportAsset(mapPath, ImportAssetOptions.ForceSynchronousImport);
+        AssetDatabase.ImportAsset(MapTexturePath, ImportAssetOptions.ForceSynchronousImport);
+    }
 
+    private static void AddMiniMap(Transform district, Transform buildings, Transform gate)
+    {
+        var mapFocus = At(MapCenter, 0f);
+        BakeMiniMapTexture(mapFocus);
         var container = new GameObject("游览小地图", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(TourDistrictMap));
         container.transform.SetParent(district, false);
         var canvas = container.GetComponent<Canvas>();
@@ -1402,12 +1677,13 @@ public static class TourDistrictAuthoring
         map.anchoredPosition = new Vector2(32f,-82f);
         map.sizeDelta = new Vector2(236f,236f);
         var art = panel.GetComponent<RawImage>();
-        art.texture = AssetDatabase.LoadAssetAtPath<Texture2D>(mapPath);
+        art.texture = AssetDatabase.LoadAssetAtPath<Texture2D>(MapTexturePath);
         art.raycastTarget = false;
         var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Fonts/SIMSUN SDF.asset");
+        var labelMaterial = AssetDatabase.LoadAssetAtPath<Material>(MapLabelMaterialPath);
         Text("图名","越王楼舆图",new(0,136),25,new Color32(249,232,190,255),150);
         Text("北","北",new(0,95),16,new Color32(74,54,40,255),32);
-        var player = Text("玩家","▲",Vector2.zero,24,new Color32(22,83,74,255),33);
+        var player = Text("玩家","▲",Vector2.zero,32,new Color32(70,251,240,255),40);
         var main = Text("当前目标","●",Vector2.zero,22,new Color32(161,52,37,255),31);
         var side = Text("支线","◆",Vector2.zero,21,new Color32(230,175,61,255),31);
         var horse = GameObject.Find("NPC-HourseMaster").transform;
@@ -1435,6 +1711,7 @@ public static class TourDistrictAuthoring
             item.rectTransform.anchoredPosition = position;
             item.rectTransform.sizeDelta = new Vector2(width,34f);
             item.font = font;
+            item.fontSharedMaterial = labelMaterial;
             item.text = content;
             item.fontSize = size;
             item.alignment = TextAlignmentOptions.Center;

@@ -92,9 +92,10 @@ public class PlayerControlGateIntegrationTests
         Assert.That(brush, Is.Not.Null, "MainScene 未找到 BrushGameManager。");
 
         Camera view = PlayerRigService.Active.ViewCamera;
-        Assert.That(view.orthographic, Is.True);
+        Vector3 followPosition = view.transform.localPosition;
         PlayModeTestUtilities.InvokePublicMethod(brush, "EnterDrawMode");
         Assert.That(view.orthographic, Is.False, "笔业画板应使用近距离透视取景。");
+        Assert.That(view.transform.localPosition.z, Is.EqualTo(0f).Within(.01f));
         Assert.That(PlayModeTestUtilities.GetPrivateField<Camera>(brush, "snapshotCamera").orthographic, Is.False);
         Assert.That(PlayerControlGate.IsBlocked(PlayerControlChannel.Move), Is.True,
             "进入画笔后 Move 应被阻塞。");
@@ -106,7 +107,8 @@ public class PlayerControlGateIntegrationTests
             "进入画笔后游戏应暂停。");
 
         PlayModeTestUtilities.InvokePublicMethod(brush, "ExitDrawModeAndRecognize");
-        Assert.That(view.orthographic, Is.True, "退出笔业应恢复正交俯视。");
+        Assert.That(Vector3.Distance(view.transform.localPosition, followPosition), Is.LessThan(.01f),
+            "退出笔业应恢复第三人称跟随位置。");
 
         Assert.That(PlayerControlGate.IsBlocked(PlayerControlChannel.Move), Is.False,
             "退出画笔后 Move 锁未释放。");

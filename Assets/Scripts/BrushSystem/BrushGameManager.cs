@@ -79,8 +79,8 @@ public class BrushGameManager : MonoBehaviour
             PlayerControlChannel.Interact | PlayerControlChannel.Teleport);
         GameFlowManager.Instance.PauseGame(PlayerControlSource.Brush);
         CameraShake.Stop(mainCamera);
-        if (mainCamera.orthographic && mainCamera.TryGetComponent<PlayerCameraController>(out var controller) &&
-            controller.isActiveAndEnabled)
+        if (mainCamera.TryGetComponent<PlayerCameraController>(out var controller) &&
+            controller.isActiveAndEnabled && !controller.IsFirstPerson)
         {
             borrowedCamera = controller;
             borrowedCamera.UseBrushView();

@@ -240,7 +240,6 @@ public class BrushSceneIntegrationTests
         MonoBehaviour handler = PlayModeTestUtilities.FindComponent("BrushGestureHandler");
         Camera camera = Camera.main;
         var targetObject = new GameObject("BrushIntegrationTarget");
-        targetObject.transform.position = camera.ViewportPointToRay(new Vector2(0.5f, 0.5f)).GetPoint(2f);
         targetObject.AddComponent<BoxCollider>().size = Vector3.one * 0.3f;
         BrushCombatTarget target = targetObject.AddComponent<BrushCombatTarget>();
         int hits = 0;
@@ -251,6 +250,8 @@ public class BrushSceneIntegrationTests
             handler.GetType().GetField("recognitionThreshold").SetValue(handler, 0f);
             Transform paper = (Transform)handler.GetType().GetField("drawingSurface").GetValue(handler);
             PlayModeTestUtilities.InvokePublicMethod(manager, "EnterDrawMode");
+            Camera snapshot = PlayModeTestUtilities.GetPrivateField<Camera>(manager, "snapshotCamera");
+            targetObject.transform.position = snapshot.ViewportPointToRay(new Vector2(.5f, .5f)).GetPoint(2f);
             yield return new WaitForSecondsRealtime(0.6f);
             Assert.That(Time.timeScale, Is.Zero);
             Physics.SyncTransforms();

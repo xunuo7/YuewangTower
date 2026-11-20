@@ -1,9 +1,9 @@
 {
   "overviewKeywords": ["游戏键位", "全部键位", "按键列表", "操作指南", "怎么操作", "按键说明", "键位表", "所有按键"],
   "controls": [
-    {"action":"TogglePerspective","keywords":["切换视角","切换人称","第一人称","第三人称","俯视"],"instruction":"按 {key} 在正交俯视第三人称和第一人称之间切换。"},
+    {"action":"TogglePerspective","keywords":["切换视角","切换人称","第一人称","第三人称","相机跟随"],"instruction":"按 {key} 在近身跟随的第三人称和第一人称之间切换。"},
     {"action":"Move","keywords":["移动","走路","前进","后退","左右走"],"instruction":"主场景移动：{key}。"},
-    {"action":"Look","keywords":["视角","转头","看四周"],"instruction":"第一人称转动视角：{key}。"},
+    {"action":"Look","keywords":["视角","转头","看四周"],"instruction":"主场景用 {key} 转动视角。第三人称时相机会绕角色旋转。"},
     {"action":"Jump","keywords":["跳跃","怎么跳","跳起来","跳一下","跳的"],"instruction":"跳跃：按 {key}。"},
     {"action":"Sprint","keywords":["冲刺","快跑","奔跑","怎么跑","加速跑"],"instruction":"冲刺：移动时按住 {key}。"},
     {"action":"NpcInteract","keywords":["交谈","搭话","NPC对话","和npc对话","找npc说话"],"instruction":"靠近可交谈的 NPC 后按 {key}。"},
