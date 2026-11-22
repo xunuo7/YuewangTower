@@ -8,9 +8,10 @@ public class ChatSceneVisibilityManager : MonoBehaviour
     private void LateUpdate()
     {
         var flow = GameFlowManager.Instance;
-        var scenes = OptimizedSceneManager.Instance;
-        bool shouldShow = flow != null && flow.IsGameActive &&
-            scenes != null && !scenes.IsTransitioning && string.IsNullOrEmpty(scenes.CurrentSubScene);
+        bool shouldShow = GameplayOverlay.IsMainSceneVisible && !flow.IsPaused &&
+            !(MoYanBossController.Instance?.IsEncounterRunning ?? false) &&
+            !PlayerControlGate.IsBlocked(PlayerControlChannel.UI) &&
+            !PlayerControlGate.IsBlocked(PlayerControlChannel.Move);
         if (aiButton != null && aiButton.activeSelf != shouldShow)
             aiButton.SetActive(shouldShow);
     }

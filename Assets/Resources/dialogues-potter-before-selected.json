@@ -2,11 +2,7 @@
   "dialogues": [
     {
       "roleName": "制陶师",
-      "content": "你上次选的样子，我记着呢。"
-    },
-    {
-      "roleName": "制陶师",
-      "content": "保留裂纹，也要把盏做稳。留住旧事，不能让活着的人连一口水都盛不住。",
+      "content": "就照你选的样子留一道裂纹。",
       "conditions": [
         {
           "mode": 0,
@@ -18,7 +14,7 @@
     },
     {
       "roleName": "制陶师",
-      "content": "新盏要做完整，旧盏也仍有它的位置。两件事不必互相抹掉。",
+      "content": "就照你选的样子做只新盏。",
       "conditions": [
         {
           "mode": 0,
@@ -30,7 +26,7 @@
     },
     {
       "roleName": "制陶师",
-      "content": "准备好了就开始制陶。泥还湿着，咱们慢慢来。"
+      "content": "准备好就开工。"
     }
   ],
   "suppressTraining": false,

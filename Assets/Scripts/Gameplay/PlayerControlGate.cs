@@ -12,7 +12,8 @@ public enum PlayerControlChannel
     UI = 1 << 3,
     Draw = 1 << 4,
     Teleport = 1 << 5,
-    All = Move | Look | Interact | UI | Draw | Teleport
+    Gameplay = Move | Look | Interact | Draw | Teleport,
+    All = Gameplay | UI
 }
 
 public enum PlayerControlSource
@@ -26,7 +27,11 @@ public enum PlayerControlSource
     TowerTeleport,
     XRUILayer = 8,
     XRLocomotion,
-    XRMenu
+    XRMenu,
+    Cutscene,
+    Inventory,
+    ItemReward,
+    BossEncounter
 }
 
 /// <summary>

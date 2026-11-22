@@ -1629,7 +1629,7 @@ public static class TourDistrictAuthoring
         const string storyPath = "Assets/Settings/StoryProgression.asset";
         var story = AssetDatabase.LoadAssetAtPath<StoryConfig>(storyPath);
         var visit = story.objectives.Single(item => item.id == "visit_yue_wang");
-        visit.instruction = "从楼前广场进入越王楼，沿楼梯前往三层。与越王交谈后从三层出口离楼。";
+        visit.instruction = "从楼前广场进入越王楼，沿楼梯前往三层。与越王交谈结束后自动返回楼外。";
         EditorUtility.SetDirty(story);
     }
 

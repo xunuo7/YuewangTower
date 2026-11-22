@@ -10,11 +10,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 41dd32baeb964599a44e9c512fc9471f, type: 3}
-  m_Name: Item_0005_小试陶艺
+  m_Name: "Item_0005_\u5C0F\u8BD5\u9676\u827A"
   m_EditorClassIdentifier: 
-  itemId: "0005"
-  displayName: 小试陶艺
-  description: 
-  icon: {fileID: 0}
+  itemId: 0005
+  displayName: "\u5C0F\u8BD5\u9676\u827A"
+  description: "\u5FA1\u9A6C\u5B8C\u6210\u540E\u53D6\u5F97\u7684\u5236\u9676\u51ED\u8BB0\uFF0C\u6307\u5F15\u4F60\u524D\u5F80\u5236\u9676\u574A\u3002"
+  icon: {fileID: 21300000, guid: 3ca57f6ddb68527498a5f46a1344a6ba, type: 3}
   category: 0
   maxStack: 1
+  startsOwned: 0
+  grantFlag: yuScene_completed
+  handInFlag:

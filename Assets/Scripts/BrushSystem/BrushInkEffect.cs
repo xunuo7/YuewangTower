@@ -11,7 +11,8 @@ public sealed class BrushInkEffect : MonoBehaviour
     private const float Lifetime = 1.15f;
     private const int BurstArcCount = 8;
     private static readonly int ParticleShape = Shader.PropertyToID("_Particle");
-    private static readonly Color Ink = new Color(.065f, .055f, .045f);
+    private static readonly int Opacity = Shader.PropertyToID("_Opacity");
+    private static readonly Color Ink = new Color(.004f, .004f, .005f);
     private static readonly Color Cinnabar = new Color(.62f, .12f, .075f);
     private static readonly Color Gold = new Color(.78f, .60f, .30f);
     private static Material material;
@@ -21,6 +22,12 @@ public sealed class BrushInkEffect : MonoBehaviour
     {
         colorKeys = new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) },
         alphaKeys = new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, .12f), new GradientAlphaKey(0, 1) }
+    };
+    private static readonly Gradient InkFade = new Gradient
+    {
+        colorKeys = new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) },
+        alphaKeys = new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, .06f),
+            new GradientAlphaKey(1, .55f), new GradientAlphaKey(0, 1) }
     };
     private LineRenderer stroke;
     private float age;
@@ -40,8 +47,8 @@ public sealed class BrushInkEffect : MonoBehaviour
         var effect = root.AddComponent<BrushInkEffect>();
         float size = radius;
         bool arcBurst = technique == BrushTechnique.Bomb && bombStyle == BombStyle.InkArcs;
-        effect.CreateParticles(technique, size, true, arcBurst);
-        effect.CreateParticles(technique, size, false, arcBurst);
+        effect.CreateParticles(technique, size, true, arcBurst, direction);
+        effect.CreateParticles(technique, size, false, arcBurst, direction);
         if (technique == BrushTechnique.Bomb)
         {
             if (!arcBurst) return effect;
@@ -63,7 +70,7 @@ public sealed class BrushInkEffect : MonoBehaviour
             shape.enabled = false;
             var fade = particles.colorOverLifetime;
             fade.enabled = true;
-            fade.color = Fade;
+            fade.color = InkFade;
             var growth = particles.sizeOverLifetime;
             growth.enabled = true;
             growth.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
@@ -115,7 +122,7 @@ public sealed class BrushInkEffect : MonoBehaviour
             main.stopAction = ParticleSystemStopAction.None;
             var fade = particles.colorOverLifetime;
             fade.enabled = true;
-            fade.color = Fade;
+            fade.color = technique == BrushTechnique.Repair ? Fade : InkFade;
             particles.Play(false);
         }
         if (technique == BrushTechnique.Slash) return effect;
@@ -144,7 +151,7 @@ public sealed class BrushInkEffect : MonoBehaviour
         return effect;
     }
 
-    private void CreateParticles(BrushTechnique technique, float radius, bool mist, bool arcBurst)
+    private void CreateParticles(BrushTechnique technique, float radius, bool mist, bool arcBurst, Vector3 direction)
     {
         var child = new GameObject(mist ? "InkWash" : "InkDrops");
         child.transform.SetParent(transform, false);
@@ -172,6 +179,8 @@ public sealed class BrushInkEffect : MonoBehaviour
         }
         main.startSize = mist ? new ParticleSystem.MinMaxCurve(radius * .6f, radius * 1.05f) :
             new ParticleSystem.MinMaxCurve(radius * .12f, radius * .32f);
+        if (mist && technique == BrushTechnique.Slash)
+            main.startSize = new ParticleSystem.MinMaxCurve(radius * .28f, radius * .45f);
         if (!mist)
         {
             main.startSize3D = true;
@@ -180,7 +189,7 @@ public sealed class BrushInkEffect : MonoBehaviour
         }
         Color accent = technique == BrushTechnique.Repair ? Gold : Cinnabar;
         Color washColor = technique == BrushTechnique.Repair ? Gold : Ink;
-        washColor.a = inkBurst ? (arcBurst ? .18f : .5f) : .2f;
+        washColor.a = technique == BrushTechnique.Repair ? .2f : inkBurst ? (arcBurst ? .65f : .88f) : .78f;
         var colors = new Gradient
         {
             mode = GradientMode.Fixed,
@@ -195,11 +204,17 @@ public sealed class BrushInkEffect : MonoBehaviour
         var shape = particles.shape;
         shape.shapeType = ParticleSystemShapeType.Sphere;
         shape.radius = radius * .08f;
+        if (technique == BrushTechnique.Slash)
+        {
+            child.transform.localRotation = Quaternion.FromToRotation(Vector3.right, direction.normalized);
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.scale = new Vector3(radius * 2.2f, radius * .08f, radius * .08f);
+        }
         var emission = particles.emission;
         emission.enabled = false;
         var fade = particles.colorOverLifetime;
         fade.enabled = true;
-        fade.color = Fade;
+        fade.color = technique == BrushTechnique.Repair ? Fade : InkFade;
         var growth = particles.sizeOverLifetime;
         growth.enabled = true;
         growth.size = new ParticleSystem.MinMaxCurve(1f,
@@ -208,12 +223,15 @@ public sealed class BrushInkEffect : MonoBehaviour
         renderer.sharedMaterial = material;
         var properties = new MaterialPropertyBlock();
         properties.SetFloat(ParticleShape, mist ? 1f : 2f);
+        properties.SetFloat(Opacity, technique == BrushTechnique.Repair ? 1f : mist ? 1.65f : 1.3f);
         renderer.SetPropertyBlock(properties);
         renderer.shadowCastingMode = ShadowCastingMode.Off;
         renderer.receiveShadows = false;
         particles.Play();
-        particles.Emit(mist ? (inkBurst ? (arcBurst ? 8 : 18) : 6) :
-            inkBurst ? (arcBurst ? 12 : 28) : 20);
+        int count = mist ? (inkBurst ? 26 : 12) : (inkBurst ? 40 : 28);
+        if (arcBurst) count = mist ? 14 : 20;
+        if (technique == BrushTechnique.Repair) count = mist ? 6 : 20;
+        particles.Emit(count);
     }
 
     private void Update()

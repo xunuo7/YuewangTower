@@ -77,6 +77,14 @@ public class StoryExpansionTests
 
     private IEnumerator Open(string id)
     {
+        yield return null;
+        var inventory = PlayModeTestUtilities.FindComponent("InventoryMenu");
+        var reward = PlayModeTestUtilities.GetPrivateField<RectTransform>(inventory, "rewardOverlay");
+        while (reward.gameObject.activeInHierarchy)
+        {
+            reward.Find("Backdrop/ItemReward/Paper/Collect").GetComponent<Button>().onClick.Invoke();
+            yield return null;
+        }
         var npcs = UnityEngine.Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None)
             .Where(item => item != null && item.GetType().Name == "NPCInteraction").ToArray();
         var target = npcs.Single(item => (string)item.GetType().GetField("npcID").GetValue(item) == id);
@@ -180,6 +188,11 @@ public class StoryExpansionTests
         Assert.That(PlayModeTestUtilities.GetProperty<bool>(tower, "IsTeleporting"), Is.True);
         Assert.That(story.GetFlag(StoryFlagKeys.CUTSCENE2_TRIGGERED), Is.False);
 
+        var cutscene = PlayModeTestUtilities.FindComponent("CutsceneService");
+        yield return PlayModeTestUtilities.WaitForCondition(
+            () => PlayModeTestUtilities.GetProperty<bool>(cutscene, "IsPlaying"), 5f, "离楼后未开始祈雨过场。");
+        Assert.That(story.GetFlag(StoryFlagKeys.TOWER_STORY_COMPLETED), Is.False);
+        yield return Tap(Key.Escape);
         yield return PlayModeTestUtilities.WaitForCondition(
             () => story.GetFlag(StoryFlagKeys.TOWER_STORY_COMPLETED), 5f, "离楼后祈丰流程未完成。");
         Assert.That(PlayModeTestUtilities.GetProperty<int>(tower, "CurrentTowerLevel"), Is.Zero);
@@ -335,13 +348,25 @@ public class StoryExpansionTests
             PlayModeTestUtilities.GetProperty<string>(scenes, "CurrentSubScene") == PotteryScene &&
             !PlayModeTestUtilities.GetProperty<bool>(scenes, "IsTransitioning"), 20, "陶盏选择后未进入制陶");
         Assert.That(StoryProgressionManager.Instance.GetFlag(StoryFlagKeys.POTTERY_KEEP_CRACK), Is.True);
-        PlayModeTestUtilities.InvokePublicMethod(PlayModeTestUtilities.FindComponent("Compelete_End"), "OnEnd");
+        yield return PlayModeTestUtilities.CompletePottery();
         yield return new WaitForSecondsRealtime(.7f);
         PlayModeTestUtilities.InvokePublicMethod(scenes, "ReturnToMainScene");
         yield return PlayModeTestUtilities.WaitForCondition(() =>
             string.IsNullOrEmpty(PlayModeTestUtilities.GetProperty<string>(scenes, "CurrentSubScene")) &&
             !PlayModeTestUtilities.GetProperty<bool>(scenes, "IsTransitioning"), 20, "制陶后未返回主场景");
-        yield return new WaitForSeconds(.4f);
+        // 真实出窑后先收下任务道具并等既有过场播放结束，再继续 NPC 对话。
+        var inventory = PlayModeTestUtilities.FindComponent("InventoryMenu");
+        var reward = PlayModeTestUtilities.GetPrivateField<RectTransform>(inventory, "rewardOverlay");
+        float presentationDeadline = Time.realtimeSinceStartup + 18;
+        while (Time.realtimeSinceStartup < presentationDeadline)
+        {
+            if (reward.gameObject.activeInHierarchy)
+                reward.Find("Backdrop/ItemReward/Paper/Collect").GetComponent<Button>().onClick.Invoke();
+            if (!StoryProgressionManager.Instance.GetFlag(StoryFlagKeys.POTTERY_CUTSCENE_PENDING) &&
+                !PlayerControlGate.IsBlocked(PlayerControlChannel.Interact)) break;
+            yield return null;
+        }
+        Assert.That(StoryProgressionManager.Instance.GetFlag(StoryFlagKeys.POTTERY_CUTSCENE_PENDING), Is.False);
         yield return Open(Potter);
         yield return ReadUntilStop();
         PlayModeTestUtilities.GetPrivateField<Button[]>(dialogue, "choiceButtons")[0].onClick.Invoke();

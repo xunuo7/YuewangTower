@@ -10,11 +10,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 41dd32baeb964599a44e9c512fc9471f, type: 3}
-  m_Name: Item_0003_通关文牒
+  m_Name: "Item_0003_\u901A\u5173\u6587\u7252"
   m_EditorClassIdentifier: 
-  itemId: "0003"
-  displayName: 通关文牒
-  description: 
-  icon: {fileID: 0}
+  itemId: 0003
+  displayName: "\u901A\u5173\u6587\u7252"
+  description: "\u5236\u9676\u574A\u4EA4\u4ED8\u7684\u901A\u5173\u6587\u7252\uFF0C\u51ED\u6B64\u524D\u5F80\u8D8A\u738B\u697C\u3002"
+  icon: {fileID: 21300000, guid: b6a8c491cf96e8549afc821a5a8732fe, type: 3}
   category: 0
   maxStack: 1
+  startsOwned: 0
+  grantFlag: chinaScene_completed
+  handInFlag:

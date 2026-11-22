@@ -5,6 +5,8 @@ using YuewangTower.Input;
 
 public class NPCInteraction : MonoBehaviour
 {
+    private static readonly int DialogueSpeaking = Animator.StringToHash("DialogueSpeaking");
+
     [Header("NPC设置")]
     public string npcID = "";
     [SerializeField] private string displayName;
@@ -12,6 +14,7 @@ public class NPCInteraction : MonoBehaviour
     public DialoguesModern dialoguesModern;
     public Transform cameraFocusPoint;
     public float targetDistance = 3.0f;
+    [SerializeField] private Animator dialogueAnimator;
 
     [Header("靠近交互")]
     [Min(0f)] public float interactionDistance = 3f;
@@ -41,6 +44,12 @@ public class NPCInteraction : MonoBehaviour
 
     public string UnavailableReason => dialogueBridge != null ? dialogueBridge.UnavailableReason :
         dialoguesModern == null ? "暂无可用对话" : null;
+
+    public void SetDialogueSpeaking(bool speaking)
+    {
+        if (dialogueAnimator != null)
+            dialogueAnimator.SetBool(DialogueSpeaking, speaking);
+    }
 
     private void Awake()
     {
@@ -391,7 +400,7 @@ public class NPCInteraction : MonoBehaviour
     /// </summary>
     public void OnMiniGameButtonClick()
     {
-        if (isMiniGameLoading) return;
+        if (isMiniGameLoading || PlayerControlGate.IsBlocked(PlayerControlChannel.UI)) return;
         if (dialoguesModern == null || !dialoguesModern.CompleteForTraining()) return;
 
         Debug.Log($"[OnMiniGameButtonClick] dialoguesModern={(dialoguesModern != null)}, gameObject.name={dialoguesModern?.gameObject.name}, activeSelf={dialoguesModern?.gameObject.activeSelf}, activeInHierarchy={dialoguesModern?.gameObject.activeInHierarchy}");
@@ -407,7 +416,8 @@ public class NPCInteraction : MonoBehaviour
             Debug.LogError("[OnMiniGameButtonClick] dialoguesModern 为空！请检查 Inspector 中的赋值");
         }
 
-        LoadMiniGame();
+        isMiniGameLoading = true;
+        CutsceneService.PlayBeforeTraining(LoadMiniGame);
     }
 
     /// <summary>
@@ -415,8 +425,6 @@ public class NPCInteraction : MonoBehaviour
     /// </summary>
     private void LoadMiniGame()
     {
-        isMiniGameLoading = true;
-
         if (interactionCoroutine != null)
         {
             StopCoroutine(interactionCoroutine);

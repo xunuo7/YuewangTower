@@ -2,12 +2,13 @@
   "overviewKeywords": ["游戏键位", "全部键位", "按键列表", "操作指南", "怎么操作", "按键说明", "键位表", "所有按键"],
   "controls": [
     {"action":"TogglePerspective","keywords":["切换视角","切换人称","第一人称","第三人称","相机跟随"],"instruction":"按 {key} 在近身跟随的第三人称和第一人称之间切换。"},
+    {"action":"ToggleInventory","keywords":["背包","行囊","打开背包","查看物品"],"instruction":"在主场景自由探索时按 {key} 打开或关闭行囊，可按分类查看已经获得的物品；战斗和演出期间暂不可打开。"},
     {"action":"Move","keywords":["移动","走路","前进","后退","左右走"],"instruction":"主场景移动：{key}。"},
     {"action":"Look","keywords":["视角","转头","看四周"],"instruction":"主场景用 {key} 转动视角。第三人称时相机会绕角色旋转。"},
     {"action":"Jump","keywords":["跳跃","怎么跳","跳起来","跳一下","跳的"],"instruction":"跳跃：按 {key}。"},
     {"action":"Sprint","keywords":["冲刺","快跑","奔跑","怎么跑","加速跑"],"instruction":"冲刺：移动时按住 {key}。"},
     {"action":"NpcInteract","keywords":["交谈","搭话","NPC对话","和npc对话","找npc说话"],"instruction":"靠近可交谈的 NPC 后按 {key}。"},
-    {"action":"Interact","keywords":["交互","开门","开始训练","进入训练"],"instruction":"出现交互提示后按 {key}。对话出现“开始训练”时也使用此键。"},
+    {"action":"Interact","keywords":["交互","开门","开始训练","进入训练","上楼","下楼","楼梯","塔层","传送"],"instruction":"出现交互提示后按 {key}。靠近楼梯标记后使用此键上下楼，塔门需要先完成御马训练。对话出现“开始训练”时也使用此键。"},
     {"action":"DialogueAdvance","keywords":["继续对话","下一句","对话继续","确认选项","怎么确认","推进对话"],"instruction":"按 {key} 推进对话或确认当前选项。"},
     {"action":"DialogueNavigate","keywords":["选选项","切换选项","选择选项","切选项","怎么选择"],"instruction":"对话中用 {key} 切换选项。"},
     {"action":"DialogueCancel","keywords":["取消对话","关闭对话","退出对话","结束对话"],"instruction":"按 {key} 退出 NPC 对话，读完末句时可结束对话。"},
@@ -15,7 +16,7 @@
     {"action":"Primary","keywords":["笔业","画笔","画符","绘制模式","怎么画","落笔"],"instruction":"笔业模式中按住 {key} 绘制。"},
     {"action":"ToggleCursor","keywords":["光标","鼠标指针","释放鼠标","显示鼠标"],"instruction":"主场景按住 {key} 显示鼠标指针。"},
     {"action":"Pause","keywords":["暂停","御马暂停","暂停御马"],"instruction":"御马训练中按 {key} 切换暂停。"},
-    {"action":"Primary","keywords":["制陶操作","制陶键位","塑形","陶坯"],"instruction":"制陶塑形时，对准陶坯部位并按住 {key} 扩大该处。"},
+    {"action":"Primary","keywords":["制陶操作","制陶键位","塑形","陶坯"],"instruction":"制陶塑形时，将鼠标移到陶坯上并按住 {key} 扩大该处；塑形成型后依次点击选纹施釉、选择釉色、入窑烧制。"},
     {"action":"Secondary","keywords":["制陶操作","制陶键位","塑形","陶坯"],"instruction":"制陶塑形时，对准陶坯部位并按住 {key} 缩小该处。"}
   ],
   "background": [

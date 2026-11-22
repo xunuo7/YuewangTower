@@ -1,7 +1,7 @@
 {
   "bones": 41,
   "mesh_count": 2,
-  "triangles": 75335,
+  "triangles": 76493,
   "max_influences": 4,
   "unweighted_vertices": 0,
   "standing": "Static prefab pose, no animation clip",
@@ -19,5 +19,7 @@
       "name": "Player_Run"
     }
   ],
-  "source": "Mixamo motions edited in Blender: constrained feet, fitted robe motion, hem overlap and hidden shoe cuffs."
+  "source": "Mixamo motions refined in Blender, increased leg stride and knee flexion, robe clearance, aligned and welded shoe/calf bridges.",
+  "updated": "2026-11-22",
+  "current_validation_report": "Review_20261122/ShoeFit_Review/ShoeFit_Inspection.json"
 }

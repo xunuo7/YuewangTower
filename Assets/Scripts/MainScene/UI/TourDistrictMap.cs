@@ -55,11 +55,11 @@ public sealed class TourDistrictMap : MonoBehaviour
     private void LateUpdate()
     {
         var rig = PlayerRigService.Active;
-        mapCanvas.enabled = rig != null && (GameFlowManager.Instance?.IsGameActive ?? false) &&
+        mapCanvas.enabled = rig != null && GameplayOverlay.IsMainSceneVisible && !(MoYanBossController.Instance?.IsEncounterRunning ?? false) &&
+            !PlayerControlGate.IsBlocked(PlayerControlChannel.UI) &&
+            !PlayerControlGate.IsBlocked(PlayerControlChannel.Move) &&
             !(GameFlowManager.Instance?.IsPaused ?? false) &&
             (TowerTeleportManager.Instance?.CurrentTowerLevel ?? 0) == 0 &&
-            string.IsNullOrEmpty(OptimizedSceneManager.Instance?.CurrentSubScene) &&
-            !(OptimizedSceneManager.Instance?.IsTransitioning ?? false) &&
             !(DialoguesModern.Instance != null && DialoguesModern.Instance.IsDialogueActive);
         if (!mapCanvas.enabled) return;
 

@@ -1,0 +1,6 @@
+Paper texture: Papier7.png by Leschge
+Source: https://opengameart.org/content/paper-textures-seamless
+License: CC0 1.0 Universal
+https://creativecommons.org/publicdomain/zero/1.0/
+Downloaded 2026-11-22. Original image unchanged.
+SHA256: 0251035e620729a3caf0d6ff72bcba270e26401dfe235e7954adc7a7efdb3b65

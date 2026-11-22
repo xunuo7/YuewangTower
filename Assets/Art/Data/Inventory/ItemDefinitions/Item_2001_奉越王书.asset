@@ -10,11 +10,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 41dd32baeb964599a44e9c512fc9471f, type: 3}
-  m_Name: Item_2001_奉越王书
+  m_Name: "Item_2001_\u5949\u8D8A\u738B\u4E66"
   m_EditorClassIdentifier: 
-  itemId: "2001"
-  displayName: 奉越王书
-  description: 
-  icon: {fileID: 0}
+  itemId: 2001
+  displayName: "\u5949\u8D8A\u738B\u4E66"
+  description: "\u5236\u9676\u574A\u6258\u4ED8\u7684\u4E66\u51FD\uFF0C\u9762\u89C1\u8D8A\u738B\u65F6\u4EA4\u4ED8\u3002"
+  icon: {fileID: 21300000, guid: 05c44fa69fef62148aecdb72eb39743b, type: 3}
   category: 2
   maxStack: 1
+  startsOwned: 0
+  grantFlag: chinaScene_completed
+  handInFlag: memory_yuewangTruth

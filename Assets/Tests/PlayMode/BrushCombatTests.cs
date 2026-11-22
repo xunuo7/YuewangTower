@@ -27,6 +27,9 @@ public class BrushCombatTests
     private static object Call(Component component, string method, params object[] args) =>
         component.GetType().GetMethod(method, BindingFlags.Instance | BindingFlags.Public).Invoke(component, args);
 
+    private static Object[] FindInkEffects() =>
+        Object.FindObjectsByType(Type.GetType("BrushInkEffect, Assembly-CSharp", true), FindObjectsSortMode.None);
+
     [SetUp]
     public void SetUp()
     {
@@ -43,6 +46,7 @@ public class BrushCombatTests
     {
         foreach (GameObject go in objects)
             if (go != null) Object.DestroyImmediate(go);
+        foreach (var effect in FindInkEffects()) Object.DestroyImmediate(((Component)effect).gameObject);
         objects.Clear();
         PlayerControlGate.Reset();
         Time.timeScale = 1f;
@@ -83,6 +87,21 @@ public class BrushCombatTests
         Assert.That(first, Is.EqualTo(1));
         Assert.That(second, Is.EqualTo(1));
         Assert.That(offStroke, Is.Zero);
+        Assert.That(FindInkEffects(), Has.Length.EqualTo(1), "同一次施放只生成一道斩击特效。");
+    }
+
+    [Test]
+    public void Slash_PlaysImmediatelyWithoutAnySurfaceOrTarget()
+    {
+        Component slash = Add(Create("Slash"), "SlashAction");
+        BrushGesture stroke = Stroke(new Vector3(0f, -1f, 5f), new Vector3(0f, 1f, 5f));
+
+        Assert.That(Call(slash, "Execute", stroke), Is.True);
+        var effects = FindInkEffects();
+        Assert.That(effects, Has.Length.EqualTo(1));
+        var visual = ((Component)effects[0]).transform.Find("InkSlash(Clone)");
+        Assert.That(visual, Is.Not.Null);
+        Assert.That(Vector3.Angle(visual.right, camera.transform.up), Is.LessThan(.1f));
     }
 
     [Test]
@@ -99,13 +118,13 @@ public class BrushCombatTests
             new BrushStrokePoint(new Vector2(0.7f, 0.5f), 1),
             new BrushStrokePoint(new Vector2(0.9f, 0.5f), 1)
         });
-        Assert.That(Call(slash, "Execute", separated), Is.False);
+        Assert.That(Call(slash, "Execute", separated), Is.True);
 
         GameObject wall = Create("Wall");
         wall.transform.position = new Vector3(0f, 0f, 3f);
         wall.AddComponent<BoxCollider>().size = new Vector3(3f, 3f, 0.2f);
         Physics.SyncTransforms();
-        Assert.That(Call(slash, "Execute", Stroke(new Vector3(-1f, 0f, 5f), new Vector3(1f, 0f, 5f))), Is.False);
+        Assert.That(Call(slash, "Execute", Stroke(new Vector3(-1f, 0f, 5f), new Vector3(1f, 0f, 5f))), Is.True);
         Assert.That(hits, Is.Zero);
     }
 
@@ -165,6 +184,8 @@ public class BrushCombatTests
     [UnityTest]
     public IEnumerator Brush_DisableCancelsCaptureAndKeepsOtherPause()
     {
+        Component scenes = Add(Create("SceneFlow"), "OptimizedSceneManager");
+        Set(scenes, "mainSceneName", UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
         Component flow = Add(Create("GameFlow"), "GameFlowManager");
         yield return null;
         Call(flow, "StartGame");
@@ -225,6 +246,24 @@ public class BrushCombatTests
         Assert.That(excludedHits, Is.Zero);
         yield return new WaitForSeconds(.15f);
         Assert.That(hits, Is.EqualTo(1), "Compound colliders must not schedule a second explosion.");
+    }
+
+    [Test]
+    public void Bomb_HitsExposedTargetButCannotExplodeThroughWall()
+    {
+        int exposed = 0, concealed = 0;
+        var wall = Create("OccludingWall");
+        wall.transform.position = new Vector3(0, 0, 5);
+        wall.AddComponent<BoxCollider>().size = new Vector3(4, 4, .2f);
+        Target(new Vector3(.3f, 0, 3.5f), () => exposed++).gameObject.layer = 29;
+        Target(new Vector3(0, 0, 5.6f), () => concealed++).gameObject.layer = 29;
+        var action = Add(Create("BombAction"), "BombAction");
+        Set(action, "placementLayers", (LayerMask)1);
+        Set(action, "targetLayers", (LayerMask)(1 << 29));
+        Physics.SyncTransforms();
+        Assert.That(Call(action, "Execute", Stroke(new Vector3(-.5f, 0, 5), new Vector3(.5f, 0, 5))), Is.True);
+        Assert.That(exposed, Is.EqualTo(1));
+        Assert.That(concealed, Is.Zero);
     }
 }
 

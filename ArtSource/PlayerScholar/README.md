@@ -1,5 +1,13 @@
 # PlayerScholar 主角模型与走跑动画
 
+## 2026-11-22 已确认版本
+
+已同步人工确认的鞋口拼接模型与新版走路、跑步动作。鞋口对齐踝关节，小腿衔接部分与鞋面组成连续网格，并使用小腿到脚部的渐变蒙皮权重。当前模型为 41 根骨骼、两个蒙皮网格、76,493 个三角面，每顶点最多四根骨骼影响，无未绑定顶点。
+
+正式模型、动画 FBX、Player_Walk.anim、Player_Run.anim、可编辑 PlayerScholar.blend 和 Previews 中的走跑 GIF 均已同步。现有预制体、Animator Controller 和资源 GUID 已核对。Unity 6000.3.17f1 主场景实测移动、Shift 跑步和松键返回站姿通过，站姿骨骼旋转误差为 0 度。
+
+本版模型与动作检查记录为 Review_20261122/ShoeFit_Review/ShoeFit_Inspection.json。下方保留 2026-11-17 的制作记录。
+
 2026-11-17，Blender 4.5.2 LTS / Unity 6000.3.17f1 / URP 17.3.0。
 
 Unity 使用资源位于 `Assets/Prefabs/Player`：

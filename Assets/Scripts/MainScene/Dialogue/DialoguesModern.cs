@@ -5,7 +5,6 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
-using UnityEngine.InputSystem;
 using YuewangTower.Input;
 using UnityEngine.Events;
 
@@ -58,9 +57,6 @@ public class DialoguesModern : MonoBehaviour
     public event Action OnDialogueFinished;
 
     public bool IsDialogueActive => isDialogueActive;
-
-    public string InputHint => CanStartMiniGame
-        ? $"[{GameInput.Interact.GetBindingDisplayString()}] 开始训练" : null;
 
     private bool CanStartMiniGame => !isTyping && miniGameButton != null &&
         miniGameButton.isActiveAndEnabled && miniGameButton.IsInteractable();
@@ -129,6 +125,7 @@ public class DialoguesModern : MonoBehaviour
         typingCoroutine = null;
         isTyping = false;
         isDialogueActive = false;
+        currentNPCInteraction?.SetDialogueSpeaking(false);
         currentNPCInteraction = null;
     }
 
@@ -280,6 +277,8 @@ public class DialoguesModern : MonoBehaviour
         previousChoiceDirection = 0;
 
         bool isRoleA = entry.roleName == "我";
+        if (currentNPCInteraction != null)
+            currentNPCInteraction.SetDialogueSpeaking(entry.roleName == currentNPCInteraction.DisplayName);
 
         if (roleAImage != null && roleBImage != null && roleAImage == roleBImage)
             Debug.LogError("[DialoguesModern] roleAImage 和 roleBImage 引用了同一个 Image 组件！请在 Inspector 中分别拖入不同的 Image！");
@@ -351,6 +350,7 @@ public class DialoguesModern : MonoBehaviour
     private void CommitDialogue()
     {
         isDialogueActive = false;
+        currentNPCInteraction?.SetDialogueSpeaking(false);
         if ((completionFlags?.Count ?? 0) > 0 || pendingChoiceFlags.Count > 0)
             StoryProgressionManager.Instance.CommitDialogueFlags(completionFlags, pendingChoiceFlags);
         OnDialogueFinished?.Invoke();

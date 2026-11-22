@@ -193,6 +193,7 @@ public class OptimizedSceneManager : MonoBehaviour
     private IEnumerator TransitionRoutine(string targetScene, TransitionKind kind)
     {
         state = kind == TransitionKind.Return ? FlowState.Returning : FlowState.LoadingSub;
+        BrushGameManager.Instance?.CancelDrawing();
         PlayerControlGate.Acquire(
             PlayerControlSource.SceneLoading,
             PlayerControlChannel.Move | PlayerControlChannel.Look |

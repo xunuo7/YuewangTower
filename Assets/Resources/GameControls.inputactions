@@ -7,6 +7,15 @@
             "id": "ee995930-7115-4598-8625-2655b0e56c2b",
             "actions": [
                 {
+                    "name": "ToggleInventory",
+                    "type": "Button",
+                    "id": "12b4173c-60d7-4135-a559-899a412ebc30",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
                     "name": "TogglePerspective",
                     "type": "Button",
                     "id": "e661cc710477412bb999c5aa09cf00e2",
@@ -206,6 +215,17 @@
                 }
             ],
             "bindings": [
+                {
+                    "name": "",
+                    "id": "6f4fc20c-609e-4005-9cfa-d3d041441eb1",
+                    "path": "<Keyboard>/b",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "ToggleInventory",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
                 {
                     "name": "",
                     "id": "bbc1fef308fd452799cce2a4e066f279",

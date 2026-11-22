@@ -364,6 +364,7 @@ public class NpcProximityInteractionTests
     [UnityTest]
     public IEnumerator MiniGameKey_UsesExistingButtonAndReturnsToNpc()
     {
+        StoryProgressionManager.Instance.SetFlag(StoryFlagKeys.HORSE_CUTSCENE_SEEN, true);
         target = npcs.Single(npc => (string)npc.GetType().GetField("npcID").GetValue(npc) == "guide_npc");
         yield return OpenTargetDialogue();
         MonoBehaviour dialogue = (MonoBehaviour)target.GetType().GetField("dialoguesModern").GetValue(target);
@@ -374,14 +375,25 @@ public class NpcProximityInteractionTests
                 !PlayModeTestUtilities.GetPrivateField<bool>(dialogue, "isTyping")) break;
             yield return Tap(Key.Enter);
         }
-        StringAssert.Contains("开始训练", (string)dialogue.GetType().GetProperty("InputHint").GetValue(dialogue));
+        yield return null;
+        Assert.That(hintPanel.activeSelf, Is.False, "对话末尾应使用原有按钮，隐藏额外按键提示。");
         StringAssert.DoesNotContain("Enter", Hint);
         StringAssert.DoesNotContain("Esc", Hint);
+        Assert.That(PlayModeTestUtilities.GetPrivateField<GameObject>(dialogue, "GameButton").activeInHierarchy, Is.True);
+        Assert.That(PlayModeTestUtilities.GetPrivateField<GameObject>(dialogue, "returnButton").activeInHierarchy, Is.True);
         yield return Tap(Key.E);
         MonoBehaviour sceneManager = PlayModeTestUtilities.FindComponent("OptimizedSceneManager");
         yield return PlayModeTestUtilities.WaitForCondition(
             () => SceneManager.GetSceneByName("YuScene").isLoaded &&
                   !PlayModeTestUtilities.GetProperty<bool>(sceneManager, "IsTransitioning"), 20f, "E 未通过现有按钮进入御马场景。");
+        yield return null;
+        Assert.That(hintPanel.activeSelf, Is.False, "御马游戏中不应显示主场景的 NPC 交谈提示。");
+        var terrain = Object.FindObjectsByType<Terrain>(FindObjectsSortMode.None)
+            .Single(t => t.gameObject.scene == SceneManager.GetSceneByName("YuScene"));
+        Assert.That(terrain.terrainData, Is.Not.Null);
+        Assert.That(terrain.GetComponent<TerrainCollider>().terrainData, Is.SameAs(terrain.terrainData));
+        Assert.That(terrain.terrainData.terrainLayers[0].diffuseTexture, Is.Not.Null);
+        Assert.That(terrain.materialTemplate.shader.name, Is.EqualTo("Universal Render Pipeline/Terrain/Lit"));
         PlayModeTestUtilities.InvokePublicMethod(sceneManager, "ReturnToMainScene");
         yield return PlayModeTestUtilities.WaitForCondition(
             () => !SceneManager.GetSceneByName("YuScene").isLoaded &&

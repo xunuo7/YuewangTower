@@ -10,11 +10,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 41dd32baeb964599a44e9c512fc9471f, type: 3}
-  m_Name: Item_0004_马场主的邀约
+  m_Name: "Item_0004_\u9A6C\u573A\u4E3B\u7684\u9080\u7EA6"
   m_EditorClassIdentifier: 
-  itemId: "0004"
-  displayName: 马场主的邀约
-  description: 
-  icon: {fileID: 0}
+  itemId: 0004
+  displayName: "\u9A6C\u573A\u4E3B\u7684\u9080\u7EA6"
+  description: "\u9A6C\u573A\u4E3B\u4EBA\u7559\u4E0B\u7684\u9080\u7EA6\u3002\u7EC3\u7A33\u7F30\u7EF3\u4E4B\u540E\uFF0C\u4ED6\u4F1A\u6307\u70B9\u58A8\u96FE\u7684\u6765\u5904\u3002"
+  icon: {fileID: 21300000, guid: b55eb3aba48bad14eb7c4463bc6eef26, type: 3}
   category: 0
   maxStack: 1
+  startsOwned: 0
+  grantFlag: memory_horseIntro
+  handInFlag:

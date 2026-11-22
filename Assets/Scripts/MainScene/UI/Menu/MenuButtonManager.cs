@@ -2,6 +2,7 @@ using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using YuewangTower.Input;
 
 public class MenuButtonManager : MonoBehaviour
 {
@@ -118,4 +119,18 @@ public class MenuButtonManager : MonoBehaviour
     }
 
     public void OnLeaveButtonClick() => Application.Quit();
+
+    public void ReturnToMenu()
+    {
+        GameFlowManager.Instance.EndGame();
+        menuPanel.SetActive(true);
+        startPanel.SetActive(true);
+        settingPanel.SetActive(false);
+        confirmationPanel.SetActive(false);
+        menuMessage.transform.parent.gameObject.SetActive(true);
+        startButton.GetComponentInChildren<TMP_Text>().text = "继续游戏";
+        newGameButton.gameObject.SetActive(true);
+        menuMessage.text = "旅程已经保存，可继续游览越王楼。";
+        CursorController.SetUIMode(true);
+    }
 }

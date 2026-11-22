@@ -17,6 +17,7 @@ public class PlayerControl : MonoBehaviour, IPlayerRig
     }
     public bool IsActive => isActiveAndEnabled;
     public NPCInteraction InteractionTarget { get; private set; }
+    public TriggerBridge TowerInteractionTarget { get; private set; }
 
     public void SetPose(Vector3 position, Quaternion rotation)
     {
@@ -114,6 +115,7 @@ public class PlayerControl : MonoBehaviour, IPlayerRig
     void OnDisable()
     {
         InteractionTarget = null;
+        TowerInteractionTarget = null;
         SceneManager.sceneLoaded -= OnSceneLoaded;
         PlayerRigService.Unregister(this);
     }
@@ -173,8 +175,11 @@ public class PlayerControl : MonoBehaviour, IPlayerRig
         if (!PlayerControlGate.IsBlocked(PlayerControlChannel.Interact))
         {
             InteractionTarget = NPCInteraction.FindNearest(transform.position);
+            TowerInteractionTarget = TriggerBridge.FindNearest(transform.position);
             if (GameInput.NpcInteract.WasPressedThisFrame())
                 InteractionTarget?.Interact();
+            if (GameInput.Interact.WasPressedThisFrame())
+                TowerInteractionTarget?.Interact();
         }
     }
 

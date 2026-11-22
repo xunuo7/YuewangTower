@@ -1,8 +1,8 @@
 {
   "dialogues": [
     {
-      "roleName": "御马师",
-      "content": "豆包已经认得你了。慢一点，缰绳握稳；旧信还在鞍袋里，等你准备好了再交给你。",
+      "roleName": "马场主人",
+      "content": "豆包已经认得你了。握稳缰绳，准备好了就上马。",
       "conditions": [
         {
           "mode": 0,
@@ -12,8 +12,8 @@
       ]
     },
     {
-      "roleName": "御马师",
-      "content": "公子，先别急着登楼。你看制陶坊前那块石牌，昨日还写着“家家无忧”，今早却少了一个字。",
+      "roleName": "马场主人",
+      "content": "昨夜，墨雾漫过马场。城里的字也开始褪色了。",
       "conditions": [
         {
           "mode": 0,
@@ -23,8 +23,8 @@
       ]
     },
     {
-      "roleName": "我",
-      "content": "城里的字，也会自己消失？",
+      "roleName": "马场主人",
+      "content": "想查墨雾的来处，先练稳缰绳。通过训练，我指你去制陶坊。",
       "conditions": [
         {
           "mode": 0,
@@ -34,52 +34,8 @@
       ]
     },
     {
-      "roleName": "御马师",
-      "content": "近来马不肯走旧驿路，人说起旧事，也常忘掉一个名字。若你的笔能拨开墨迹，不妨试试修复石牌。",
-      "conditions": [
-        {
-          "mode": 0,
-          "key": "memory_horseIntro",
-          "requiredValue": false
-        }
-      ]
-    },
-    {
-      "roleName": "御马师",
-      "content": "我有个徒弟，叫小七。他在旧渡口捡到一封褪字的信，后来追着墨迹去了。马回来了，人没有。",
-      "conditions": [
-        {
-          "mode": 0,
-          "key": "memory_horseIntro",
-          "requiredValue": false
-        }
-      ]
-    },
-    {
-      "roleName": "我",
-      "content": "你要我去找他？",
-      "conditions": [
-        {
-          "mode": 0,
-          "key": "memory_horseIntro",
-          "requiredValue": false
-        }
-      ]
-    },
-    {
-      "roleName": "御马师",
-      "content": "我得先知道你能不能稳住缰绳。黑雾里最怕的，是心比马先乱。你若通过训练，我便把那封信交给你。",
-      "conditions": [
-        {
-          "mode": 0,
-          "key": "memory_horseIntro",
-          "requiredValue": false
-        }
-      ]
-    },
-    {
-      "roleName": "御马师",
-      "content": "别看那匹“豆包”名字软，它可最会欺负心急的人。准备好了，就开始吧。"
+      "roleName": "马场主人",
+      "content": "准备好了，就开始吧。"
     }
   ],
   "suppressTraining": false,

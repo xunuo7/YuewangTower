@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.Video;
 
 public class CutsceneTrigger : MonoBehaviour
 {
@@ -8,6 +9,7 @@ public class CutsceneTrigger : MonoBehaviour
     [SerializeField] private TriggerType triggerType = TriggerType.OnStart;
     [SerializeField] private bool triggerOnce = true;
     [SerializeField] private bool autoDestroyAfterTrigger = false;
+    [SerializeField] private VideoClip clip;
 
     [Header("触发条件")]
     [SerializeField] private List<StoryCondition> triggerConditions = new List<StoryCondition>();
@@ -45,7 +47,7 @@ public class CutsceneTrigger : MonoBehaviour
 
     public void TryTrigger()
     {
-        if (triggerOnce && hasTriggered)
+        if (isWaitingForCutscene || (triggerOnce && hasTriggered))
         {
             return;
         }
@@ -74,7 +76,7 @@ public class CutsceneTrigger : MonoBehaviour
         isWaitingForCutscene = true;
 
         OnCutsceneStarted?.Invoke();
-        CutsceneService.Skip(OnCutsceneFinishedCallback);
+        CutsceneService.Play(clip, OnCutsceneFinishedCallback);
     }
 
     private void OnCutsceneFinishedCallback()
@@ -90,7 +92,6 @@ public class CutsceneTrigger : MonoBehaviour
         if (autoDestroyAfterTrigger)
             Destroy(gameObject);
 
-        Debug.Log("[CutsceneTrigger] 过场跳过");
     }
 
     private void OnTriggerEnter(Collider other)

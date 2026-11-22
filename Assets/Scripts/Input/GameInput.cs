@@ -29,6 +29,7 @@ namespace YuewangTower.Input
         public static InputAction ZoomOut => Get("ZoomOut");
         public static InputAction ToggleCursor => Get("ToggleCursor");
         public static InputAction TogglePerspective => Get("TogglePerspective");
+        public static InputAction ToggleInventory => Get("ToggleInventory");
         public static InputAction Pause => Get("Pause");
         public static InputAction CloseExhibit => Get("CloseExhibit");
         public static InputAction InspectMove => Get("InspectMove");

@@ -10,11 +10,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 41dd32baeb964599a44e9c512fc9471f, type: 3}
-  m_Name: Item_0001_生花妙笔
+  m_Name: "Item_0001_\u751F\u82B1\u5999\u7B14"
   m_EditorClassIdentifier: 
-  itemId: "0001"
-  displayName: 生花妙笔
-  description: 
-  icon: {fileID: 0}
+  itemId: 0001
+  displayName: "\u751F\u82B1\u5999\u7B14"
+  description: "\u968F\u8EAB\u7684\u7B14\u3002\u4EE5\u58A8\u7ED8\u5F62\uFF0C\u4E5F\u80FD\u4FEE\u590D\u88AB\u4FB5\u8680\u7684\u7EB9\u6837\u3002"
+  icon: {fileID: 21300000, guid: 67af90ac7d612c74d869bfcb57290b4a, type: 3}
   category: 0
   maxStack: 1
+  startsOwned: 1
+  grantFlag:
+  handInFlag:

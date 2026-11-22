@@ -53,6 +53,24 @@ internal static class PlayModeTestUtilities
         Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("MainScene"));
     }
 
+    public static IEnumerator CompletePottery()
+    {
+        var pottery = FindComponent("China_CTR");
+        var camera = GetPrivateField<Camera>(pottery, "workCamera");
+        var bones = GetPrivateField<Transform[]>(pottery, "ListBones");
+        for (int i = 0; i < 10; i++)
+        {
+            Vector2 point = camera.WorldToScreenPoint(bones[4 + i].position);
+            InvokePublicMethod(pottery, "ShapeAt", point, i < 5 ? 1f : -1f, .2f);
+        }
+        Assert.That(GetProperty<bool>(pottery, "CanGlaze"), Is.True);
+        InvokePublicMethod(pottery, "BeginGlaze");
+        InvokePublicMethod(FindComponent("Print_Button"), "SelectGlaze", 0);
+        SetPrivateField(FindComponent("Fire"), "duration", .2f);
+        InvokePublicMethod(pottery, "BeginFire");
+        yield return WaitForCondition(() => GetPrivateField<GameObject>(FindComponent("Compelete_End"), "End").activeSelf, 4, "真实制陶工序未到达结算");
+    }
+
     public static MonoBehaviour FindComponent(string typeName)
     {
         foreach (MonoBehaviour component in UnityEngine.Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.InstanceID))

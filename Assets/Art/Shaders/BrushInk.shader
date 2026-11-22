@@ -4,6 +4,7 @@ Shader "YuewangTower/Brush Ink"
     {
         _BaseColor ("Tint", Color) = (1,1,1,1)
         _Particle ("Particle shape", Float) = 0
+        _Opacity ("Ink opacity", Range(1,3)) = 1
         _SplatTex ("Ink splatter", 2D) = "white" {}
     }
     SubShader
@@ -22,6 +23,7 @@ Shader "YuewangTower/Brush Ink"
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
                 float _Particle;
+                float _Opacity;
             CBUFFER_END
             TEXTURE2D(_SplatTex);
             SAMPLER(sampler_SplatTex);
@@ -58,7 +60,7 @@ Shader "YuewangTower/Brush Ink"
                 if (_Particle > 2.5)
                     alpha = saturate(SAMPLE_TEXTURE2D(_SplatTex, sampler_SplatTex, input.uv).r * 2.8)
                         * lerp(.8, 1, grain);
-                return half4(input.color.rgb, input.color.a * alpha);
+                return half4(input.color.rgb, saturate(input.color.a * alpha * _Opacity));
             }
             ENDHLSL
         }

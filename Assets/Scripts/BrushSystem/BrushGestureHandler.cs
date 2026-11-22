@@ -17,7 +17,7 @@ public class BrushGestureHandler : MonoBehaviour
     [Tooltip("当前项目的 DrawingBoard/PaperPlane，使用 Unity Plane 的 UV。为空时允许全屏绘制。")]
     public Transform drawingSurface;
     [Range(0f, 1f)] public float recognitionThreshold = 0.75f;
-    [Min(1f)] public float lineWidthPixels = 4f;
+    [Min(1f)] public float lineWidthPixels = 8f;
     public string recordingGestureClass = "new_gesture";
     public event Action<BrushGesture> GestureSubmitted;
 

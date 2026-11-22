@@ -83,6 +83,15 @@ public class GameFlowManager : MonoBehaviour
         Log($"{sceneRole}加载完成: {scene.name}, 模式: {mode}");
     }
 
+    public void EndGame()
+    {
+        if (!isGameActive) return;
+        ResetTimeScale();
+        isGameActive = false;
+        PlayerControlGate.Acquire(PlayerControlSource.GameFlow,
+            PlayerControlChannel.Move | PlayerControlChannel.Look | PlayerControlChannel.Interact);
+    }
+
     /// <summary>
     /// 暂停游戏
     /// </summary>
@@ -91,8 +100,7 @@ public class GameFlowManager : MonoBehaviour
         if (!pauseSources.Add(source)) return;
         PlayerControlGate.Acquire(
             source,
-            PlayerControlChannel.Move | PlayerControlChannel.Look | PlayerControlChannel.Interact |
-            PlayerControlChannel.Draw | PlayerControlChannel.Teleport);
+            PlayerControlChannel.Gameplay);
         Time.timeScale = 0f;
         Log("游戏已暂停");
     }

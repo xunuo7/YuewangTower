@@ -2,33 +2,11 @@
   "dialogues": [
     {
       "roleName": "越王",
-      "content": "祈丰文已改：愿丰年常在，愿往事有名。"
-    },
-    {
-      "roleName": "我",
-      "content": "阿禾、小七、陈渡，还有那些没有记入碑中的人，都该在这座城里有个位置。",
-      "conditions": [
-        {
-          "mode": 0,
-          "key": "memory_letterDelivered",
-          "requiredValue": true
-        }
-      ]
-    },
-    {
-      "roleName": "我",
-      "content": "那些没被写进碑里的人，也该有自己的名字。愿这场雨能让人们记起。",
-      "conditions": [
-        {
-          "mode": 0,
-          "key": "memory_letterDelivered",
-          "requiredValue": false
-        }
-      ]
+      "content": "祈丰文已改。愿丰年常在，愿往事有名。"
     },
     {
       "roleName": "越王",
-      "content": "去吧。带着这些名字走出楼门。倘若遗忘凝成了墨魇，莫只听见它的怒，也听听它在替谁说话。"
+      "content": "去吧。雨落之后，留意楼影里聚起的墨。"
     }
   ],
   "suppressTraining": true,

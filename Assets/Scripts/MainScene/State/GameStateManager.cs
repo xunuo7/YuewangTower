@@ -162,7 +162,8 @@ public class NPCGameStateManager : MonoBehaviour
         if (rig == null || rig.Root.gameObject.scene.name != SceneNames.MAIN ||
             (OptimizedSceneManager.Instance?.IsTransitioning ?? false) ||
             !string.IsNullOrEmpty(OptimizedSceneManager.Instance?.CurrentSubScene) ||
-            (TowerTeleportManager.Instance?.IsTeleporting ?? false)) return;
+            (TowerTeleportManager.Instance?.IsTeleporting ?? false) ||
+            (MoYanBossController.Instance?.IsEncounterRunning ?? false)) return;
         var camera = rig.ViewCamera != null ? rig.ViewCamera.GetComponent<PlayerCameraController>() : null;
         checkpoint = new Checkpoint
         {

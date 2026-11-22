@@ -23,8 +23,12 @@ public class BombAction : MonoBehaviour, IBrushAction
                      targetLayers, QueryTriggerInteraction.Ignore))
         {
             BrushCombatTarget target = collider.GetComponentInParent<BrushCombatTarget>();
-            if (target != null && targets.Add(target))
-                target.ReceiveHit(BrushTechnique.Bomb, collider.ClosestPoint(point));
+            if (target == null || targets.Contains(target)) continue;
+            Vector3 closest = collider.ClosestPoint(point);
+            if (Physics.Linecast(point, closest, out RaycastHit obstruction, placementLayers, QueryTriggerInteraction.Ignore) &&
+                obstruction.collider.GetComponentInParent<BrushCombatTarget>() != target) continue;
+            targets.Add(target);
+            target.ReceiveHit(BrushTechnique.Bomb, closest);
         }
         CameraShake.Shake(duration: .3f, strength: .5f);
         return true;

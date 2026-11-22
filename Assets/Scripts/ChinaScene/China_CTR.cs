@@ -1,104 +1,109 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using System.Collections.Generic;
 using YuewangTower.Input;
 
 public class China_CTR : MonoBehaviour
 {
-    //设置游戏结束的Bool值
-    public bool isGameOver = false;
-
-    //旋转相关变量
-    private float fRotSpeed = 50.0f;
-    bool isRotation = false;
-
-    //状态机的枚举变量
-    public enum china_State
-    {
-        None,
-        shape,
-        paint,
-        Fire,
-    }
-
-    static public china_State state = china_State.None;
-
+    public enum china_State { shape, paint, Fire }
+    public bool isGameOver;
     [SerializeField] private Transform[] ListBones;
-    [SerializeField] private float fSpeed = 1.0f;
-    [SerializeField] private float mnValue = 0.1f;
-    [SerializeField] private float mxValue = 3.0f;
-
+    [SerializeField] private float fSpeed = .18f;
+    [SerializeField] private float mnValue = .88f;
+    [SerializeField] private float mxValue = 1.12f;
+    [SerializeField] private float shapingDuration = 1.2f;
     [SerializeField] private Print_Button PrintButton;
-
     [SerializeField] private Fire fire;
-    // Update is called once per frame
+    [SerializeField] private Camera workCamera;
+    [SerializeField] private SkinnedMeshRenderer vessel;
+    [SerializeField] private GraphicRaycaster workshopUI;
+    private PointerEventData pointerEvent;
+    private readonly List<RaycastResult> uiHits = new();
+    private float shapingTime;
+    public china_State State { get; private set; }
+    public float ShapeProgress => Mathf.Clamp01(shapingTime / shapingDuration);
+    public bool CanGlaze => !isGameOver && State != china_State.Fire && ShapeProgress >= 1;
+    public bool CanFire => !isGameOver && State == china_State.paint && PrintButton.HasSelection;
+    public bool KeepCrack { get; private set; }
 
     private void Start()
     {
+        CursorController.SetUIMode(true);
+        pointerEvent = new PointerEventData(EventSystem.current);
         isGameOver = false;
+        State = china_State.shape;
+        KeepCrack = StoryProgressionManager.Instance?.GetFlag(StoryFlagKeys.POTTERY_KEEP_CRACK) ?? false;
+        PrintButton.ResetSelection();
     }
-    void Update()
+
+    private void OnDestroy() => CursorController.SetUIMode(false);
+
+    private void Update()
     {
-        if (isGameOver == false)
+        if (isGameOver || Time.timeScale == 0 || PlayerControlGate.IsBlocked(PlayerControlChannel.UI)) return;
+        if (State == china_State.shape)
         {
-            switch (state)
+            float direction = (GameInput.Primary.IsPressed() ? 1 : 0) - (GameInput.Secondary.IsPressed() ? 1 : 0);
+            if (direction != 0)
             {
-                case china_State.shape:
-                    Handle_shape();
-                    //                print("shape");
-
-                    isRotation = true;
-                    break;
-                case china_State.paint:
-                    PrintButton.OnButonClick();
-                    //              print("paint");
-
-                    isRotation = true;
-                    break;
-                case china_State.Fire:
-                    //               print("fire");
-                    fire.OnFire();
-
-                    state = china_State.None;
-                    isRotation = false;
-                    break;
+                pointerEvent.position = GameInput.Pointer.ReadValue<Vector2>();
+                uiHits.Clear();
+                workshopUI.Raycast(pointerEvent, uiHits);
+                if (uiHits.Count == 0) ShapeAt(pointerEvent.position, direction, Time.deltaTime);
             }
         }
-
-        if (isRotation)
-        {
-            transform.Rotate(Vector3.up * fRotSpeed * Time.deltaTime);
-        }
-
+        if (State != china_State.Fire) transform.Rotate(Vector3.up, 22 * Time.deltaTime, Space.World);
     }
 
-    private void Handle_shape()
+    public void ShapeAt(Vector2 pointer, float direction, float deltaTime)
     {
-
-        float bottomY = Camera.main.WorldToScreenPoint(ListBones[0].position).y;
-        float topY = Camera.main.WorldToScreenPoint(ListBones[ListBones.Length - 1].position).y;
-
-        //获取是哪一段的骨骼被bouse瞄准
-        int index = (int)((GameInput.Pointer.ReadValue<Vector2>().y - bottomY) / (topY - bottomY) * ListBones.Length);
-        //限制
-        index = Mathf.Clamp(index, 0, ListBones.Length - 1);
-
-        //左键放大，右键缩小
-        float scaleValue = ListBones[index].localScale.x;
-        /*按下鼠标左键*/
-        if (GameInput.Primary.IsPressed())
+        if (State != china_State.shape || isGameOver || deltaTime <= 0) return;
+        var bounds = vessel.bounds;
+        Vector2 min = new(float.MaxValue, float.MaxValue), max = new(float.MinValue, float.MinValue);
+        for (int i = 0; i < 8; i++)
         {
-            scaleValue += Time.deltaTime * fSpeed;
+            Vector3 corner = bounds.center + Vector3.Scale(bounds.extents,
+                new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+            Vector2 screen = workCamera.WorldToScreenPoint(corner);
+            min = Vector2.Min(min, screen); max = Vector2.Max(max, screen);
         }
-        /*按下右键*/
-        if (GameInput.Secondary.IsPressed())
+        if (!Rect.MinMaxRect(min.x, min.y, max.x, max.y).Contains(pointer)) return;
+        float bottom = workCamera.WorldToScreenPoint(ListBones[0].position).y;
+        float top = workCamera.WorldToScreenPoint(ListBones[ListBones.Length - 1].position).y;
+        float selected = Mathf.Clamp01((pointer.y - bottom) / (top - bottom)) * (ListBones.Length - 1);
+        bool changed = false;
+        // 邻近四圈平滑变形，保留纵向缩放，避免旧实现 y=0 压扁与硬折线。
+        for (int i = 0; i < ListBones.Length; i++)
         {
-            scaleValue -= Time.deltaTime * fSpeed;
+            float influence = Mathf.SmoothStep(0, 1, Mathf.Max(0, 1 - Mathf.Abs(i - selected) / 4));
+            Vector3 scale = ListBones[i].localScale;
+            float radius = Mathf.Clamp(scale.x + direction * deltaTime * fSpeed * influence, mnValue, mxValue);
+            changed |= !Mathf.Approximately(radius, scale.x);
+            ListBones[i].localScale = new Vector3(radius, 1, radius);
         }
-
-        scaleValue = Mathf.Clamp(scaleValue, mnValue, mxValue);
-
-        ListBones[index].localScale = new Vector3(scaleValue, 0, scaleValue);
+        if (changed) shapingTime += deltaTime;
     }
 
+    public void BeginShape()
+    {
+        if (isGameOver || State == china_State.Fire) return;
+        State = china_State.shape;
+        PrintButton.ResetSelection();
+    }
+
+    public void BeginGlaze()
+    {
+        if (!CanGlaze) return;
+        State = china_State.paint;
+        PrintButton.Scroll.SetActive(true);
+    }
+
+    public void BeginFire()
+    {
+        if (!CanFire) return;
+        State = china_State.Fire;
+        PrintButton.Scroll.SetActive(false);
+        fire.OnFire();
+    }
 }

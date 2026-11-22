@@ -30,7 +30,8 @@ Material:
     m_Ints: []
     m_Floats:
     - _Particle: 2
+    - _Opacity: 1.4
     m_Colors:
-    - _BaseColor: {r: 0.065, g: 0.055, b: 0.045, a: 0.8}
+    - _BaseColor: {r: 0.004, g: 0.004, b: 0.005, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

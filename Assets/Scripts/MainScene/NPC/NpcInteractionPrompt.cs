@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using YuewangTower.Input;
 
-/// <summary>在现有 Canvas 显示当前交谈对象和对话操作，与玩家使用同一个目标。</summary>
+/// <summary>NPC 与塔层共用当前交互提示，目标由玩家控制器统一选取。</summary>
 public class NpcInteractionPrompt : MonoBehaviour
 {
     [SerializeField] private GameObject panel;
@@ -12,15 +12,16 @@ public class NpcInteractionPrompt : MonoBehaviour
     private void LateUpdate()
     {
         string message = null;
-        if (!PlayerControlGate.IsBlocked(PlayerControlChannel.UI) && !(GameFlowManager.Instance?.IsPaused ?? false))
+        if (GameplayOverlay.IsMainSceneVisible &&
+            !PlayerControlGate.IsBlocked(PlayerControlChannel.UI) && !(GameFlowManager.Instance?.IsPaused ?? false))
         {
             DialoguesModern dialogue = DialoguesModern.Instance;
-            if (dialogue != null && dialogue.IsDialogueActive)
-                message = dialogue.InputHint;
-            else if (!PlayerControlGate.IsBlocked(PlayerControlChannel.Interact))
+            if ((dialogue == null || !dialogue.IsDialogueActive) && !PlayerControlGate.IsBlocked(PlayerControlChannel.Interact))
             {
                 NPCInteraction target = PlayerControl.instance != null ? PlayerControl.instance.InteractionTarget : null;
-                if (target != null)
+                var stairs = PlayerControl.instance != null ? PlayerControl.instance.TowerInteractionTarget : null;
+                if (stairs != null) message = stairs.InteractionHint;
+                else if (target != null)
                 {
                     string reason = target.UnavailableReason;
                     message = string.IsNullOrEmpty(reason)

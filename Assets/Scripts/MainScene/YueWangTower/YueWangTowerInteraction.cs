@@ -13,6 +13,25 @@ public class YueWangTowerInteraction : MonoBehaviour
 
     public bool IsRunning { get; private set; }
 
+    private void OnEnable() => yueWangDialogues.OnDialogueFinished += OnAudienceFinished;
+
+    private void OnDisable() => yueWangDialogues.OnDialogueFinished -= OnAudienceFinished;
+
+    private void OnAudienceFinished()
+    {
+        if (TowerTeleportManager.Instance.CurrentTowerLevel > 0)
+            StartCoroutine(ExitAfterDialogue());
+    }
+
+    private IEnumerator ExitAfterDialogue()
+    {
+        // 对话回调先于 NPC 释放交互锁；等关闭流程结束再使用现有传送入口。
+        yield return null;
+        if (StoryProgressionManager.Instance.GetFlag(StoryFlagKeys.TOWER_STORY_COMPLETED))
+            TowerTeleportManager.Instance.TeleportToExit();
+        else LeaveForRitual();
+    }
+
     public bool TryStartAtExit()
     {
         var story = StoryProgressionManager.Instance;
@@ -35,7 +54,6 @@ public class YueWangTowerInteraction : MonoBehaviour
         }
 
         IsRunning = true;
-        yueWangDialogues.OnDialogueFinished += LeaveForRitual;
         return true;
     }
 
@@ -55,7 +73,6 @@ public class YueWangTowerInteraction : MonoBehaviour
 
     private void LeaveForRitual()
     {
-        yueWangDialogues.OnDialogueFinished -= LeaveForRitual;
         IsRunning = TowerTeleportManager.Instance.TryTeleport(0, ContinueRitual);
         if (IsRunning)
             StoryProgressionManager.Instance.SetFlag(StoryFlagKeys.YUEWANG_TALKED, true);
@@ -65,7 +82,7 @@ public class YueWangTowerInteraction : MonoBehaviour
     {
         var story = StoryProgressionManager.Instance;
         if (story.GetFlag(StoryFlagKeys.CUTSCENE2_TRIGGERED)) StartRainOrEnd();
-        else CutsceneService.Skip(() =>
+        else CutsceneService.PlayRitual(() =>
         {
             story.SetFlag(StoryFlagKeys.CUTSCENE2_TRIGGERED, true);
             StartRainOrEnd();
@@ -97,14 +114,10 @@ public class YueWangTowerInteraction : MonoBehaviour
         FinishRitual();
     }
 
-    private void FinishRitual() => CutsceneService.Skip(() =>
+    private void FinishRitual()
     {
         StoryProgressionManager.Instance.SetFlag(StoryFlagKeys.TOWER_STORY_COMPLETED, true);
         IsRunning = false;
-    });
-
-    private void OnDestroy()
-    {
-        if (yueWangDialogues != null) yueWangDialogues.OnDialogueFinished -= LeaveForRitual;
     }
+
 }

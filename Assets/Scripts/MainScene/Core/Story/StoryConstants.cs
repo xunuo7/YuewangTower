@@ -15,9 +15,12 @@ public static class StoryFlagKeys
     /// <summary>Cutscene2已触发</summary>
     public const string CUTSCENE2_TRIGGERED = "cutscene2_triggered";
     public const string TOWER_STORY_COMPLETED = "towerStory_completed";
+    public const string MOYAN_DEFEATED = "moyan_defeated";
     public const string FIRST_INSCRIPTION_RESTORED = "memory_firstInscription";
     public const string SECOND_INSCRIPTION_RESTORED = "memory_secondInscription";
     public const string HORSE_INTRO_HEARD = "memory_horseIntro";
+    public const string HORSE_CUTSCENE_SEEN = "horseCutscene_seen";
+    public const string POTTERY_CUTSCENE_PENDING = "potteryCutscene_pending";
     public const string LETTER_RECEIVED = "memory_letterReceived";
     public const string LETTER_DELIVERED = "memory_letterDelivered";
     public const string POTTERY_CHOICE_MADE = "memory_potteryChoice";

@@ -1,0 +1,97 @@
+{
+  "review_only": false,
+  "fixes": [
+    {
+      "side": "Left",
+      "collar_vertices": 85,
+      "original_opening": [
+        0.1274408996105194,
+        0.0430000014603138,
+        0.07000000029802322
+      ],
+      "aligned_ankle": [
+        0.04988224059343338,
+        0.07708171755075455,
+        0.07000000029802322
+      ],
+      "connected_calf_top_z": 0.26
+    },
+    {
+      "side": "Right",
+      "collar_vertices": 89,
+      "original_opening": [
+        -0.1333617866039276,
+        0.0430000014603138,
+        0.07000000029802322
+      ],
+      "aligned_ankle": [
+        -0.0503932349383831,
+        0.0841548889875412,
+        0.07000000029802322
+      ],
+      "connected_calf_top_z": 0.26
+    }
+  ],
+  "shoe_calf_components": [
+    1740,
+    1702
+  ],
+  "open_boundary_edges": 0,
+  "unity_playback": "Unity 6000.3.17f1 MainScene 已验证走路、Shift 跑步和返回静态站姿",
+  "collision_checks": [
+    {
+      "action": "Player_Run",
+      "samples": 85,
+      "intersections": [],
+      "sole_min_z": [
+        -0.0024891667999327183,
+        0.01569298654794693
+      ]
+    },
+    {
+      "action": "Player_Walk",
+      "samples": 125,
+      "intersections": [],
+      "sole_min_z": [
+        -0.0004159322415944189,
+        0.005681433714926243
+      ]
+    }
+  ],
+  "additional_run_robe_clearance_deg": 3,
+  "model_fbx_roundtrip": {
+    "bones": 41,
+    "skinned_meshes": 2,
+    "shoe_calf_components": [
+      1740,
+      1702
+    ]
+  },
+  "animation_fbx_roundtrips": [
+    {
+      "name": "Player_Walk",
+      "bones": 41,
+      "frame_range": [
+        2.0,
+        33.0
+      ],
+      "duration_seconds": 1.0333333333333334
+    },
+    {
+      "name": "Player_Run",
+      "bones": 41,
+      "frame_range": [
+        2.0,
+        23.0
+      ],
+      "duration_seconds": 0.7
+    }
+  ],
+  "unity_runtime": {
+    "walk_stride_m": 0.379,
+    "run_stride_m": 0.59,
+    "standing_rotation_error_deg": 0,
+    "result": "Passed",
+    "scene": "MainScene"
+  }
+}

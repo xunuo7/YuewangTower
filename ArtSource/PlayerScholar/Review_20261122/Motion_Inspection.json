@@ -1,0 +1,168 @@
+{
+  "source": "ArtSource/PlayerScholar/PlayerScholar.blend",
+  "review_only": true,
+  "unity_playback": "未验证，等待用户审核",
+  "bones": 41,
+  "actions": [
+    {
+      "name": "Player_Run",
+      "frames": [
+        1,
+        22
+      ],
+      "fps": 30,
+      "duration": 0.7,
+      "foot_stride_original_m": {
+        "Left": 0.2475852519273758,
+        "Right": 0.24860402196645737
+      },
+      "foot_stride_new_m": {
+        "Left": 0.5904906839132309,
+        "Right": 0.5925447642803192
+      },
+      "foot_lift_new_m": {
+        "Left": 0.14937186986207962,
+        "Right": 0.14937148988246918
+      },
+      "knee_flexion_range_deg": [
+        7.571859775190572,
+        80.67266885315208
+      ],
+      "shoe_min_z": [
+        -2.3159617512646946e-07,
+        0.013409730046987534
+      ],
+      "hem_min_z": [
+        0.06883979588747025,
+        0.1131419762969017
+      ],
+      "loop_matrix_error": 7.450580596923828e-08,
+      "shoe_robe_triangle_overlaps": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Player_Walk",
+      "frames": [
+        1,
+        32
+      ],
+      "fps": 30,
+      "duration": 1.0333333333333334,
+      "foot_stride_original_m": {
+        "Left": 0.1589757506735623,
+        "Right": 0.15919037954881787
+      },
+      "foot_stride_new_m": {
+        "Left": 0.3735932409763336,
+        "Right": 0.37409739196300507
+      },
+      "foot_lift_new_m": {
+        "Left": 0.06986595690250397,
+        "Right": 0.06986560672521591
+      },
+      "knee_flexion_range_deg": [
+        8.668593495503274,
+        57.31876309963942
+      ],
+      "shoe_min_z": [
+        -2.696112062494649e-07,
+        0.005681436974555254
+      ],
+      "hem_min_z": [
+        0.06280945241451263,
+        0.09226556867361069
+      ],
+      "loop_matrix_error": 2.980232238769531e-07,
+      "shoe_robe_triangle_overlaps": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "subframe_checks": [
+    {
+      "action": "Player_Run",
+      "samples": 85,
+      "intersections": []
+    },
+    {
+      "action": "Player_Walk",
+      "samples": 125,
+      "intersections": []
+    }
+  ],
+  "fbx_roundtrips": [
+    {
+      "action": "Player_Run",
+      "bones": 41,
+      "range": [
+        2.0,
+        23.0
+      ],
+      "frame_offset": 1,
+      "max_joint_error_m": 4.374506103870502e-06
+    },
+    {
+      "action": "Player_Walk",
+      "bones": 41,
+      "range": [
+        2.0,
+        33.0
+      ],
+      "frame_offset": 1,
+      "max_joint_error_m": 3.407356377418963e-06
+    }
+  ]
+}

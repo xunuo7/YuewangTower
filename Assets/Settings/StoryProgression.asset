@@ -38,7 +38,7 @@ MonoBehaviour:
     actName: "\u8D8A\u738B\u7684\u9519\u613F"
     entryConditions:
     - mode: 0
-      key: memory_potterHeard
+      key: chinaScene_completed
       requiredValue: 1
       requiredProgress: 1
       description: 
@@ -54,7 +54,7 @@ MonoBehaviour:
   - id: restore_inscription
     title: "\u4FEE\u590D\u892A\u5B57\u77F3\u724C"
     instruction: "\u5236\u9676\u574A\u524D\u7684\u77F3\u724C\u5C11\u4E86\u5B57\uFF0C\u8BD5\u7740\u7528\u7B14\u4E1A\u4E00\u95EA\u62E8\u5F00\u58A8\u8FF9\u3002"
-    optional: 0
+    optional: 1
     prerequisites: []
     completion:
     - mode: 0
@@ -64,7 +64,7 @@ MonoBehaviour:
       description: 
   - id: horse_training
     title: "\u5B8C\u6210\u5FA1\u9A6C\u8BAD\u7EC3"
-    instruction: "\u9760\u8FD1\u5FA1\u9A6C\u5E08\u4EA4\u8C08\uFF0C\u7A33\u4F4F\u7F30\u7EF3\uFF0C\u8FFD\u95EE\u5F92\u5F1F\u5C0F\u4E03\u7684\u4E0B\u843D\u3002"
+    instruction: "\u627E\u9A6C\u573A\u4E3B\u4EBA\u4EA4\u8C08\uFF0C\u5B8C\u6210\u5FA1\u9A6C\u8BAD\u7EC3\u3002"
     optional: 0
     prerequisites: []
     completion:
@@ -75,7 +75,7 @@ MonoBehaviour:
       description: 
   - id: make_prayer_cup
     title: "\u70E7\u6210\u7948\u96E8\u9676\u76CF"
-    instruction: "\u5411\u5236\u9676\u5E08\u9009\u62E9\u4FDD\u7559\u88C2\u7EB9\u6216\u5236\u4F5C\u65B0\u76CF\uFF0C\u518D\u5B8C\u6210\u5236\u9676\u3002"
+    instruction: "\u5230\u5236\u9676\u574A\u9009\u5B9A\u9676\u76CF\u7684\u6837\u5B50\uFF0C\u5B8C\u6210\u5236\u9676\u3002"
     optional: 0
     prerequisites:
     - mode: 0
@@ -91,8 +91,8 @@ MonoBehaviour:
       description: 
   - id: hear_old_cup_story
     title: "\u542C\u5B8C\u65E7\u76CF\u7684\u6545\u4E8B"
-    instruction: "\u5236\u9676\u5B8C\u6210\u540E\u518D\u6B21\u4EA4\u8C08\uFF0C\u542C\u963F\u79BE\u7684\u6545\u4E8B\uFF0C\u56DE\u5E94\u70B9\u706F\u7684\u8BF7\u6C42\u3002"
-    optional: 0
+    instruction: "\u5236\u9676\u540E\u53EF\u4E0E\u5236\u9676\u5E08\u4EA4\u8C08\uFF0C\u542C\u65E7\u76CF\u548C\u9676\u706F\u7684\u5F80\u4E8B\u3002"
+    optional: 1
     prerequisites:
     - mode: 0
       key: chinaScene_completed
@@ -107,11 +107,11 @@ MonoBehaviour:
       description: 
   - id: visit_yue_wang
     title: "\u62DC\u8BBF\u8D8A\u738B"
-    instruction: "\u4ECE\u697C\u524D\u5E7F\u573A\u8FDB\u5165\u8D8A\u738B\u697C\uFF0C\u6CBF\u697C\u68AF\u524D\u5F80\u4E09\u5C42\u3002\u4E0E\u8D8A\u738B\u4EA4\u8C08\u540E\u4ECE\u4E09\u5C42\u51FA\u53E3\u79BB\u697C\u3002"
+    instruction: "\u5E26\u9676\u76CF\u8FDB\u5165\u8D8A\u738B\u697C\uFF0C\u6CBF\u697C\u68AF\u524D\u5F80\u4E09\u5C42\uFF0C\u62DC\u8BBF\u8D8A\u738B\u3002"
     optional: 0
     prerequisites:
     - mode: 0
-      key: memory_potterHeard
+      key: chinaScene_completed
       requiredValue: 1
       requiredProgress: 1
       description: 
@@ -123,8 +123,7 @@ MonoBehaviour:
       description: 
   - id: witness_prayer
     title: "\u89C1\u8BC1\u7948\u4E30"
-    instruction: "\u79BB\u697C\u540E\u7B49\u5F85\u7948\u96E8\u7ED3\u675F\uFF0C\u518D\u5411\u4E09\u540D
-      NPC \u8BE2\u95EE\u96E8\u540E\u7684\u53D8\u5316\u3002"
+    instruction: "\u4ECE\u4E09\u5C42\u51FA\u53E3\u79BB\u697C\uFF0C\u89C1\u8BC1\u7948\u4E30\u96E8\u3002"
     optional: 0
     prerequisites:
     - mode: 0
@@ -194,6 +193,22 @@ MonoBehaviour:
     completion:
     - mode: 0
       key: memory_witnessesRecorded
+      requiredValue: 1
+      requiredProgress: 1
+      description: 
+  - id: defeat_moyan
+    title: "\u9A71\u6563\u58A8\u9B47"
+    instruction: "\u56DE\u5230\u697C\u524D\u5E7F\u573A\uFF0C\u501F\u4E00\u95EA\u3001\u58A8\u7206\u4E0E\u590D\u7B14\u9A71\u6563\u58A8\u9B47\u3002"
+    optional: 0
+    prerequisites:
+    - mode: 0
+      key: towerStory_completed
+      requiredValue: 1
+      requiredProgress: 1
+      description: 
+    completion:
+    - mode: 0
+      key: moyan_defeated
       requiredValue: 1
       requiredProgress: 1
       description: 

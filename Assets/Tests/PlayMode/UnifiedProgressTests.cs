@@ -105,7 +105,7 @@ public class UnifiedProgressTests
         Assert.That(Objective(StoryFlagKeys.YU_SCENE_COMPLETED).IsCompleted, Is.True);
         var hud = PlayModeTestUtilities.FindComponent("StoryObjectivePanel");
         var label = PlayModeTestUtilities.GetPrivateField<Component>(hud, "objectivesText");
-        StringAssert.Contains("已完成 · 完成御马训练", (string)label.GetType().GetProperty("text").GetValue(label));
+        StringAssert.DoesNotContain("已完成 · 完成御马训练", (string)label.GetType().GetProperty("text").GetValue(label));
         StringAssert.Contains("沿楼梯前往三层", (string)label.GetType().GetProperty("text").GetValue(label));
         camera = PlayerRigService.Active.ViewCamera.GetComponents<MonoBehaviour>().Single(item => item.GetType().Name == "PlayerCameraController");
         Assert.That((float)camera.GetType().GetField("xRotation").GetValue(camera), Is.EqualTo(23f).Within(.01f));
@@ -187,7 +187,7 @@ public class UnifiedProgressTests
     {
         ClickStart();
         yield return EnterTraining(PotteryScene);
-        PlayModeTestUtilities.InvokePublicMethod(PlayModeTestUtilities.FindComponent("Compelete_End"), "OnEnd");
+        yield return PlayModeTestUtilities.CompletePottery();
         yield return new WaitForSecondsRealtime(1f);
         Assert.That(StoryProgressionManager.Instance.GetFlag(StoryFlagKeys.CHINA_SCENE_COMPLETED), Is.True);
         Assert.That(PlayerPrefs.GetString(slot), Does.Contain(StoryFlagKeys.CHINA_SCENE_COMPLETED));
