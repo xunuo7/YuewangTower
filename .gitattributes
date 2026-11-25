@@ -171,3 +171,5 @@ Packages/packages-lock.json linguist-generated
 # Exceptions for .asset files such as lightning pre-baking
 LightingData.asset     binary
 Assets/Art/TourPreview/TourDistrictModelMeshes.asset lfs
+Assets/Art/Models/Environments/Tower1_Optimized/Tower1_Optimized_Detail_Mesh.asset lfs
+Assets/Art/Models/Environments/Tower2_Stairs/Tower2_Stair_FromTower1.asset lfs
