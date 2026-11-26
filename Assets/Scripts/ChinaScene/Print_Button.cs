@@ -40,7 +40,11 @@ public class Print_Button : MonoBehaviour
         Scroll.SetActive(false);
         selectionLabel.text = "请选择一种釉色";
         foreach (var choice in choices)
-            choice.GetComponent<Image>().color = Color.clear;
+        {
+            var bg = choice.GetComponent<Image>();
+            bg.sprite = null;
+            bg.color = Color.clear;
+        }
         china_Renderer.sharedMaterial = clay;
         ApplyAppearance();
     }
@@ -52,8 +56,15 @@ public class Print_Button : MonoBehaviour
         glazeAmount = 0;
         china_Renderer.sharedMaterial = glazes[index];
         selectionLabel.text = "已选 · " + SelectedName;
+        var brush = GameplayOverlay.Ornate("InkBrushSweep") ?? GameplayOverlay.Theme.inkStroke;
         for (int i = 0; i < choices.Length; i++)
-            choices[i].GetComponent<Image>().color = i == index ? new Color(.55f, .3f, .2f, .13f) : Color.clear;
+        {
+            var bg = choices[i].GetComponent<Image>();
+            bool selected = i == index;
+            bg.sprite = selected ? brush : null;
+            bg.type = selected && brush != null && brush.border.sqrMagnitude > 0 ? Image.Type.Sliced : Image.Type.Simple;
+            bg.color = selected ? new Color(.24f, .44f, .40f, .42f) : Color.clear;
+        }
         ApplyAppearance();
     }
 

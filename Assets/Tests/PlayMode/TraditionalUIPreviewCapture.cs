@@ -47,7 +47,13 @@ public class TraditionalUIPreviewCapture
         var overlay=Field<RectTransform>(inventory,"overlay");var surface=overlay.Find("Backdrop/Inventory/Surface");surface.Find("任务物品").GetComponent<Button>().onClick.Invoke();yield return null;
         Capture("04-inventory-task.jpg",rig.ViewCamera);surface.Find("Close").GetComponent<Button>().onClick.Invoke();Assert.That(Value<bool>(inventory,"IsOpen"),Is.False);
         var boss=PlayModeTestUtilities.FindComponent("MoYanBossController");story.SetFlag(StoryFlagKeys.TOWER_STORY_COMPLETED,true);rig.SetPose(Field<Transform>(boss,"playerSpawn").position,Quaternion.identity);
-        yield return Wait(()=>Value<bool>(boss,"IsCinematic"),"未触发战斗出场");Call(boss,"SkipCinematic");yield return new WaitForSeconds(.7f);Capture("05-battle-hud.jpg",rig.ViewCamera);
+        yield return Wait(()=>Value<bool>(boss,"IsCinematic"),"未触发战斗出场");
+        yield return new WaitForSeconds(1.0f);Capture("04c-battle-cutscene.jpg",rig.ViewCamera);
+        Call(boss,"SkipCinematic");yield return new WaitForSeconds(.7f);Capture("05-battle-hud.jpg",rig.ViewCamera);
+        var flags=System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance;
+        boss.GetType().GetMethod("DamageBoss",flags)?.Invoke(boss,new object[]{168,1.5f});
+        boss.GetType().GetMethod("ExposeWeakPoint",flags)?.Invoke(boss,null);
+        yield return new WaitForSeconds(.2f);Capture("05b-battle-phase2.jpg",rig.ViewCamera);
         InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.C));yield return null;yield return new WaitForSecondsRealtime(.7f);Capture("06-brush-guide.jpg",rig.ViewCamera);
         InputSystem.QueueStateEvent(keyboard,new KeyboardState());yield return new WaitForSecondsRealtime(.4f);Call(boss,"LeaveBattle");story.SetFlag(StoryFlagKeys.TOWER_STORY_COMPLETED,false);
         var scenes=PlayModeTestUtilities.FindComponent("OptimizedSceneManager");story.SetFlag(StoryFlagKeys.POTTERY_KEEP_CRACK,true);Call(scenes,"LoadSubScene","ChinaScene");
@@ -62,6 +68,7 @@ public class TraditionalUIPreviewCapture
     private void Capture(string filename, Camera camera)
     {
         var canvases = Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None).Where(c => c.isRootCanvas && c.renderMode == RenderMode.ScreenSpaceOverlay).ToArray();
+        var oldEnabled = canvases.Select(c => c.enabled).ToArray();
         var oldCameras = canvases.Select(c => c.worldCamera).ToArray();
         var oldDistances = canvases.Select(c => c.planeDistance).ToArray();
         var uiObjects = canvases.SelectMany(c => c.GetComponentsInChildren<Transform>(true)).Distinct().ToArray();
@@ -69,24 +76,67 @@ public class TraditionalUIPreviewCapture
         foreach (var t in uiObjects) t.gameObject.layer = 5;
         var oldTarget = camera.targetTexture;
         var oldActive = RenderTexture.active;
-        var rt = new RenderTexture(1600, 900, 24, RenderTextureFormat.ARGB32);
-        rt.Create();
-        camera.targetTexture = rt;
-        foreach (var canvas in canvases)
-        {
-            canvas.renderMode = RenderMode.ScreenSpaceCamera;
-            canvas.worldCamera = camera;
-            canvas.planeDistance = .35f;
-        }
-        Canvas.ForceUpdateCanvases();
-        RenderPipeline.SubmitRenderRequest(camera, new RenderPipeline.StandardRequest { destination = rt });
-        RenderTexture.active = rt;
-        var texture = new Texture2D(1600, 900, TextureFormat.RGB24, false);
-        texture.ReadPixels(new Rect(0, 0, 1600, 900), 0, 0);
-        texture.Apply();
-        File.WriteAllBytes(Path.Combine(Folder, filename), texture.EncodeToJPG(88));
+        var oldClearFlags = camera.clearFlags;
+        var oldBg = camera.backgroundColor;
+        var oldMask = camera.cullingMask;
+        var camData = camera.GetComponents<Component>().FirstOrDefault(c => c.GetType().Name == "UniversalAdditionalCameraData");
+        var postProp = camData?.GetType().GetProperty("renderPostProcessing");
+        bool oldPost = postProp != null && (bool)postProp.GetValue(camData);
+
+        var sceneRt = new RenderTexture(1600, 900, 24, RenderTextureFormat.ARGB32);
+        var uiRt = new RenderTexture(1600, 900, 24, RenderTextureFormat.ARGB32);
+        sceneRt.Create();
+        uiRt.Create();
+
+        foreach (var c in canvases) c.enabled = false;
+        camera.targetTexture = sceneRt;
+        RenderPipeline.SubmitRenderRequest(camera, new RenderPipeline.StandardRequest { destination = sceneRt });
+        RenderTexture.active = sceneRt;
+        var sceneTex = new Texture2D(1600, 900, TextureFormat.RGBA32, false);
+        sceneTex.ReadPixels(new Rect(0, 0, 1600, 900), 0, 0);
+        sceneTex.Apply();
+
         for (int i = 0; i < canvases.Length; i++)
         {
+            canvases[i].enabled = oldEnabled[i];
+            canvases[i].renderMode = RenderMode.ScreenSpaceCamera;
+            canvases[i].worldCamera = camera;
+            canvases[i].planeDistance = .35f;
+        }
+        Canvas.ForceUpdateCanvases();
+        postProp?.SetValue(camData, false);
+        camera.clearFlags = CameraClearFlags.SolidColor;
+        camera.backgroundColor = new Color(0f, 0f, 0f, 0f);
+        camera.cullingMask = 1 << 5;
+        camera.targetTexture = uiRt;
+        RenderPipeline.SubmitRenderRequest(camera, new RenderPipeline.StandardRequest { destination = uiRt });
+        RenderTexture.active = uiRt;
+        var uiTex = new Texture2D(1600, 900, TextureFormat.RGBA32, false);
+        uiTex.ReadPixels(new Rect(0, 0, 1600, 900), 0, 0);
+        uiTex.Apply();
+
+        var bgPixels = sceneTex.GetPixels32();
+        var fgPixels = uiTex.GetPixels32();
+        for (int i = 0; i < bgPixels.Length; i++)
+        {
+            byte a = fgPixels[i].a;
+            if (a == 0) continue;
+            float inv = (255 - a) / 255f;
+            bgPixels[i].r = (byte)Mathf.Clamp(fgPixels[i].r + Mathf.RoundToInt(bgPixels[i].r * inv), 0, 255);
+            bgPixels[i].g = (byte)Mathf.Clamp(fgPixels[i].g + Mathf.RoundToInt(bgPixels[i].g * inv), 0, 255);
+            bgPixels[i].b = (byte)Mathf.Clamp(fgPixels[i].b + Mathf.RoundToInt(bgPixels[i].b * inv), 0, 255);
+        }
+        sceneTex.SetPixels32(bgPixels);
+        sceneTex.Apply();
+        File.WriteAllBytes(Path.Combine(Folder, filename), sceneTex.EncodeToJPG(88));
+
+        postProp?.SetValue(camData, oldPost);
+        camera.clearFlags = oldClearFlags;
+        camera.backgroundColor = oldBg;
+        camera.cullingMask = oldMask;
+        for (int i = 0; i < canvases.Length; i++)
+        {
+            canvases[i].enabled = oldEnabled[i];
             canvases[i].renderMode = RenderMode.ScreenSpaceOverlay;
             canvases[i].worldCamera = oldCameras[i];
             canvases[i].planeDistance = oldDistances[i];
@@ -94,9 +144,12 @@ public class TraditionalUIPreviewCapture
         for (int i = 0; i < uiObjects.Length; i++) uiObjects[i].gameObject.layer = oldLayers[i];
         camera.targetTexture = oldTarget;
         RenderTexture.active = oldActive;
-        rt.Release();
-        Object.Destroy(rt);
-        Object.Destroy(texture);
+        sceneRt.Release();
+        uiRt.Release();
+        Object.Destroy(sceneRt);
+        Object.Destroy(uiRt);
+        Object.Destroy(sceneTex);
+        Object.Destroy(uiTex);
     }
 
     [UnityTearDown]

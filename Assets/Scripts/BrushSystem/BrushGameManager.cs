@@ -29,6 +29,9 @@ public class BrushGameManager : MonoBehaviour
     public KeyCode toggleKey = KeyCode.C;
     [SerializeField] private Font skillHintFont;
     private RectTransform skillHints;
+    private RectTransform baguaRing;
+    private RectTransform inkCircleRing;
+    private UnityEngine.UI.Image repairCardImage;
     private TMP_Text releaseHint;
     private TMP_FontAsset hintFont;
 
@@ -56,26 +59,59 @@ public class BrushGameManager : MonoBehaviour
         {
             hintFont = GameplayOverlay.CreateFont(skillHintFont);
             skillHints = GameplayOverlay.CreateCanvas("BrushSkillGuide", 245);
-            var paper = GameplayOverlay.Rect(skillHints, "ThreeTechniques", 320, 740, 960, 145);
-            paper.anchorMin = paper.anchorMax = new Vector2(.5f, 0);
-            paper.anchoredPosition = new Vector2(-480, 155);
-            GameplayOverlay.Fill(paper, Color.white, GameplayOverlay.Theme.paper).raycastTarget = false;
-            string[] descriptions = {
-                "一闪：画直线，斩击开放的墨壳。",
-                "墨爆：画圆圈，在落笔处释放冲击。",
-                "复笔：连起金色缺口，使墨魇失衡并恢复气血。"
+
+            var topSweep = GameplayOverlay.OrnateImage(skillHints, "BrushTopPlaque", new Vector2(.5f, 1f), new Vector2(.5f, 1f), 0, -22, 440, 52, "InkBrushSweep", GameplayOverlay.InkDark);
+            GameplayOverlay.AddGoldTrim(topSweep.rectTransform, 44f, 6f, 6f);
+            GameplayOverlay.Label(GameplayOverlay.AnchoredRect(topSweep.rectTransform, "Label", new Vector2(.5f, .5f), new Vector2(.5f, .5f), new Vector2(.5f, .5f), 0, 0, 340, 36),
+                hintFont, 20, GameplayOverlay.GoldBright, TextAlignmentOptions.Center, "画境凝滞 · 执笔破墨");
+
+            baguaRing = GameplayOverlay.OrnateImage(skillHints, "BronzeCompass", new Vector2(.5f, .5f), new Vector2(.5f, .5f), 0, 36, 330, 330, "BronzeCompassRing",
+                new Color(1f, 1f, 1f, 0.56f)).rectTransform;
+            inkCircleRing = GameplayOverlay.OrnateImage(skillHints, "InkRing", new Vector2(.5f, .5f), new Vector2(.5f, .5f), 0, 36, 320, 320, "InkCircleRing",
+                new Color(0.09f, 0.1f, 0.12f, 0.62f)).rectTransform;
+
+            var row = GameplayOverlay.AnchoredRect(skillHints, "ThreeTechniques", new Vector2(.5f, 0f), new Vector2(.5f, 0f), new Vector2(.5f, 0f), 0, 56, 980, 114);
+            (string Title, string Desc, string Icon, Color Accent)[] cards = {
+                ("一闪 · 斩墨", "画直线，斩击开放的墨壳。", "IconSlash", GameplayOverlay.Cinnabar),
+                ("墨爆 · 震浪", "画圆圈，落笔处引爆冲击。", "IconBomb", new Color(.15f, .36f, .32f)),
+                ("复笔 · 续金", "连金色缺口，震慑并回血。", "IconRepair", new Color(.61f, .37f, .05f))
             };
-            for (int i = 0; i < descriptions.Length; i++)
-                GameplayOverlay.Label(GameplayOverlay.Rect(paper, "Technique" + i, 25, 6 + i * 33, 910, 33),
-                    hintFont, 20, GameplayOverlay.Ink, TextAlignmentOptions.Left, descriptions[i]);
-            releaseHint = GameplayOverlay.Label(GameplayOverlay.Rect(paper, "ReleaseHint", 25, 109, 910, 29),
-                hintFont, 17, GameplayOverlay.Muted, TextAlignmentOptions.Center, "");
+            for (int i = 0; i < cards.Length; i++)
+            {
+                var card = GameplayOverlay.AnchoredRect(row, "Card" + i, new Vector2(0f, .5f), new Vector2(0f, .5f), new Vector2(0f, .5f), i * 332f, 0, 316, 110);
+                GameplayOverlay.OrnateImage(card, "EdgeSplat", new Vector2(0f, .5f), new Vector2(.5f, .5f), 8, 6, 86, 82, "InkSplatCompact",
+                    new Color(0.08f, 0.09f, 0.1f, 0.55f));
+                var cardBg = card.gameObject.AddComponent<UnityEngine.UI.Image>();
+                GameplayOverlay.ApplyDeckledFrame(cardBg, GameplayOverlay.Theme.paper);
+                cardBg.raycastTarget = false;
+                if (i == 2) repairCardImage = cardBg;
+                GameplayOverlay.OrnateImage(card, "Icon", new Vector2(0f, .5f), new Vector2(0f, .5f), 20, 0, 52, 52, cards[i].Icon, Color.white);
+                GameplayOverlay.Label(GameplayOverlay.Rect(card, "Title", 82, 18, 212, 28), hintFont, 19, cards[i].Accent, TextAlignmentOptions.Left, "<b>" + cards[i].Title + "</b>");
+                GameplayOverlay.Label(GameplayOverlay.Rect(card, "Desc", 82, 48, 212, 44), hintFont, 15, GameplayOverlay.Ink, TextAlignmentOptions.Left, cards[i].Desc);
+            }
+
+            var hintPlaque = GameplayOverlay.OrnateImage(skillHints, "ReleasePlaque", new Vector2(.5f, 0f), new Vector2(.5f, 0f), 0, 12, 580, 40, "InkBrushSweep", GameplayOverlay.InkDark);
+            GameplayOverlay.AddGoldTrim(hintPlaque.rectTransform, 48f, 5f, 5f);
+            releaseHint = GameplayOverlay.Label(GameplayOverlay.AnchoredRect(hintPlaque.rectTransform, "ReleaseHint", new Vector2(.5f, .5f), new Vector2(.5f, .5f), new Vector2(.5f, .5f), 0, 0, 520, 28),
+                hintFont, 15, GameplayOverlay.GoldBright, TextAlignmentOptions.Center, "");
             skillHints.gameObject.SetActive(false);
         }
     }
 
     private void Update()
     {
+        if (IsDrawing)
+        {
+            if (baguaRing != null) baguaRing.Rotate(0f, 0f, -Time.unscaledDeltaTime * 14f);
+            if (inkCircleRing != null) inkCircleRing.Rotate(0f, 0f, Time.unscaledDeltaTime * 9f);
+            if (repairCardImage != null)
+            {
+                bool weak = MoYanBossController.Instance != null &&
+                    MoYanBossController.Instance.WindowHint.StartsWith("金隙已现");
+                float glow = weak ? .88f + Mathf.PingPong(Time.unscaledTime * 1.8f, .12f) : 1f;
+                repairCardImage.color = weak ? new Color(1f, glow, .74f, 1f) : Color.white;
+            }
+        }
         if (IsDrawing && (!GameplayOverlay.IsMainSceneVisible || PlayerControlGate.IsBlocked(PlayerControlChannel.Draw, PlayerControlSource.Brush)))
         {
             FinishDrawMode(false);
@@ -130,7 +166,7 @@ public class BrushGameManager : MonoBehaviour
         volumeTween?.Kill();
         if (drawModeVolume != null)
             volumeTween = DOVirtual.Float(drawModeVolume.weight, 1f, transitionDuration,
-                value => drawModeVolume.weight = value).SetUpdate(true);
+                value => drawModeVolume.weight = value).SetUpdate(true).OnComplete(() => volumeTween = null);
         captureRoutine = StartCoroutine(CaptureSnapshot());
     }
 
@@ -186,7 +222,7 @@ public class BrushGameManager : MonoBehaviour
         {
             if (recognize)
                 volumeTween = DOVirtual.Float(drawModeVolume.weight, 0f, transitionDuration,
-                    value => drawModeVolume.weight = value).SetUpdate(true);
+                    value => drawModeVolume.weight = value).SetUpdate(true).OnComplete(() => volumeTween = null);
             else drawModeVolume.weight = 0f;
         }
 
