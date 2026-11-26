@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameUITheme
   paper: {fileID: 21300000, guid: 32937398bf1e4034a8c41936d2593f45, type: 3}
   inkStroke: {fileID: 21300000, guid: ed7208ae54d69b04baf068545c4f9073, type: 3}
-  textFont: {fileID: 12800000, guid: 7cb18ff4ef608b34a887bb2d97410901, type: 3}
-  brushFont: {fileID: 12800000, guid: 6ffbe63cf69b14147a6bbe37a39a8b7f, type: 3}
+  textFont: {fileID: 12800000, guid: e0de801af30b8fc46813f483a86ed2e3, type: 3}
+  brushFont: {fileID: 12800000, guid: e0de801af30b8fc46813f483a86ed2e3, type: 3}

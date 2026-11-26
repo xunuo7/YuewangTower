@@ -15,10 +15,11 @@ public sealed class MoYanBossHUD : MonoBehaviour
     private RawImage[] rainLayers;
     private TMP_Text bossValue, bossHpText, playerValue, instruction, caption, cinematicTitle, resultTitle, resultText, resultSealText;
     private Button skip, primary, secondary;
-    private TMP_FontAsset font, brushFont;
+    private TMP_FontAsset font;
     private Volume stormVolume;
     private VolumeProfile stormProfile;
     private float flashTime, bossTrailRatio = 1f, playerTrailRatio = 1f;
+    private const float ResultButtonWidth = 242f, ResultPrimaryRowY = 240f, ResultCenteredX = 199f, ResultLeftX = 62f, ResultRightX = 336f, ResultMenuRowY = 302f;
     private static readonly Color CaptionColor = new Color(.98f, .94f, .84f);
     private static readonly Color Phase2Color = new Color(.22f, .72f, .64f, 1f);
     private static readonly Color PlayerJadeColor = new Color(.24f, .84f, .72f, 1f);
@@ -28,8 +29,6 @@ public sealed class MoYanBossHUD : MonoBehaviour
     {
         boss = GetComponent<MoYanBossController>();
         font = GameplayOverlay.CreateFont(bodyFont);
-        var theme = GameplayOverlay.Theme;
-        brushFont = GameplayOverlay.CreateFont(theme != null && theme.brushFont != null ? theme.brushFont : bodyFont);
         overlay = GameplayOverlay.CreateCanvas("MoYanBattleHUD", 225);
         var rainTex = GameplayOverlay.Ornate("StormRainOverlay")?.texture;
         rainLayers = new[]
@@ -87,9 +86,9 @@ public sealed class MoYanBossHUD : MonoBehaviour
 
         var phaseSeal = GameplayOverlay.OrnateImage(panel, "PhaseSeal", Vector2.up, Vector2.up, 278, -14, 34, 34, "SealBadge", Color.white);
         GameplayOverlay.Label(GameplayOverlay.AnchoredRect(phaseSeal.rectTransform, "Label", new Vector2(.5f, .5f), new Vector2(.5f, .5f), new Vector2(.5f, .5f), 0, 0, 32, 32),
-            brushFont, 17, CaptionColor, TextAlignmentOptions.Center, "潮");
+            font, 17, CaptionColor, TextAlignmentOptions.Center, "潮");
         bossValue = GameplayOverlay.Label(GameplayOverlay.AnchoredRect(panel, "BossName", Vector2.up, Vector2.up, Vector2.up, 324, -8, 130, 42),
-            brushFont, 32, CaptionColor, TextAlignmentOptions.Left, "墨  魇");
+            font, 32, CaptionColor, TextAlignmentOptions.Left, "墨  魇");
         GameplayOverlay.Label(GameplayOverlay.AnchoredRect(panel, "BossSubtitle", Vector2.up, Vector2.up, Vector2.up, 428, -15, 160, 28),
             font, 18, new Color(.84f, .91f, .91f, .95f), TextAlignmentOptions.Left, "· 山雨聚墨");
         bossHpText = GameplayOverlay.Label(GameplayOverlay.AnchoredRect(panel, "HpValue", Vector2.one, Vector2.one, Vector2.one, -225, -18, 130, 26),
@@ -119,7 +118,7 @@ public sealed class MoYanBossHUD : MonoBehaviour
         GameplayOverlay.OrnateImage(player, "Sweep", new Vector2(1f, .5f), new Vector2(1f, .5f), 0, -2, 298, 66, "InkBrushSweep", new Color(0.03f, 0.05f, 0.06f, 0.92f));
         playerOrbRing = GameplayOverlay.OrnateImage(player, "InkOrb", new Vector2(0f, .5f), new Vector2(.5f, .5f), 46, 0, 60, 60, "InkCircleRing", PlayerJadeColor).rectTransform;
         GameplayOverlay.Label(GameplayOverlay.AnchoredRect(player, "OrbChar", new Vector2(0f, .5f), new Vector2(0f, .5f), new Vector2(.5f, .5f), 46, 0, 34, 34),
-            brushFont, 22, new Color(.94f, 1f, .98f), TextAlignmentOptions.Center, "魂");
+            font, 22, new Color(.94f, 1f, .98f), TextAlignmentOptions.Center, "魂");
 
         GameplayOverlay.Label(GameplayOverlay.Rect(player, "Title", 90, 17, 120, 26), font, 19, new Color(.97f, .94f, .86f), TextAlignmentOptions.Left, "执笔人");
         playerValue = GameplayOverlay.Label(GameplayOverlay.Rect(player, "Health", 204, 19, 108, 24), font, 15, new Color(.80f, .90f, .88f), TextAlignmentOptions.Right, "");
@@ -171,9 +170,9 @@ public sealed class MoYanBossHUD : MonoBehaviour
 
         resultTitle = GameplayOverlay.Label(GameplayOverlay.Rect(paper, "Title", 40, 92, 560, 52), font, 32, GameplayOverlay.Ink, TextAlignmentOptions.Center, "");
         resultText = GameplayOverlay.Label(GameplayOverlay.Rect(paper, "Text", 50, 150, 540, 72), font, 20, GameplayOverlay.Ink, TextAlignmentOptions.Center, "");
-        primary = Button(paper, "Primary", 62, 240, 242, "", boss.ConfirmResult, false, true);
-        secondary = Button(paper, "Leave", 336, 240, 242, "返回广场", boss.LeaveBattle, false, true);
-        Button(paper, "Menu", 199, 302, 242, "返回主菜单", boss.ReturnToMenu, false, true);
+        primary = Button(paper, "Primary", ResultLeftX, ResultPrimaryRowY, ResultButtonWidth, "", boss.ConfirmResult, false, true);
+        secondary = Button(paper, "Leave", ResultRightX, ResultPrimaryRowY, ResultButtonWidth, "返回广场", boss.LeaveBattle, false, true);
+        Button(paper, "Menu", ResultCenteredX, ResultMenuRowY, ResultButtonWidth, "返回主菜单", boss.ReturnToMenu, false, true);
     }
 
     private static Image FillStrip(Transform parent, string name, float width, float height, Color color, float leftOffset = 5f, Sprite sprite = null)
@@ -232,10 +231,11 @@ public sealed class MoYanBossHUD : MonoBehaviour
         overlay.gameObject.SetActive(visible);
         if (stormVolume != null)
         {
-            float targetFilter = visible && !BrushGameManager.IsDrawing ? 1f : 0f;
+            float targetFilter = visible && !BrushGameManager.IsDrawing ? 1f - boss.EnvironmentRestoration : 0f;
             stormVolume.weight = Mathf.MoveTowards(stormVolume.weight, targetFilter, Time.unscaledDeltaTime * 3.5f);
         }
-        bool raining = visible && boss.IsFighting && boss.IsSecondPhase && !BrushGameManager.IsDrawing && !boss.ResultReady;
+        bool victoryRain = boss.IsCinematic && boss.Health == 0 && boss.EnvironmentRestoration < 1f;
+        bool raining = visible && (boss.IsFighting && boss.IsSecondPhase || victoryRain) && !BrushGameManager.IsDrawing && !boss.ResultReady;
         for (int i = 0; i < rainLayers.Length; i++)
         {
             var layer = rainLayers[i];
@@ -243,6 +243,9 @@ public sealed class MoYanBossHUD : MonoBehaviour
             bool active = raining && layer.texture != null;
             layer.enabled = active;
             if (!active) continue;
+            var tint = layer.color;
+            tint.a = (i == 0 ? .18f : .24f) * (victoryRain ? 1.7f * (1f - boss.EnvironmentRestoration) : 1f);
+            layer.color = tint;
             var uv = layer.uvRect;
             uv.x = Mathf.Repeat(uv.x + Time.deltaTime * RainSpeeds[i].x, 1f);
             uv.y = Mathf.Repeat(uv.y + Time.deltaTime * RainSpeeds[i].y, 1f);
@@ -306,10 +309,14 @@ public sealed class MoYanBossHUD : MonoBehaviour
             primary.image.color = GameplayOverlay.Cinnabar;
             primary.GetComponentInChildren<TMP_Text>().text = won ? "继续游览" : "重新挑战";
             primary.GetComponentInChildren<TMP_Text>().color = CaptionColor;
+            ((RectTransform)primary.transform).anchoredPosition = new Vector2(won ? ResultCenteredX : ResultLeftX, -ResultPrimaryRowY);
             secondary.gameObject.SetActive(!won);
         }
         flashTime = Mathf.Max(0, flashTime - Time.deltaTime);
         flash.color = new Color(.55f, .03f, .02f, flashTime / .35f * .28f);
+        float restoration = boss.EnvironmentRestoration;
+        if (cinematic && restoration > 0f && restoration < 1f)
+            flash.color = new Color(1f, .94f, .76f, Mathf.Pow(Mathf.Sin(restoration * Mathf.PI), 8f));
     }
 
     private void OnDestroy()
@@ -318,6 +325,5 @@ public sealed class MoYanBossHUD : MonoBehaviour
         if (stormVolume != null) Destroy(stormVolume.gameObject);
         if (stormProfile != null) Destroy(stormProfile);
         GameplayOverlay.ReleaseFont(font);
-        GameplayOverlay.ReleaseFont(brushFont);
     }
 }

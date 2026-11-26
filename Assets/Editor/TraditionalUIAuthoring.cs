@@ -67,7 +67,7 @@ public static class TraditionalUIAuthoring
     public static void PolishBindings()
     {
         theme=AssetDatabase.LoadAssetAtPath<GameUITheme>("Assets/Resources/TraditionalUI/Theme.asset");
-        font=AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Fonts/SourceHanSerif/SourceHanSerifSC-Regular UI.asset");
+        font=AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Fonts/STXINWEI SDF.asset");
         var main=EditorSceneManager.OpenScene("Assets/Scenes/MainScene.unity");
         FontBinding(Object.FindFirstObjectByType<CutsceneService>(),"font");
         var prompt=Object.FindFirstObjectByType<NpcInteractionPrompt>();
@@ -131,13 +131,13 @@ public static class TraditionalUIAuthoring
         Directory.CreateDirectory("Assets/Resources/TraditionalUI");
         theme=AssetDatabase.LoadAssetAtPath<GameUITheme>("Assets/Resources/TraditionalUI/Theme.asset");
         if(theme==null){theme=ScriptableObject.CreateInstance<GameUITheme>();AssetDatabase.CreateAsset(theme,"Assets/Resources/TraditionalUI/Theme.asset");}
-        theme.paper=AssetDatabase.LoadAssetAtPath<Sprite>(paperPath);theme.inkStroke=AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Sprites/UI/横向水墨笔触.png");theme.textFont=AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/SourceHanSerif/SourceHanSerifSC-Regular.otf");theme.brushFont=AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/TextMesh Pro/Fonts/OriginalSource/HYDiShengYingXiongTiJ_爱给网_aigei_com.ttf");EditorUtility.SetDirty(theme);
-        const string fontPath="Assets/Fonts/SourceHanSerif/SourceHanSerifSC-Regular UI.asset";
+        theme.paper=AssetDatabase.LoadAssetAtPath<Sprite>(paperPath);theme.inkStroke=AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Sprites/UI/横向水墨笔触.png");theme.textFont=AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/STXINWEI.TTF");theme.brushFont=theme.textFont;EditorUtility.SetDirty(theme);
+        const string fontPath="Assets/Fonts/STXINWEI SDF.asset";
         font=AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(fontPath);
         if(font==null)
         {
-            font=TMP_FontAsset.CreateFontAsset(theme.textFont,48,6,GlyphRenderMode.SDFAA,2048,2048);
-            font.name="SourceHanSerifSC-Regular UI";font.atlasPopulationMode=AtlasPopulationMode.Dynamic;font.isMultiAtlasTexturesEnabled=true;
+            font=TMP_FontAsset.CreateFontAsset(theme.textFont,90,9,GlyphRenderMode.SDFAA,1024,1024);
+            font.name="STXINWEI SDF";font.atlasPopulationMode=AtlasPopulationMode.Dynamic;font.isMultiAtlasTexturesEnabled=true;
             AssetDatabase.CreateAsset(font,fontPath);
             AssetDatabase.AddObjectToAsset(font.material,font);
             foreach(var atlas in font.atlasTextures)AssetDatabase.AddObjectToAsset(atlas,font);

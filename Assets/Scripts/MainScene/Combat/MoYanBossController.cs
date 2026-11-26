@@ -24,6 +24,7 @@ public sealed class MoYanBossController : MonoBehaviour
     [SerializeField] private BrushRepairTarget repairTarget;
     [SerializeField] private Material inkMaterial, ribbonMaterial, goldMaterial;
     [SerializeField] private Shader dissolveShader;
+    [SerializeField] private TourWeatherTransition weather;
     [Header("气血与笔业")]
     [SerializeField, Min(1)] private int maximumHealth = 300;
     [SerializeField, Min(1)] private int slashDamage = 15, bombDamage = 25, repairDamage = 35;
@@ -35,7 +36,8 @@ public sealed class MoYanBossController : MonoBehaviour
     [SerializeField] private float projectileWindup = .8f, diveWindup = 1.1f, poolWindup = 1;
     [SerializeField] private float diveDuration = .55f, recoveryDuration = 1.6f, weakPointDuration = 3;
     [Header("演出与场地")]
-    [SerializeField] private float entranceDuration = 7, victoryDuration = 9, activationRadius = 25;
+    [SerializeField] private float entranceDuration = 7, victoryDuration = 16, activationRadius = 25;
+    [SerializeField] private float dissolveDuration = 5;
     [SerializeField] private float hoverHeight = 4.5f, orbitRadius = 5;
 
     private Stage stage;
@@ -70,11 +72,14 @@ public sealed class MoYanBossController : MonoBehaviour
     public bool IsEncounterRunning => stage != Stage.Dormant && stage != Stage.Cleared;
     public bool IsCinematic => !resultReady && (stage == Stage.Entrance || stage == Stage.Victory);
     public bool ResultReady => resultReady;
+    public float EnvironmentRestoration => weather.Restoration;
     public string WindowHint => stage == Stage.WeakPoint ? "金隙已现 · 按住 C，以复笔连接金色两端" :
         stage == Stage.Telegraph ? "蓄势可打断 · 按住 C 画线或画圈" :
         stage == Stage.Recovery || stage == Stage.Hit ? "墨壳松动 · 反击时机" : "墨壳闭合 · 留意地面金色预警，移动闪避";
     public string Caption => resultReady ? string.Empty : stage == Stage.Entrance ?
         "雨中旧怨，聚墨为魇。\n执笔之人，请为此地续一笔晴光。" : stage == Stage.Victory ?
+        elapsed < dissolveDuration ? "旧怨归于山川，墨影渐渐消散。" :
+        weather.Restoration < 1f ? "墨影散尽，山雨初歇。\n被遮蔽的晴光，重新落回越王楼。" :
         "记住苦难，也记住继续生活。\n墨雨散去，越王楼前又见晴。" : string.Empty;
 
     private void Awake()
@@ -124,6 +129,8 @@ public sealed class MoYanBossController : MonoBehaviour
     {
         if (NPCGameStateManager.Instance != null && !NPCGameStateManager.Instance.IsSessionActive)
             ResetEncounter();
+        if (stage != Stage.Victory)
+            weather.SetClearAmount(StoryProgressionManager.Instance.GetFlag(StoryFlagKeys.MOYAN_DEFEATED) ? 1f : 0f);
     }
 
     private void Update()
@@ -165,10 +172,16 @@ public sealed class MoYanBossController : MonoBehaviour
         }
         if (stage == Stage.Victory)
         {
-            if (elapsed >= recoilLength && !actorAnimator.IsInTransition(0) && actorAnimator.GetCurrentAnimatorStateInfo(0).IsName(HitState))
+            if (actorRoot.gameObject.activeSelf && elapsed >= recoilLength && !actorAnimator.IsInTransition(0) && actorAnimator.GetCurrentAnimatorStateInfo(0).IsName(HitState))
                 actorAnimator.CrossFadeInFixedTime(SwimState, .25f, 0);
             float t = Mathf.Clamp01(elapsed / victoryDuration);
-            foreach (var material in dissolvingMaterials) material.SetFloat(Dissolve, Mathf.SmoothStep(0, 1, t));
+            foreach (var material in dissolvingMaterials)
+                material.SetFloat(Dissolve, Mathf.SmoothStep(0, 1, elapsed / dissolveDuration));
+            if (elapsed >= dissolveDuration && actorRoot.gameObject.activeSelf)
+            {
+                actorRoot.gameObject.SetActive(false);
+            }
+            weather.SetClearAmount(Mathf.SmoothStep(0, 1, Mathf.InverseLerp(dissolveDuration, victoryDuration - 3f, elapsed)));
             CinematicCamera(t, true);
             if (remaining <= 0) FinishVictory();
             return;
@@ -465,6 +478,12 @@ public sealed class MoYanBossController : MonoBehaviour
             }
             renderer.sharedMaterials = materials;
         }
+        var rainController = RainEffectController.Instance;
+        if (rainController != null)
+        {
+            rainController.StopRain();
+            rainController.StartRain(1f, dissolveDuration, cinematicCamera: view);
+        }
         var rain = new GameObject("GoldenMemoryRain");
         rain.transform.SetParent(transform, false);
         rain.transform.position = actorRoot.position + Vector3.up * 3;
@@ -488,10 +507,14 @@ public sealed class MoYanBossController : MonoBehaviour
 
     private void CinematicCamera(float t, bool victory)
     {
-        Vector3 offset = victory ? Vector3.Lerp(new Vector3(-11, 7, -15), new Vector3(-16, 11, -28), t) :
-            Vector3.Lerp(new Vector3(13, 8, -21), new Vector3(-7, 5, -15), t);
+        float reveal = victory ? Mathf.InverseLerp(dissolveDuration, victoryDuration, elapsed) : 0f;
+        Vector3 offset = victory ? elapsed < dissolveDuration
+            ? Vector3.Lerp(new Vector3(-11, 7, -15), new Vector3(-14, 9, -22), elapsed / dissolveDuration)
+            : Vector3.Lerp(new Vector3(-14, 9, -22), new Vector3(-28, 19, -45), Mathf.SmoothStep(0, 1, reveal)) :
+            Vector3.Lerp(new Vector3(11, 7, -24), new Vector3(-7, 5, -17), t);
         view.transform.position = arenaCenter.position + offset;
-        view.transform.LookAt(victory ? Vector3.Lerp(actorRoot.position, arenaCenter.position + new Vector3(0, 8, 27), t) : actorRoot.position);
+        view.transform.LookAt(victory ? Vector3.Lerp(actorRoot.position, arenaCenter.position + new Vector3(0, 10, 28),
+            Mathf.SmoothStep(0, 1, reveal)) : actorRoot.position);
         view.fieldOfView = 52;
     }
 
@@ -504,6 +527,8 @@ public sealed class MoYanBossController : MonoBehaviour
     private void FinishVictory()
     {
         actorRoot.gameObject.SetActive(false);
+        RainEffectController.Instance?.StopRain();
+        weather.SetClearAmount(1f);
         if (goldRain != null) goldRain.Stop(false, ParticleSystemStopBehavior.StopEmitting);
         resultReady = true;
     }

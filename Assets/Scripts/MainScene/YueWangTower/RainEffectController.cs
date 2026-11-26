@@ -12,6 +12,7 @@ public class RainEffectController : MonoBehaviour
     [Header("下雨粒子系统")]
     [SerializeField] private ParticleSystem rainParticleSystem;  // 下雨粒子（可以是预制体或场景对象）
     [SerializeField] private ParticleSystem rainSplashEffect;     // 溅射效果
+    [SerializeField] private Material cinematicRainMaterial;
 
     [Header("下雨位置")]
     [SerializeField] private Transform rainAnchorPoint;  // 下雨粒子生成位置，不设置则用自身坐标
@@ -88,7 +89,7 @@ public class RainEffectController : MonoBehaviour
     /// <param name="intensity">下雨强度 (0-1)</param>
     /// <param name="duration">持续时间（秒）</param>
     /// <param name="onComplete">下雨结束回调</param>
-    public void StartRain(float intensity, float duration, Action onComplete = null)
+    public void StartRain(float intensity, float duration, Action onComplete = null, Camera cinematicCamera = null)
     {
         if (isRaining)
         {
@@ -96,11 +97,10 @@ public class RainEffectController : MonoBehaviour
             return;
         }
 
-        if (rainCoroutine != null)
-            StopCoroutine(rainCoroutine);
+        StopAllCoroutines();
 
         onRainComplete = onComplete;
-        rainCoroutine = StartCoroutine(RainSequence(intensity, duration));
+        rainCoroutine = StartCoroutine(RainSequence(intensity, duration, cinematicCamera));
     }
 
     /// <summary>停止下雨效果</summary>
@@ -113,18 +113,20 @@ public class RainEffectController : MonoBehaviour
         }
 
         StopRainEffects();
+        isRaining = false;
+        onRainComplete = null;
     }
 
     // ========== 下雨序列 ==========
 
     /// <summary>下雨序列协程</summary>
-    private IEnumerator RainSequence(float intensity, float duration)
+    private IEnumerator RainSequence(float intensity, float duration, Camera cinematicCamera)
     {
         isRaining = true;
         Log($"开始下雨 - 强度: {intensity:F2}, 持续: {duration:F2}秒");
 
         // 启动粒子效果
-        StartRainEffects(intensity);
+        StartRainEffects(intensity, cinematicCamera);
 
         // 播放音效
         PlayRainSound();
@@ -133,7 +135,7 @@ public class RainEffectController : MonoBehaviour
         yield return new WaitForSeconds(duration);
 
         // 淡出效果
-        yield return StartCoroutine(FadeOutRain());
+        yield return FadeOutRain();
 
         // 停止效果
         StopRainEffects();
@@ -149,8 +151,43 @@ public class RainEffectController : MonoBehaviour
     // ========== 粒子效果控制 ==========
 
     /// <summary>启动下雨粒子效果</summary>
-    private void StartRainEffects(float intensity)
+    private void StartRainEffects(float intensity, Camera cinematicCamera)
     {
+        if (cinematicCamera != null)
+        {
+            var rain = new GameObject("CinematicDownpour");
+            rain.transform.SetParent(cinematicCamera.transform, false);
+            rain.transform.localPosition = new Vector3(0f, 6f, 14f);
+            rainInstance = rain.AddComponent<ParticleSystem>();
+            rainInstance.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            rainWasPrefab = true;
+            var main = rainInstance.main;
+            main.startLifetime = 1.6f;
+            main.startSpeed = 0f;
+            main.startSize3D = true;
+            main.startSizeX = .02f;
+            main.startSizeY = .65f;
+            main.startSizeZ = .02f;
+            main.startColor = new Color(.72f, .82f, .9f, .5f);
+            main.maxParticles = 4000;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var emission = rainInstance.emission;
+            emission.rateOverTime = intensity * 1500f;
+            var shape = rainInstance.shape;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.scale = new Vector3(46f, 4f, 40f);
+            var velocity = rainInstance.velocityOverLifetime;
+            velocity.enabled = true;
+            velocity.space = ParticleSystemSimulationSpace.World;
+            velocity.y = -22f;
+            var renderer = rainInstance.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial = cinematicRainMaterial;
+            renderer.alignment = ParticleSystemRenderSpace.World;
+            rainInstance.Play();
+            rainInstance.Simulate(.6f, true, false);
+            rainInstance.Play();
+            return;
+        }
         Vector3 spawnPos = rainAnchorPoint != null ? rainAnchorPoint.position : transform.position;
         spawnPos.y = 20f;
 

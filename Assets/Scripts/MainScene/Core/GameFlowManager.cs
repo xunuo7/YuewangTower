@@ -23,6 +23,13 @@ public class GameFlowManager : MonoBehaviour
     public bool IsGameActive => isGameActive;
     public bool IsPaused => pauseSources.Count > 0;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void ConfigureFrameRate()
+    {
+        QualitySettings.vSyncCount = 0;
+        Application.targetFrameRate = 120;
+    }
+
     private void Awake()
     {
         if (Instance == null)

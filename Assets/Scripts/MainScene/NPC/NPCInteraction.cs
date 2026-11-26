@@ -359,7 +359,11 @@ public class NPCInteraction : MonoBehaviour
 
     private static Camera ResolveMainCamera()
     {
-        return OptimizedSceneManager.Instance != null ? OptimizedSceneManager.Instance.GetMainSceneCamera() : null;
+        Camera cam = OptimizedSceneManager.Instance != null ? OptimizedSceneManager.Instance.GetMainSceneCamera() : null;
+        if (cam != null) return cam;
+        return PlayerRigService.Active != null && PlayerRigService.Active.ViewCamera != null
+            ? PlayerRigService.Active.ViewCamera
+            : Camera.main;
     }
 
     private IEnumerator MoveCamera(Vector3 targetPosition, Quaternion targetRotation)

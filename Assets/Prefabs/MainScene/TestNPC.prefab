@@ -67,8 +67,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: "\u9A6C\u573A\u4E3B\u4EBA"
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 960be05d4d6c8ac4c961555a90604ab7, type: 2}
-  m_sharedMaterial: {fileID: 4528137526503452005, guid: 960be05d4d6c8ac4c961555a90604ab7, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 0df46ec737d60ca449e84272d6a84ee6, type: 2}
+  m_sharedMaterial: {fileID: -8229798111273575078, guid: 0df46ec737d60ca449e84272d6a84ee6, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -273,6 +273,7 @@ MonoBehaviour:
   dialoguesModern: {fileID: 0}
   cameraFocusPoint: {fileID: 505666873881244487}
   targetDistance: 0
+  dialogueAnimator: {fileID: 0}
   interactionDistance: 3
   dialogueBridgeComponent: {fileID: 0}
   miniGameSceneName: YuScene

@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: StormPaving
+  m_Shader: {fileID: 4800000, guid: 088714d55135f404fa638dccb22f9225, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 863389b90ebe93f429777d0eb3428d18, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ChiselMask:
+        m_Texture: {fileID: 2800000, guid: fb112aaf4b6ba1d46b49313816c72e5e, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NormalMap:
+        m_Texture: {fileID: 2800000, guid: 2126d108c48f41b4ebe3538f5488fecd, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _WetMask:
+        m_Texture: {fileID: 2800000, guid: ca83a650e8185f5419aade99836fbb01, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _ChiselStrength: 0.4
+    - _ContourStrength: 0.1
+    - _MossAmount: 0.3
+    - _NormalScale: 1.15
+    - _ShoreDarken: 0.6
+    - _ShoreWaterY: 9.15
+    - _TileScale: 0.34
+    - _Wetness: 0.86
+    m_Colors:
+    - _BaseColor: {r: 0.24, g: 0.26, b: 0.24, a: 1}
+    - _MossColor: {r: 0.12, g: 0.18, b: 0.1, a: 1}
+    - _ShadowColor: {r: 0.05, g: 0.06, b: 0.055, a: 1}
+    - _SkySpecColor: {r: 0.72, g: 0.75, b: 0.66, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

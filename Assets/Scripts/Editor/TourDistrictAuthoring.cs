@@ -18,6 +18,10 @@ public static class TourDistrictAuthoring
     private const string ArtPath = "Assets/Art/TourPreview";
     private const string MapLabelMaterialPath = ArtPath + "/TourDistrictMapLabels.mat";
     private const string MapTexturePath = ArtPath + "/TourDistrictMap.png";
+    private const string LampGlowMaterialPath = ArtPath + "/TourLampGlow.mat";
+    private const string LampGlowName = "灯具暖光";
+    private const string BridgeGlowName = "灯笼暖光";
+    private const float BridgeWidth = 6.75f;
     private const string GeometryPath = ArtPath + "/TourDistrictGeometry.asset";
     private const string ModelMeshPath = ArtPath + "/TourDistrictModelMeshes.asset";
     private const string GateModel = ArtPath + "/Landmarks/EntranceGate.glb";
@@ -46,10 +50,61 @@ public static class TourDistrictAuthoring
     private const float WaterHeight = 9.15f;
     private const float EntranceRise = 1.18f;
     private const float HillRelief = 5.2f;
-    private const string LeafTree = "Assets/Standard Assets/Environment/SpeedTree/Broadleaf/Broadleaf_Mobile.spm";
-    private const string PineTree = "Assets/Standard Assets/Environment/SpeedTree/Conifer/Conifer_Desktop.spm";
-    private const string HorseModel = "Assets/Art/Models/Environments/YuScene/马.obj";
-    private const string HorseCoat = "Assets/Art/Materials/YuScene/HORBODY.mat";
+    private const string StormModelsPath = "Assets/Art/Models/Environments/StormInk";
+    private const string StormTexturesPath = "Assets/Art/Textures/StormInk";
+    private const string StormMaterialsPath = "Assets/Art/Materials/StormInk";
+    private const string QianliSkyTexturePath = "Assets/Art/Textures/Skybox/QianliJiangshan_Panorama_8K.jpg";
+    private const string TilesDiffusePath = "Assets/Art/Textures/Ground/LargeGreyTiles/large_grey_tiles_diff_2k.jpg";
+    private const string TilesNormalPath = "Assets/Art/Textures/Ground/LargeGreyTiles/large_grey_tiles_nor_gl_2k.png";
+    private const string SandDampDiffusePath = "Assets/Art/Textures/Ground_facility/Road_Concrete_Surface/sand_ground_damp_BaseColor.tga";
+    private const string SandDampNormalPath = "Assets/Art/Textures/Ground_facility/Road_Concrete_Surface/sand_ground_damp_Normal.tga";
+    private const string StormSurfaceShader = "YuewangTower/StormInkSurface";
+    private const string StormFoliageShader = "YuewangTower/StormInkFoliage";
+    private const string StormWaterShader = "YuewangTower/StormInkWater";
+    private const string StormSkyShader = "YuewangTower/StormOvercastSky";
+    private const string StormMistShader = "YuewangTower/StormMistWisp";
+    private const string StormBambooModel = StormModelsPath + "/StormBamboo_Clump.fbx";
+    private const string StormReedModel = StormModelsPath + "/StormReed_Clump.fbx";
+    private static readonly string[] StormTreeModels =
+    {
+        StormModelsPath + "/StormPine_GnarledA.fbx",
+        StormModelsPath + "/StormPine_GnarledB.fbx",
+        StormModelsPath + "/StormPine_Tall.fbx",
+        StormModelsPath + "/StormWillow_A.fbx",
+        StormModelsPath + "/StormWillow_B.fbx"
+    };
+    private static readonly string[] StormShoreRockModels =
+    {
+        StormModelsPath + "/StormShoreRock_A.fbx",
+        StormModelsPath + "/StormShoreRock_B.fbx",
+        StormModelsPath + "/StormShoreRock_C.fbx"
+    };
+    private const string HorsePrefab = "Assets/Art/Models/Characters/StableHorse/Horse_Idle.prefab";
+    private const string RidingHorseName = "御马院新马";
+    private readonly struct StormMaterials
+    {
+        public StormMaterials(Material paving, Material earth, Material shoreRock, Material[] rockVariants,
+            Material bark, Material pineLeaf, Material willowLeaf, Material bambooLeaf, Material reedLeaf,
+            Material water, Material sky, Material mist, Material leafParticle)
+        {
+            Paving = paving; Earth = earth; ShoreRock = shoreRock; RockVariants = rockVariants;
+            Bark = bark; PineLeaf = pineLeaf; WillowLeaf = willowLeaf; BambooLeaf = bambooLeaf; ReedLeaf = reedLeaf;
+            Water = water; Sky = sky; Mist = mist; LeafParticle = leafParticle;
+        }
+        public Material Paving { get; }
+        public Material Earth { get; }
+        public Material ShoreRock { get; }
+        public Material[] RockVariants { get; }
+        public Material Bark { get; }
+        public Material PineLeaf { get; }
+        public Material WillowLeaf { get; }
+        public Material BambooLeaf { get; }
+        public Material ReedLeaf { get; }
+        public Material Water { get; }
+        public Material Sky { get; }
+        public Material Mist { get; }
+        public Material LeafParticle { get; }
+    }
     private static readonly Vector3 Center = new(550f, 0f, 512f);
     private static readonly Vector2 MapCenter = new(6f, -9f);
     private const float MapRadius = 163f;
@@ -82,7 +137,7 @@ public static class TourDistrictAuthoring
         new(-19,124), new(-70,116), new(-106,88), new(-130,46), new(-142,-16),
         new(-131,-68), new(-100,-110), new(-65,-132)
     };
-    private enum SurfacePattern { Ground, Paving, Stone, Wood, Tile, Water }
+    private enum SurfacePattern { Ground, Stone, Wood, Tile }
 
     [MenuItem("Tools/YuewangTower/Build Tour District")]
     public static void Build()
@@ -104,29 +159,23 @@ public static class TourDistrictAuthoring
         var planting = Group(district, "园景与沿岸植被");
         var buildings = GameObject.Find("Building").transform;
 
-        var paving = Material("石灰色石板", Color.white, Finish("斑驳方砖", new(174,165,148,255), SurfacePattern.Paving));
+        ConfigureStormTextures();
+        var storm = BuildStormMaterials();
         var stone = Material("灰白台基", Color.white, Finish("灰白页岩", new(168,160,143,255), SurfacePattern.Stone));
-        var rock = Material("太湖石", Color.white, Finish("青灰层岩", new(115,117,105,255), SurfacePattern.Stone));
-        var earth = Material("夯土", Color.white, Finish("赭色夯土", new(179,151,113,255)));
-        var grass = Finish("灰绿苔草", new(112,119,83,255));
-        var undergrowth = Finish("林下落叶与裸石", new(94,100,69,255));
         var plaster = Material("石灰抹墙", Color.white, Finish("旧石灰墙", new(177,165,138,255)));
         var board = Finish("旧木木纹", new(161,135,112,255), SurfacePattern.Wood);
         var wood = Material("旧木", new Color32(106,85,66,255), board);
         var roof = Material("青灰瓦", Color.white, Finish("手制青瓦", new(76,80,73,255), SurfacePattern.Tile));
-        var water = Material("浅青水面", Color.white, Finish("疏密水纹", new(76,112,106,255), SurfacePattern.Water), .52f);
-        var lotus = Material("荷叶", new Color32(95,116,68,255));
-        var petal = Material("荷花与桃花", new Color32(192,143,133,255));
+        var lotus = Material("荷叶", new Color32(46,62,38,255));
+        var petal = Material("荷花与桃花", new Color32(158,114,108,255));
         var porcelain = Material("青釉陶", new Color32(125,145,126,255), null, .46f);
         var ochre = Material("陶土", new Color32(140,93,63,255));
         var lantern = Material("暖纸灯", new Color32(230,187,117,255), null, .2f);
         var terrain = GameObject.Find("Terrain").GetComponent<Terrain>();
-        ShapeTerrain(terrain, grass, undergrowth);
-        RenderSettings.fog = true;
-        RenderSettings.fogMode = FogMode.ExponentialSquared;
-        RenderSettings.fogDensity = .0009f;
-        RenderSettings.fogColor = new Color32(195,191,172,255);
-        AddRoutes(paths, terrain, paving, stone, earth, groundLayer);
+        terrain.materialTemplate = AssetDatabase.LoadAssetAtPath<Material>($"{StormMaterialsPath}/StormTerrainMaterial.mat");
+        ShapeTerrain(terrain);
+        ApplyStormAtmosphere(planting, storm);
+        AddRoutes(paths, terrain, storm.Paving, stone, storm.Earth, groundLayer);
 
         var tower = buildings.Find(TowerName);
         var hall = buildings.Find(PotteryHallName);
@@ -138,7 +187,6 @@ public static class TourDistrictAuthoring
         eastPavilion.name = "台基东侧亭";
         var exteriorBuildings = new[] { tower, hall, ridingHall, waterfront, westPavilion, eastPavilion.transform };
         TourModelOptimization.UseSourceMeshes(exteriorBuildings, ModelMeshPath);
-        Fit(tower, new(0,67), Plateau, 52f, tower.eulerAngles.y, pitch: 0f, modelHeight: 52f);
         Fit(hall, new(-58,-29), Ground, 27f, 180f);
         Fit(ridingHall, new(64,-31), Ground, 24f, 180f);
         Fit(waterfront, new(64,36), Ground + .10f, 15f, 0f);
@@ -165,7 +213,7 @@ public static class TourDistrictAuthoring
 
         Gatehouse(paths, gateModel, wood, roof, stone, lantern);
         var rockMeshes = BuildRockMeshes();
-        Pond(district, bridgeModel, bridgeLanternModel, water, stone, rock, lotus, petal, rockMeshes, groundLayer);
+        Pond(district, bridgeModel, bridgeLanternModel, storm, stone, lotus, petal, rockMeshes, groundLayer);
         var courtyards = Group(district, CourtyardsName);
         Courtyards(courtyards, wood, roof, plaster, stone, ochre, porcelain);
         Fence(district, new[] { new Vector2(-5.95f,-94), new(-39,-86), new(-63,-78), new(-88,-67), new(-101,-43),
@@ -185,14 +233,16 @@ public static class TourDistrictAuthoring
         }
         AxisDetails(paths, bannerModel, stone, lantern);
 
-        PlantGardens(planting, terrain, rockPrefabs);
+        PlantGardens(planting, terrain, rockPrefabs, storm);
         AddTourBoundary(district, terrain);
-        var towerRooms = BindInteriors(groundLayer, rootHeight, stone, wood, lantern);
+        var towerRooms = BindInteriors(groundLayer, rootHeight);
         SetTourObjectives();
         ValidateWalkways(groundLayer, terrain);
         TourModelOptimization.Bake(exteriorBuildings, towerRooms, ModelMeshPath);
         UpdateTowerAndCourtyardDetails(buildings, courtyards, wood, lantern);
+        ApplyTourLighting(buildings, district);
         AddMiniMap(district, buildings, gate.transform);
+        TourWeatherAuthoring.Configure();
         AssetDatabase.SaveAssets();
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
@@ -314,28 +364,13 @@ public static class TourDistrictAuthoring
             float grain = Mathf.PerlinNoise(u * 65f, v * 62f);
             float clouds = Mathf.PerlinNoise(u * 7f + 13f, v * 7f);
             float shade = .83f + .24f * clouds + .076f * grain;
-            if (pattern == SurfacePattern.Paving)
-            {
-                float row = v * 3f;
-                float column = u * 3f + Mathf.Floor(row) * .333333f;
-                float joint = Mathf.Min(Mathf.Abs(Mathf.Repeat(column + .5f, 1f) - .5f),
-                    Mathf.Abs(Mathf.Repeat(row + .5f, 1f) - .5f));
-                shade += .22f * (Mathf.PerlinNoise(Mathf.Floor(column) * .66f, Mathf.Floor(row) * .68f) - .5f);
-                shade *= Mathf.Lerp(.59f, 1f, Mathf.SmoothStep(0f, 1f, (joint + (grain - .5f) * .028f) / .062f));
-            }
-            else if (pattern == SurfacePattern.Stone)
+            if (pattern == SurfacePattern.Stone)
                 shade += .18f * Mathf.PerlinNoise(u * 8f + 2f, v * 39f) - .12f;
             else if (pattern == SurfacePattern.Wood)
                 shade += .46f * Mathf.PerlinNoise(u * 37f, v * 3f) - .24f;
             else if (pattern == SurfacePattern.Tile)
                 shade *= .72f + .40f * Mathf.Sin(u * 16f * Mathf.PI) * Mathf.Sin(u * 16f * Mathf.PI)
                     - .16f * Mathf.Pow(Mathf.Abs(Mathf.Cos(v * 9f * Mathf.PI)), 18f);
-            else if (pattern == SurfacePattern.Water)
-            {
-                float wave = Mathf.Sin((v * 15f + Mathf.PerlinNoise(u * 4f, v * 3f) * 1.05f) * Mathf.PI);
-                shade = .91f + .15f * clouds + .24f * Mathf.Pow(Mathf.Max(0f, wave), 13f)
-                    * Mathf.SmoothStep(0f, 1f, (clouds - .35f) * 3f);
-            }
             pixels[y * resolution + x] = new Color32((byte)Mathf.Clamp(color.r * shade, 0f, 255f),
                 (byte)Mathf.Clamp(color.g * shade, 0f, 255f), (byte)Mathf.Clamp(color.b * shade, 0f, 255f), 255);
         }
@@ -348,7 +383,7 @@ public static class TourDistrictAuthoring
     private static float BankRadius(float angle) =>
         1f + .10f * Mathf.Sin(angle * 3f + .8f) + .075f * Mathf.Cos(angle * 5f + .9f);
 
-    private static void ShapeTerrain(Terrain terrain, Texture2D grass, Texture2D undergrowth)
+    private static void ShapeTerrain(Terrain terrain)
     {
         var data = terrain.terrainData;
         var origin = terrain.transform.position;
@@ -395,8 +430,12 @@ public static class TourDistrictAuthoring
             float Knoll(Vector2 center, float radius) => 1f - Mathf.SmoothStep(0f,1f,Vector2.Distance(p, center)/radius);
         }
         data.SetHeights(x0, z0, heights);
-        var lawnLayer = GardenLayer("舆图青苔园地", grass, 7f);
-        var loamLayer = GardenLayer("舆图林下土", undergrowth, 11f);
+        var mossAlbedo = AssetDatabase.LoadAssetAtPath<Texture2D>($"{StormTexturesPath}/StormTerrain_Moss_Albedo.png");
+        var mossNormal = AssetDatabase.LoadAssetAtPath<Texture2D>($"{StormTexturesPath}/StormTerrain_Moss_Normal.png");
+        var loamAlbedo = AssetDatabase.LoadAssetAtPath<Texture2D>($"{StormTexturesPath}/StormTerrain_Loam_Albedo.png");
+        var loamNormal = AssetDatabase.LoadAssetAtPath<Texture2D>($"{StormTexturesPath}/StormTerrain_Loam_Normal.png");
+        var lawnLayer = GardenLayer("舆图青苔园地", mossAlbedo, mossNormal, 14f, .06f);
+        var loamLayer = GardenLayer("舆图林下土", loamAlbedo, loamNormal, 16f, .10f);
         var layers = data.terrainLayers;
         int grassIndex = Array.IndexOf(layers, lawnLayer);
         int loamIndex = Array.IndexOf(layers, loamLayer);
@@ -427,7 +466,7 @@ public static class TourDistrictAuthoring
 
         float BrushMargin(Vector2 p) => Mathf.Min(p.x - brushMin.x, brushMax.x - p.x, p.y - brushMin.y, brushMax.y - p.y);
 
-        TerrainLayer GardenLayer(string name, Texture2D diffuse, float tiling)
+        TerrainLayer GardenLayer(string name, Texture2D diffuse, Texture2D normal, float tiling, float smoothness)
         {
             var layer = AssetDatabase.LoadAllAssetsAtPath(GeometryPath).OfType<TerrainLayer>()
                 .FirstOrDefault(item => item.name == name);
@@ -437,8 +476,10 @@ public static class TourDistrictAuthoring
                 AssetDatabase.AddObjectToAsset(layer, GeometryPath);
             }
             layer.diffuseTexture = diffuse;
+            layer.normalMapTexture = normal;
+            layer.normalScale = .85f;
             layer.tileSize = new Vector2(tiling, tiling);
-            layer.smoothness = .03f;
+            layer.smoothness = smoothness;
             EditorUtility.SetDirty(layer);
             if (!data.terrainLayers.Contains(layer)) data.terrainLayers = data.terrainLayers.Append(layer).ToArray();
             return layer;
@@ -456,6 +497,325 @@ public static class TourDistrictAuthoring
             }
             return 1f - Mathf.SmoothStep(0,1,(Mathf.Sqrt(distanceSquared)-5.5f)/4f);
         }
+    }
+
+    private static void ConfigureStormTextures()
+    {
+        foreach (string path in new[]
+        {
+            $"{StormTexturesPath}/StormBark_Normal.png",
+            $"{StormTexturesPath}/StormTerrain_Moss_Normal.png",
+            $"{StormTexturesPath}/StormTerrain_Loam_Normal.png",
+            TilesNormalPath,
+            SandDampNormalPath
+        })
+        {
+            if (AssetImporter.GetAtPath(path) is not TextureImporter importer) continue;
+            bool dirty = false;
+            if (importer.textureType != TextureImporterType.NormalMap)
+            {
+                importer.textureType = TextureImporterType.NormalMap;
+                dirty = true;
+            }
+            if (path.StartsWith(StormTexturesPath, StringComparison.Ordinal) && importer.maxTextureSize > 1024)
+            {
+                importer.maxTextureSize = 1024;
+                dirty = true;
+            }
+            if (dirty) importer.SaveAndReimport();
+        }
+
+        foreach (string path in new[]
+        {
+            $"{StormTexturesPath}/StormPineFoliage.png",
+            $"{StormTexturesPath}/StormWillowFoliage.png",
+            $"{StormTexturesPath}/StormBambooFoliage.png",
+            $"{StormTexturesPath}/StormReedFoliage.png",
+            $"{StormTexturesPath}/StormMistWisp.png",
+            $"{StormTexturesPath}/StormLeafParticle.png"
+        })
+        {
+            if (AssetImporter.GetAtPath(path) is not TextureImporter importer) continue;
+            bool dirty = false;
+            if (!importer.alphaIsTransparency) { importer.alphaIsTransparency = true; dirty = true; }
+            if (importer.wrapMode != TextureWrapMode.Clamp) { importer.wrapMode = TextureWrapMode.Clamp; dirty = true; }
+            if (dirty) importer.SaveAndReimport();
+        }
+    }
+
+    private static StormMaterials BuildStormMaterials()
+    {
+        Directory.CreateDirectory(StormMaterialsPath);
+        var chisel = AssetDatabase.LoadAssetAtPath<Texture2D>($"{StormTexturesPath}/StormRock_ChiselMask.png");
+        var puddle = AssetDatabase.LoadAssetAtPath<Texture2D>($"{StormTexturesPath}/StormPuddle_Mask.png");
+        var tilesDiff = AssetDatabase.LoadAssetAtPath<Texture2D>(TilesDiffusePath);
+        var tilesNorm = AssetDatabase.LoadAssetAtPath<Texture2D>(TilesNormalPath);
+        var sandDiff = AssetDatabase.LoadAssetAtPath<Texture2D>(SandDampDiffusePath);
+        var sandNorm = AssetDatabase.LoadAssetAtPath<Texture2D>(SandDampNormalPath);
+        var rock2Diff = AssetDatabase.LoadAssetAtPath<Texture2D>($"{RockPack}/Textures/rock2_Albedo.png");
+        var rock2Norm = AssetDatabase.LoadAssetAtPath<Texture2D>($"{RockPack}/Textures/rock2_Normal.png");
+
+        var paving = StormSurfaceMaterial("StormPaving", tilesDiff, tilesNorm, chisel, puddle,
+            new Color(.24f,.26f,.24f,1f), new Color(.05f,.06f,.055f,1f), .34f, 1.15f, .86f, .30f, .40f, .10f);
+        var earth = StormSurfaceMaterial("StormEarth", sandDiff, sandNorm, chisel, puddle,
+            new Color(.22f,.20f,.17f,1f), new Color(.05f,.045f,.04f,1f), .26f, .95f, .74f, .16f, .34f, .06f);
+        var shoreRock = StormSurfaceMaterial("StormRockShore", rock2Diff, rock2Norm, chisel, puddle,
+            new Color(.20f,.22f,.20f,1f), new Color(.035f,.04f,.038f,1f), .42f, 1.35f, .90f, .38f, .46f, .16f);
+
+        var rockVariants = new[] { 2, 4, 6 }.Select(index => StormSurfaceMaterial(
+            $"StormRock{index}",
+            AssetDatabase.LoadAssetAtPath<Texture2D>($"{RockPack}/Textures/rock{index}_Albedo.png"),
+            AssetDatabase.LoadAssetAtPath<Texture2D>($"{RockPack}/Textures/rock{index}_Normal.png"),
+            chisel, puddle, new Color(.21f,.23f,.21f,1f), new Color(.035f,.04f,.038f,1f),
+            .40f, 1.35f, .88f, .40f, .48f, .16f)).ToArray();
+
+        var bark = StormFoliageMaterial("StormBark", $"{StormTexturesPath}/StormBark_Albedo.png",
+            new Color(.24f,.24f,.21f,1f), new Color(.045f,.05f,.045f,1f), .0f, .28f, 0f, true);
+        var pineLeaf = StormFoliageMaterial("StormPineLeaf", $"{StormTexturesPath}/StormPineFoliage.png",
+            new Color(.14f,.18f,.12f,1f), new Color(.02f,.028f,.02f,1f), .34f, .38f, .07f, false);
+        var willowLeaf = StormFoliageMaterial("StormWillowLeaf", $"{StormTexturesPath}/StormWillowFoliage.png",
+            new Color(.17f,.22f,.15f,1f), new Color(.025f,.035f,.025f,1f), .28f, .42f, .12f, false);
+        var bambooLeaf = StormFoliageMaterial("StormBambooLeaf", $"{StormTexturesPath}/StormBambooFoliage.png",
+            new Color(.15f,.21f,.14f,1f), new Color(.025f,.032f,.022f,1f), .30f, .40f, .10f, false);
+        var reedLeaf = StormFoliageMaterial("StormReedLeaf", $"{StormTexturesPath}/StormReedFoliage.png",
+            new Color(.17f,.21f,.15f,1f), new Color(.03f,.038f,.028f,1f), .28f, .36f, .10f, false);
+
+        var terrainMat = AssetMaterial("StormTerrainMaterial", "Universal Render Pipeline/Terrain/Lit");
+        terrainMat.enableInstancing = true;
+        terrainMat.SetFloat("_EnableInstancing", 1f);
+        for (int i = 0; i < 4; i++)
+        {
+            terrainMat.SetFloat($"_Metallic{i}", 0f);
+            terrainMat.SetFloat($"_Smoothness{i}", .08f);
+        }
+        EditorUtility.SetDirty(terrainMat);
+
+        var water = AssetMaterial("StormWater", StormWaterShader);
+        water.SetTexture("_RippleTex", puddle);
+        water.SetColor("_DeepColor", new Color(.03f,.045f,.038f,1f));
+        water.SetColor("_ShallowColor", new Color(.08f,.11f,.09f,1f));
+        water.SetColor("_ReflectTint", new Color(.78f,.81f,.74f,1f));
+        water.SetColor("_FallbackSkyColor", new Color(.35f,.39f,.34f,1f));
+        water.SetFloat("_RippleStrength", .014f);
+        water.SetFloat("_WaveSpeed", .035f);
+        water.SetFloat("_ReflectAmount", .86f);
+        water.SetFloat("_HasReflection", 0f);
+        EditorUtility.SetDirty(water);
+
+        var sky = AssetMaterial("StormQianliSky", StormSkyShader);
+        sky.SetTexture("_MainTex", AssetDatabase.LoadAssetAtPath<Texture2D>(QianliSkyTexturePath));
+        sky.SetFloat("_Rotation", 270f);
+        sky.SetColor("_ZenithColor", new Color(.19f,.22f,.18f,1f));
+        sky.SetColor("_HorizonColor", new Color(.44f,.47f,.41f,1f));
+        sky.SetColor("_MountainInkTint", new Color(.15f,.20f,.18f,1f));
+        sky.SetColor("_SunGlowColor", new Color(.82f,.84f,.75f,1f));
+        sky.SetFloat("_Desaturate", .74f);
+        sky.SetFloat("_MountainContrast", 2.05f);
+        sky.SetFloat("_MountainMist", .22f);
+        sky.SetFloat("_CloudContrast", .45f);
+        sky.SetFloat("_CloudSpeed", .007f);
+        EditorUtility.SetDirty(sky);
+
+        var mist = AssetMaterial("StormMist", StormMistShader);
+        mist.SetTexture("_MainTex", AssetDatabase.LoadAssetAtPath<Texture2D>($"{StormTexturesPath}/StormMistWisp.png"));
+        mist.SetColor("_Color", new Color(.68f,.72f,.64f,.38f));
+        mist.SetFloat("_FadeNear", 6f);
+        mist.SetFloat("_FadeFar", 18f);
+        EditorUtility.SetDirty(mist);
+
+        var leafParticle = AssetMaterial("StormLeafParticle", "Universal Render Pipeline/Particles/Unlit");
+        leafParticle.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{StormTexturesPath}/StormLeafParticle.png"));
+        leafParticle.SetColor("_BaseColor", new Color(.18f,.20f,.16f,1f));
+        leafParticle.SetFloat("_Surface", 0f);
+        leafParticle.SetFloat("_AlphaClip", 1f);
+        leafParticle.SetFloat("_Cutoff", .4f);
+        leafParticle.SetFloat("_Cull", 0f);
+        leafParticle.EnableKeyword("_ALPHATEST_ON");
+        EditorUtility.SetDirty(leafParticle);
+
+        return new StormMaterials(paving, earth, shoreRock, rockVariants, bark, pineLeaf, willowLeaf,
+            bambooLeaf, reedLeaf, water, sky, mist, leafParticle);
+
+        Material AssetMaterial(string name, string shaderName)
+        {
+            string path = $"{StormMaterialsPath}/{name}.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            var shader = Shader.Find(shaderName) ?? throw new InvalidOperationException($"找不到着色器 {shaderName}。");
+            if (mat == null)
+            {
+                mat = new Material(shader) { name = name };
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            else if (mat.shader != shader)
+            {
+                mat.shader = shader;
+            }
+            return mat;
+        }
+
+        Material StormSurfaceMaterial(string name, Texture2D baseMap, Texture2D normalMap, Texture2D chiselTex, Texture2D wetTex,
+            Color lit, Color shadow, float tileScale, float normalScale, float wetness, float moss, float chiselAmt, float contour)
+        {
+            var mat = AssetMaterial(name, StormSurfaceShader);
+            mat.SetTexture("_BaseMap", baseMap);
+            mat.SetTexture("_NormalMap", normalMap);
+            mat.SetTexture("_ChiselMask", chiselTex);
+            mat.SetTexture("_WetMask", wetTex);
+            mat.SetColor("_BaseColor", lit);
+            mat.SetColor("_ShadowColor", shadow);
+            mat.SetColor("_MossColor", new Color(.12f,.18f,.10f,1f));
+            mat.SetColor("_SkySpecColor", new Color(.72f,.75f,.66f,1f));
+            mat.SetFloat("_TileScale", tileScale);
+            mat.SetFloat("_NormalScale", normalScale);
+            mat.SetFloat("_Wetness", wetness);
+            mat.SetFloat("_MossAmount", moss);
+            mat.SetFloat("_ChiselStrength", chiselAmt);
+            mat.SetFloat("_ContourStrength", contour);
+            mat.SetFloat("_ShoreWaterY", WaterHeight);
+            mat.SetFloat("_ShoreDarken", .60f);
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        Material StormFoliageMaterial(string name, string texPath, Color lit, Color shadow, float cutoff, float rim,
+            float windStrength, bool isBark)
+        {
+            var mat = AssetMaterial(name, StormFoliageShader);
+            mat.SetTexture("_MainTex", AssetDatabase.LoadAssetAtPath<Texture2D>(texPath));
+            mat.SetColor("_LitColor", lit);
+            mat.SetColor("_ShadowColor", shadow);
+            mat.SetColor("_RimColor", new Color(.58f,.62f,.54f,1f));
+            mat.SetFloat("_Cutoff", cutoff);
+            mat.SetFloat("_RimStrength", rim);
+            mat.SetFloat("_WindStrength", windStrength);
+            mat.SetFloat("_WindSpeed", 1.55f);
+            mat.SetFloat("_WindHeightBase", isBark ? 0f : 1.0f);
+            mat.SetFloat("_IsBark", isBark ? 1f : 0f);
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+    }
+
+    private static void ApplyStormAtmosphere(Transform planting, StormMaterials storm)
+    {
+        var sunEuler = new Vector3(19f, 228f, 0f);
+        var sun = UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None)
+            .FirstOrDefault(light => light.type == LightType.Directional && light.gameObject.activeInHierarchy);
+        if (sun != null)
+        {
+            sun.color = new Color(.89f,.91f,.83f,1f);
+            sun.intensity = 1.40f;
+            sun.transform.rotation = Quaternion.Euler(sunEuler);
+            EditorUtility.SetDirty(sun);
+        }
+        Vector3 sunFwd = Quaternion.Euler(sunEuler) * Vector3.forward;
+        storm.Sky.SetVector("_SunDir", -sunFwd);
+        EditorUtility.SetDirty(storm.Sky);
+
+        RenderSettings.skybox = storm.Sky;
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.ExponentialSquared;
+        RenderSettings.fogColor = new Color(.44f,.47f,.41f,1f);
+        RenderSettings.fogDensity = .0050f;
+        RenderSettings.ambientMode = AmbientMode.Trilight;
+        RenderSettings.ambientSkyColor = new Color(.23f,.26f,.22f,1f);
+        RenderSettings.ambientEquatorColor = new Color(.16f,.18f,.15f,1f);
+        RenderSettings.ambientGroundColor = new Color(.07f,.08f,.07f,1f);
+        RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
+        RenderSettings.customReflectionTexture = BuildStormReflectionCubemap();
+        RenderSettings.reflectionIntensity = .45f;
+
+        var mistGroup = Group(planting, "山岚薄雾与飘叶");
+        foreach (var (point, height, size, yaw) in new[]
+        {
+            (new Vector2(64f,34f), 11.1f, new Vector3(34f,8f,1f), 55f),
+            (new Vector2(46f,24f), 12.2f, new Vector3(40f,10f,1f), 62f),
+            (new Vector2(80f,14f), 10.6f, new Vector3(28f,7f,1f), 42f),
+            (new Vector2(-58f,-8f), 11.8f, new Vector3(34f,9f,1f), -25f),
+            (new Vector2(36f,68f), 14.5f, new Vector3(44f,12f,1f), 12f)
+        })
+        {
+            var card = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            card.name = "山岚雾霭";
+            UnityEngine.Object.DestroyImmediate(card.GetComponent<Collider>());
+            card.transform.SetParent(mistGroup);
+            card.transform.SetPositionAndRotation(At(point, height), Quaternion.Euler(0f, yaw, 0f));
+            card.transform.localScale = size;
+            card.GetComponent<Renderer>().sharedMaterial = storm.Mist;
+        }
+
+        var leavesGo = new GameObject("山雨飘叶");
+        leavesGo.transform.SetParent(mistGroup);
+        leavesGo.transform.position = At(new(50f, 22f), Ground + 7.5f);
+        var ps = leavesGo.AddComponent<ParticleSystem>();
+        var main = ps.main;
+        main.loop = true;
+        main.maxParticles = 48;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(6f, 11f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(.8f, 2.1f);
+        main.startSize = new ParticleSystem.MinMaxCurve(.14f, .28f);
+        main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+        main.gravityModifier = .04f;
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        var emission = ps.emission;
+        emission.rateOverTime = 5f;
+        var shape = ps.shape;
+        shape.shapeType = ParticleSystemShapeType.Box;
+        shape.scale = new Vector3(135f, 4f, 115f);
+        var vel = ps.velocityOverLifetime;
+        vel.enabled = true;
+        vel.x = new ParticleSystem.MinMaxCurve(-2.2f, -1.0f);
+        vel.y = new ParticleSystem.MinMaxCurve(-.65f, -.25f);
+        vel.z = new ParticleSystem.MinMaxCurve(-1.4f, -.5f);
+        var rotLife = ps.rotationOverLifetime;
+        rotLife.enabled = true;
+        rotLife.z = new ParticleSystem.MinMaxCurve(-2.2f, 2.2f);
+        var psRenderer = leavesGo.GetComponent<ParticleSystemRenderer>();
+        psRenderer.sharedMaterial = storm.LeafParticle;
+        psRenderer.shadowCastingMode = ShadowCastingMode.Off;
+        psRenderer.receiveShadows = false;
+    }
+
+    private static Cubemap BuildStormReflectionCubemap()
+    {
+        string path = $"{StormMaterialsPath}/StormReflectionCubemap.asset";
+        var cube = AssetDatabase.LoadAssetAtPath<Cubemap>(path);
+        const int size = 32;
+        if (cube == null)
+        {
+            cube = new Cubemap(size, TextureFormat.RGBA32, true) { name = "StormReflectionCubemap" };
+            AssetDatabase.CreateAsset(cube, path);
+        }
+        var zenith = new Color(.20f,.23f,.19f,1f);
+        var horizon = new Color(.44f,.47f,.41f,1f);
+        var ground = new Color(.08f,.09f,.08f,1f);
+        foreach (CubemapFace face in Enum.GetValues(typeof(CubemapFace)))
+        {
+            if (face == CubemapFace.Unknown) continue;
+            var cols = new Color[size * size];
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float u = (x + .5f) / size * 2f - 1f;
+                float v = (y + .5f) / size * 2f - 1f;
+                Vector3 dir = face switch
+                {
+                    CubemapFace.PositiveX => new(1f, -v, -u),
+                    CubemapFace.NegativeX => new(-1f, -v, u),
+                    CubemapFace.PositiveY => new(u, 1f, v),
+                    CubemapFace.NegativeY => new(u, -1f, -v),
+                    CubemapFace.PositiveZ => new(u, -v, 1f),
+                    _ => new(-u, -v, -1f)
+                };
+                float ny = dir.normalized.y;
+                cols[y * size + x] = ny >= 0f ? Color.Lerp(horizon, zenith, Mathf.Pow(ny, .65f))
+                                              : Color.Lerp(horizon, ground, Mathf.Pow(-ny, .55f));
+            }
+            cube.SetPixels(cols, face);
+        }
+        cube.Apply(true);
+        EditorUtility.SetDirty(cube);
+        return cube;
     }
 
     private static GameObject Solid(Transform parent, string name, PrimitiveType primitive, Vector3 position,
@@ -793,66 +1153,11 @@ public static class TourDistrictAuthoring
 
     private static GameObject[] PrepareRockPrefabs()
     {
-        var lit = Shader.Find("Universal Render Pipeline/Lit");
-        var slate = new Color(.74f,.79f,.77f,1);
         return new[] { 2, 4, 6 }.Select(index =>
         {
             string prefabPath = $"{RockPack}/LODGroups/rock{index}_LOD0.prefab";
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
-            var material = AssetDatabase.LoadAssetAtPath<Material>($"{RockPack}/Materials/rock{index}_Albedo.mat");
-            var albedo = AssetDatabase.LoadAssetAtPath<Texture2D>($"{RockPack}/Textures/rock{index}_Albedo.png");
-            var normal = AssetDatabase.LoadAssetAtPath<Texture2D>($"{RockPack}/Textures/rock{index}_Normal.png");
-            var occlusion = AssetDatabase.LoadAssetAtPath<Texture2D>($"{RockPack}/Textures/rock{index}_Occlusion.png");
-            if (prefab == null || material == null || albedo == null || normal == null || occlusion == null || lit == null)
-                throw new InvalidOperationException($"RockFREE rock{index} 的 URP 渲染资源不完整。");
-            if (material.shader != lit || material.GetColor("_BaseColor") != slate)
-            {
-                material.shader = lit;
-                material.SetColor("_BaseColor", slate);
-                material.SetTexture("_BaseMap", albedo);
-                material.SetTexture("_BumpMap", normal);
-                material.SetTexture("_OcclusionMap", occlusion);
-                material.SetTexture("_MetallicGlossMap", null);
-                material.SetFloat("_Metallic", .02f);
-                material.SetFloat("_Smoothness", .19f);
-                material.EnableKeyword("_NORMALMAP");
-                material.EnableKeyword("_OCCLUSIONMAP");
-                material.DisableKeyword("_METALLICGLOSSMAP");
-                EditorUtility.SetDirty(material);
-                AssetDatabase.SaveAssetIfDirty(material);
-            }
-            if (prefab.GetComponent<LODGroup>().lodCount != 3 || prefab.GetComponentsInChildren<MeshRenderer>().Any(renderer =>
-                    renderer.sharedMaterial != material || renderer.GetComponent<MeshFilter>().sharedMesh == null))
-            {
-                var contents = PrefabUtility.LoadPrefabContents(prefabPath);
-                try
-                {
-                    var group = contents.GetComponent<LODGroup>();
-                    var levels = group.GetLODs();
-                    foreach (var renderer in levels.Skip(3).SelectMany(level => level.renderers))
-                        UnityEngine.Object.DestroyImmediate(renderer.gameObject);
-                    Array.Resize(ref levels, 3);
-                    for (int level = 0; level < levels.Length; level++)
-                    {
-                        var mesh = AssetDatabase.LoadAllAssetsAtPath($"{RockPack}/mesh/rock{index}_LOD{level}.fbx")
-                            .OfType<Mesh>().Single();
-                        foreach (var renderer in levels[level].renderers)
-                        {
-                            renderer.sharedMaterial = material;
-                            renderer.GetComponent<MeshFilter>().sharedMesh = mesh;
-                        }
-                    }
-                    levels[2].screenRelativeTransitionHeight = .018f;
-                    group.SetLODs(levels);
-                    group.RecalculateBounds();
-                    PrefabUtility.SaveAsPrefabAsset(contents, prefabPath);
-                }
-                finally
-                {
-                    PrefabUtility.UnloadPrefabContents(contents);
-                }
-                prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
-            }
+            if (prefab == null) throw new InvalidOperationException($"RockFREE rock{index} 缺失。");
             return prefab;
         }).ToArray();
     }
@@ -1067,6 +1372,86 @@ public static class TourDistrictAuthoring
         Solid(parent, "檐灯", PrimitiveType.Cylinder, At(point, Ground+2.18f), new(.48f,.29f,.48f), paper);
     }
 
+    [MenuItem("Tools/YuewangTower/Update Tour Lighting")]
+    public static void RefreshTourLighting()
+    {
+        var scene = EditorSceneManager.GetActiveScene();
+        if (Application.isBatchMode && scene.path != MainScenePath) scene = EditorSceneManager.OpenScene(MainScenePath);
+        if (scene.path != MainScenePath)
+            throw new InvalidOperationException("请先打开 MainScene。");
+
+        ApplyTourLighting(GameObject.Find("Building").transform, GameObject.Find(DistrictName).transform);
+        AssetDatabase.SaveAssets();
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+    }
+
+    private static void ApplyTourLighting(Transform buildings, Transform district)
+    {
+        var glow = AssetDatabase.LoadAssetAtPath<Material>(LampGlowMaterialPath);
+        if (glow == null)
+        {
+            glow = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = LampGlowName };
+            AssetDatabase.CreateAsset(glow, LampGlowMaterialPath);
+        }
+        glow.SetColor("_BaseColor", new Color(1f, .82f, .54f));
+        glow.EnableKeyword("_EMISSION");
+        glow.SetColor("_EmissionColor", new Color(1f, .57f, .23f) * 1.3f);
+        glow.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+        EditorUtility.SetDirty(glow);
+
+        var interiors = GameObject.Find(InteriorName).transform;
+        foreach (var renderer in district.GetComponentsInChildren<MeshRenderer>()
+                     .Concat(interiors.GetComponentsInChildren<MeshRenderer>()))
+        {
+            if (renderer.name is not ("檐灯" or "石灯龛" or "楼梯灯")) continue;
+            renderer.sharedMaterial = glow;
+            SetPointLight(renderer.transform, LampGlowName, renderer.bounds.center, 12f, 8f);
+        }
+
+        // The imported bridge lamps are scaled and have an offset origin: place light in world bounds.
+        foreach (var lamp in district.GetComponentsInChildren<Transform>().Where(t => t.name == "桥灯"))
+            SetPointLight(lamp, BridgeGlowName, VisibleBounds(lamp).center + Vector3.up * .15f, 11f, 5f);
+
+        foreach (string hallName in new[] { PotteryHallName, RidingHallName })
+        {
+            var hall = buildings.Find(hallName);
+            var bounds = VisibleBounds(hall);
+            foreach (int side in new[] { -1, 1 })
+                SetPointLight(hall, side < 0 ? "左檐暖光" : "右檐暖光",
+                    new Vector3(bounds.center.x + side * bounds.size.x * .22f,
+                        bounds.min.y + 4.6f, bounds.min.z + 3f), 17f, 16f);
+        }
+
+        var pavilion = buildings.Find("亭子");
+        var pavilionBounds = VisibleBounds(pavilion);
+        SetPointLight(pavilion, "亭内暖光", new Vector3(pavilionBounds.center.x,
+            pavilionBounds.min.y + 4.8f, pavilionBounds.center.z), 15f, 14f);
+
+        var courtyards = district.Find(CourtyardsName);
+        foreach (var shedPath in new[] { "制陶作坊/陶器棚", "制陶作坊/晒坯棚", "御马院/马厩", "御马院/马具棚" })
+        {
+            var shed = courtyards.Find(shedPath);
+            var bounds = VisibleBounds(shed);
+            SetPointLight(shed, "棚下暖光", new Vector3(bounds.center.x, Ground + 3.1f, bounds.center.z), 12f, 9f);
+        }
+    }
+
+    private static void SetPointLight(Transform parent, string name, Vector3 position, float range, float intensity)
+    {
+        var existing = parent.Find(name);
+        var holder = existing != null ? existing : Group(parent, name);
+        holder.position = position;
+        var light = holder.GetComponent<Light>();
+        if (light == null) light = holder.gameObject.AddComponent<Light>();
+        light.type = LightType.Point;
+        light.color = new Color(1f, .78f, .53f);
+        light.intensity = intensity;
+        light.range = range;
+        light.shadows = LightShadows.None;
+        light.lightmapBakeType = LightmapBakeType.Realtime;
+    }
+
     private static void AxisDetails(Transform paths, GameObject prefab, Material stone, Material paper)
     {
         var banners = Group(paths, "主轴旗幡");
@@ -1143,10 +1528,12 @@ public static class TourDistrictAuthoring
         Shed(kilnYard, "晒坯棚", new(-77,-51), new(8,6));
         Shed(ridingYard, "马厩", new(76,-29), new(15,7));
         Shed(ridingYard, "马具棚", new(83,-46), new(8,6));
-        var horse = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(HorseModel), ridingYard);
-        horse.name = "马厩旁的马";
-        horse.GetComponentInChildren<MeshRenderer>().sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(HorseCoat);
-        Fit(horse.transform, new(74,-39), Ground, 3.85f, 123f, pitch: 0f);
+        var horse = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(HorsePrefab), ridingYard);
+        horse.name = RidingHorseName;
+        // Exact pose from Revise commit 4ca6250 (2026-11-25).
+        horse.transform.SetLocalPositionAndRotation(new Vector3(631.95386f, 10.100021f, 467.8049f),
+            new Quaternion(0f, .87881714f, 0f, .47715876f));
+        horse.transform.localScale = Vector3.one * 2.621848f;
         Fence(ridingYard, new[] { new Vector2(42,-30),new(41,-47),new(46,-58),new(54,-60) }, wood);
         Fence(ridingYard, new[] { new Vector2(66,-60),new(78,-58),new(85,-51),new(86,-37) }, wood);
 
@@ -1186,10 +1573,11 @@ public static class TourDistrictAuthoring
         }
     }
 
-    private static void PlantGardens(Transform parent, Terrain terrain, GameObject[] rockPrefabs)
+    private static void PlantGardens(Transform parent, Terrain terrain, GameObject[] rockPrefabs, StormMaterials storm)
     {
-        var broadleaf = AssetDatabase.LoadAssetAtPath<GameObject>(LeafTree);
-        var conifer = AssetDatabase.LoadAssetAtPath<GameObject>(PineTree);
+        var treeModels = StormTreeModels.Select(AssetDatabase.LoadAssetAtPath<GameObject>).ToArray();
+        var bambooModel = AssetDatabase.LoadAssetAtPath<GameObject>(StormBambooModel);
+        var reedModel = AssetDatabase.LoadAssetAtPath<GameObject>(StormReedModel);
         var random = new System.Random(233);
         var zones = new (Vector2 Center, Vector2 Spread, int Count)[]
         {
@@ -1207,7 +1595,7 @@ public static class TourDistrictAuthoring
             (new(-47,-51),new(5,8),6), (new(79,-14),new(9,7),7),
             (new(-35,33),new(5,5),6), (new(39,38),new(5,4),6)
         };
-        var bounds = new[] { VisibleBounds(broadleaf.transform), VisibleBounds(conifer.transform) };
+        var treeHeights = treeModels.Select(m => VisibleBounds(m.transform).size.y).ToArray();
         int placed = 0;
         foreach (var zone in zones)
         for (int i = 0; i < zone.Count; i++)
@@ -1217,10 +1605,46 @@ public static class TourDistrictAuthoring
                 * Mathf.Sqrt((float)random.NextDouble());
             var at = At(point, 0f);
             at.y = terrain.SampleHeight(at) + terrain.transform.position.y;
-            if (at.y < WaterHeight + .15f && ((point - PondCenter) / PondRadius).sqrMagnitude < 1.3f) continue;
-            int kind = random.Next(6) == 0 ? 1 : 0;
-            float height = 4.15f + (float)random.NextDouble() * 10.8f;
+            if (at.y < WaterHeight + .20f && ((point - PondCenter) / PondRadius).sqrMagnitude < 1.35f) continue;
+            bool nearPond = ((point - PondCenter) / PondRadius).sqrMagnitude < 2.2f;
+            int kind = nearPond
+                ? (random.Next(3) == 0 ? random.Next(0, 2) : random.Next(3, 5))
+                : (random.Next(5) == 0 ? 2 : random.Next(0, 5));
+            float height = 5.4f + (float)random.NextDouble() * 6.8f;
             PlaceTree(at, kind, height);
+        }
+
+        // Iconic gnarled pines & weeping willows framing the pond banks and courtyards
+        foreach (var (point, kind, height, yaw) in new (Vector2, int, float, float)[]
+        {
+            (new(107.6f, 45.2f), 0, 8.8f, 112f),
+            (new(113.8f, 67.0f), 3, 7.6f, 45f),
+            (new(54.5f, 43.0f), 1, 9.2f, 22f),
+            (new(61.5f, 21.5f), 4, 7.2f, -40f),
+            (new(66.5f, 11.0f), 0, 7.8f, 28f),
+            (new(-55.0f, 11.5f), 0, 8.2f, -15f),
+            (new(-68.0f, 12.5f), 3, 7.6f, 70f)
+        })
+        {
+            var at = At(point, 0f);
+            at.y = Mathf.Max(WaterHeight + .35f, terrain.SampleHeight(at) + terrain.transform.position.y);
+            PlaceTree(at, kind, height, yaw);
+        }
+
+        // Bamboo clusters nestled beside courtyard walls and garden corners
+        foreach (var bPt in new[]
+        {
+            new Vector2(-43f, -22f), new(-84f, -38f), new(46f, -24f), new(88f, -34f),
+            new(56f, 38f), new(118f, 40f), new(-38f, 38f), new(40f, 38f)
+        })
+        {
+            var at = At(bPt, 0f);
+            at.y = terrain.SampleHeight(at) + terrain.transform.position.y;
+            var bamboo = (GameObject)PrefabUtility.InstantiatePrefab(bambooModel, parent);
+            bamboo.name = "翠竹丛";
+            bamboo.transform.SetPositionAndRotation(at, Quaternion.Euler(0, random.Next(360), 0));
+            bamboo.transform.localScale = Vector3.one * (.85f + (float)random.NextDouble() * .35f);
+            AssignFoliageMaterials(bamboo, storm.Bark, storm.BambooLeaf);
         }
 
         var ledges = new (Vector2 Point, Vector3 Size, int Type, float Yaw)[]
@@ -1242,11 +1666,18 @@ public static class TourDistrictAuthoring
             var p = At(ledge.Point, 0f);
             p.y = terrain.SampleHeight(p) + terrain.transform.position.y - ledge.Size.y * .18f;
             var item = PlaceLandmark(rockPrefabs[ledge.Type], ledgeGroup, "叠石", p, ledge.Size, ledge.Yaw);
+            var rockMat = storm.RockVariants[ledge.Type];
+            foreach (var r in item.GetComponentsInChildren<Renderer>(true)) r.sharedMaterial = rockMat;
             if (item.GetComponentInChildren<Collider>() == null)
             {
                 var renderer = item.GetComponentInChildren<LODGroup>().GetLODs()[0].renderers[0];
                 renderer.gameObject.AddComponent<MeshCollider>().sharedMesh = renderer.GetComponent<MeshFilter>().sharedMesh;
             }
+            var reed = (GameObject)PrefabUtility.InstantiatePrefab(reedModel, ledgeGroup);
+            reed.name = "石畔草蕨";
+            reed.transform.SetPositionAndRotation(p + new Vector3(ledge.Size.x * .35f, ledge.Size.y * .15f, 0f),
+                Quaternion.Euler(0f, random.Next(360), 0f));
+            reed.GetComponentInChildren<Renderer>().sharedMaterial = storm.ReedLeaf;
         }
         CheckLandmark(ledgeGroup);
 
@@ -1255,81 +1686,36 @@ public static class TourDistrictAuthoring
         {
             var at = At(p, 0f);
             at.y = terrain.SampleHeight(at) + terrain.transform.position.y;
-            PlaceTree(at, 0, p.x >= 66f ? 8.5f : 5.65f);
+            PlaceTree(at, p.x >= 50f ? 3 : 0, p.x >= 66f ? 8.2f : 6.2f);
         }
-        Debug.Log($"[Tour Models] {placed} connected tree instances from {LeafTree} and {PineTree}.");
+        Debug.Log($"[Tour Models] {placed} StormInk trees from {StormModelsPath}.");
 
-        void PlaceTree(Vector3 position, int kind, float height)
+        void PlaceTree(Vector3 position, int kind, float height, float yaw = -1f)
         {
-            var tree = (GameObject)PrefabUtility.InstantiatePrefab(kind == 0 ? broadleaf : conifer, parent);
-            tree.name = kind == 0 ? "园林阔叶" : "坡地松";
-            tree.transform.localScale *= height / bounds[kind].size.y;
-            tree.transform.SetPositionAndRotation(position, Quaternion.Euler(0, random.Next(360), 0));
+            var tree = (GameObject)PrefabUtility.InstantiatePrefab(treeModels[kind], parent);
+            tree.name = kind >= 3 ? "岸边垂柳" : "苍松古树";
+            tree.transform.localScale *= height / treeHeights[kind];
+            tree.transform.SetPositionAndRotation(position, Quaternion.Euler(0, yaw < 0f ? random.Next(360) : yaw, 0));
+            AssignFoliageMaterials(tree, storm.Bark, kind >= 3 ? storm.WillowLeaf : storm.PineLeaf);
             placed++;
+        }
+
+        static void AssignFoliageMaterials(GameObject root, Material bark, Material leaf)
+        {
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++) mats[i] = i == 0 ? bark : leaf;
+                r.sharedMaterials = mats;
+            }
         }
     }
 
     private static Mesh[] BuildRockMeshes()
     {
-        var meshes = new Mesh[5];
-        for (int variant = 0; variant < meshes.Length; variant++)
-        {
-            var random = new System.Random(304 + variant * 7);
-            var points = new List<Vector3>();
-            var indices = new List<int>();
-            float[] elevations = { -.16f, .26f, .65f, 1f };
-            float[] radii = { .47f, .61f, .48f, .19f };
-            const int sides = 9;
-            var ridges = Enumerable.Range(0, sides).Select(_ => .71f + .56f * (float)random.NextDouble()).ToArray();
-            for (int row = 0; row < elevations.Length; row++)
-            for (int col = 0; col <= sides; col++)
-            {
-                float angle = (col % sides) * (2f * Mathf.PI / sides) - .11f * row;
-                float radius = radii[row] * ridges[col % sides] * (.88f + .25f * (float)random.NextDouble());
-                float height = elevations[row] + ((float)random.NextDouble() - .5f) * .27f;
-                var point = new Vector3(Mathf.Sin(angle)*radius - row*.064f, height,
-                    Mathf.Cos(angle)*radius + row*.045f);
-                if (col == sides) point = points[points.Count - sides];
-                points.Add(point);
-                if (row == 0 || col == 0) continue;
-                int index = points.Count - 1;
-                indices.AddRange(new[] { index-sides-2,index-sides-1,index-1,index-1,index-sides-1,index });
-                if (row == elevations.Length - 1 && col >= 2)
-                    indices.AddRange(new[] { index-col,index-1,index });
-            }
-            var corners = new List<Vector3>();
-            var faces = new List<int>();
-            var uv = new List<Vector2>();
-            var normals = new Vector3[points.Count];
-            for (int i = 0; i < indices.Count; i += 3)
-            {
-                int a = indices[i], b = indices[i+1], c = indices[i+2];
-                Vector3 normal = Vector3.Cross(points[b] - points[a], points[c] - points[a]);
-                normals[a] += normal;
-                normals[b] += normal;
-                normals[c] += normal;
-            }
-            for (int row = 0; row < elevations.Length; row++)
-            {
-                int first = row*(sides+1), last = first+sides;
-                normals[first] = normals[last] = normals[first] + normals[last];
-            }
-            var surfaceNormals = new List<Vector3>();
-            foreach (int index in indices)
-            {
-                Vector3 v = points[index];
-                faces.Add(corners.Count);
-                corners.Add(v);
-                uv.Add(new Vector2((v.x-v.z)*1.9f,v.y*1.78f-v.x*.64f));
-                surfaceNormals.Add(normals[index].normalized);
-            }
-            meshes[variant] = StoreMesh($"园石网格{variant}", corners, faces, uv);
-            var faceNormals = meshes[variant].normals;
-            for (int i = 0; i < surfaceNormals.Count; i++)
-                surfaceNormals[i] = (surfaceNormals[i] * .54f + faceNormals[i] * .46f).normalized;
-            meshes[variant].SetNormals(surfaceNormals);
-        }
-        return meshes;
+        return StormShoreRockModels
+            .Select(path => AssetDatabase.LoadAllAssetsAtPath(path).OfType<Mesh>().First())
+            .ToArray();
     }
 
     private static void Boulder(Transform parent, Vector3 position, Vector3 scale, Material material, Mesh[] meshes,
@@ -1345,10 +1731,56 @@ public static class TourDistrictAuthoring
         if (scale.x > 4.5f) item.gameObject.AddComponent<MeshCollider>().sharedMesh = mesh;
     }
 
-    private static void Pond(Transform parent, GameObject bridgeModel, GameObject lanternModel, Material water, Material stone, Material rock, Material lotus,
-        Material petal, Mesh[] rockMeshes, int groundLayer)
+    [MenuItem("Tools/YuewangTower/Widen Tour Bridge")]
+    public static void RefreshTourBridge()
+    {
+        var scene = EditorSceneManager.GetActiveScene();
+        if (Application.isBatchMode && scene.path != MainScenePath) scene = EditorSceneManager.OpenScene(MainScenePath);
+        if (scene.path != MainScenePath) throw new InvalidOperationException("请先打开 MainScene。");
+        var pond = GameObject.Find(DistrictName).transform.Find("临水亭、石拱桥与荷池");
+        var bridge = pond.Find("临水石拱桥");
+        var deck = bridge.GetComponentsInChildren<MeshRenderer>().Single(r => r.name == "BridgeDeck");
+        float factor = BridgeWidth / deck.bounds.size.z;
+        if (Mathf.Approximately(factor, 1f)) return;
+        float centerZ = Center.z + 4f;
+        var scale = bridge.localScale;
+        scale.z *= factor;
+        bridge.localScale = scale;
+        bridge.position += Vector3.forward * (centerZ - deck.bounds.center.z);
+
+        foreach (string name in new[] { "连续桥面碰撞", "桥身砌石", "西桥头" })
+        {
+            var part = pond.Find(name);
+            var filter = part.GetComponent<MeshFilter>();
+            var collider = part.GetComponent<MeshCollider>();
+            var mesh = filter != null ? filter.sharedMesh : collider.sharedMesh;
+            if (AssetDatabase.GetAssetPath(mesh) != GeometryPath)
+                throw new InvalidOperationException($"{name} 不是游览区生成网格，停止修改。");
+            var vertices = mesh.vertices;
+            for (int i = 0; i < vertices.Length; i++) vertices[i].z = centerZ + (vertices[i].z - centerZ) * factor;
+            mesh.vertices = vertices;
+            mesh.RecalculateBounds();
+            EditorUtility.SetDirty(mesh);
+            if (collider != null) { collider.sharedMesh = null; collider.sharedMesh = mesh; }
+        }
+        foreach (var child in pond.Find("桥栏碰撞").Cast<Transform>()
+                     .Concat(pond.Find("桥头灯笼").Cast<Transform>())
+                     .Concat(pond.Cast<Transform>().Where(t => t.name == "桥头望柱")))
+        {
+            var position = child.position;
+            position.z = centerZ + (position.z - centerZ) * factor;
+            child.position = position;
+        }
+        AssetDatabase.SaveAssets();
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+    }
+
+    private static void Pond(Transform parent, GameObject bridgeModel, GameObject lanternModel, StormMaterials storm,
+        Material stone, Material lotus, Material petal, Mesh[] rockMeshes, int groundLayer)
     {
         var pond = Group(parent, "临水亭、石拱桥与荷池");
+        var reedModel = AssetDatabase.LoadAssetAtPath<GameObject>(StormReedModel);
         var vertices = new List<Vector3> { At(PondCenter, WaterHeight) };
         var triangles = new List<int>();
         var uv = new List<Vector2> { new(PondCenter.x/30f,PondCenter.y/22f) };
@@ -1363,10 +1795,33 @@ public static class TourDistrictAuthoring
             uv.Add(new Vector2(margin.x/30f, margin.y/22f));
             if (i > 0) triangles.AddRange(new[] {0,i,i+1});
             if (i == 96 || i%3 != 0 || Mathf.Abs(shore.y - 4f) < 4.5f || i >= 65 && i <= 79) continue;
-            float scale = 1.5f + (float)random.NextDouble() * 3.25f;
-            Boulder(pond, At(shore + direction * 1.2f, Ground-.53f), new(scale,.34f*scale,.67f*scale),rock,rockMeshes,random.Next());
+            float scale = 1.15f + (float)random.NextDouble() * 1.35f;
+            Boulder(pond, At(shore + direction * 1.1f, WaterHeight + .05f), new(scale, .65f * scale, .85f * scale),
+                storm.ShoreRock, rockMeshes, random.Next());
+            if (i % 6 == 0)
+            {
+                var reed = (GameObject)PrefabUtility.InstantiatePrefab(reedModel, pond);
+                reed.name = "岸边芦苇";
+                reed.transform.SetPositionAndRotation(At(shore + direction * .55f, WaterHeight - .05f),
+                    Quaternion.Euler(0, random.Next(360), 0));
+                reed.transform.localScale = Vector3.one * (.85f + (float)random.NextDouble() * .45f);
+                reed.GetComponentInChildren<Renderer>().sharedMaterial = storm.ReedLeaf;
+            }
         }
-        SaveMesh(pond, "浅青池面", vertices, triangles, water, uv);
+        var waterTransform = SaveMesh(pond, "浅青池面", vertices, triangles, storm.Water, uv);
+        var reflection = waterTransform.gameObject.AddComponent<WaterPlanarReflection>();
+        reflection.Configure(waterTransform.GetComponent<MeshRenderer>(), WaterHeight);
+
+        // Foreground & waterside sculpted boulder outcrops anchoring shoreline trees
+        foreach (var (pos2d, rockY, rockScale, rockSeed) in new (Vector2, float, Vector3, int)[]
+        {
+            (new(105.0f, 44.5f), WaterHeight - .05f, new(2.3f, 1.3f, 2.0f), 25),
+            (new(103.5f, 48.0f), WaterHeight - .25f, new(1.8f, .9f, 1.5f), 135),
+            (new(108.5f, 57.5f), WaterHeight + .10f, new(2.1f, 1.15f, 1.8f), 315),
+            (new(71.5f, 29.0f), WaterHeight - .10f, new(2.3f, 1.25f, 1.9f), 70)
+        })
+            Boulder(pond, At(pos2d, rockY), rockScale, storm.ShoreRock, rockMeshes, rockSeed);
+
         foreach (var cluster in new[] { new Vector2(79,22),new(104,36),new(87,66),new(77,48),new(92,8) })
         for (int i = 0; i < 9; i++)
         {
@@ -1387,7 +1842,7 @@ public static class TourDistrictAuthoring
         }
 
         const float west = 67f, east = 107f, bridgeZ = 4f;
-        const float width = 5.4f;
+        const float width = BridgeWidth;
         float center = (west + east) * .5f;
         var bridge = ((GameObject)PrefabUtility.InstantiatePrefab(bridgeModel, pond)).transform;
         bridge.name = "临水石拱桥";
@@ -1403,8 +1858,8 @@ public static class TourDistrictAuthoring
         var sourceDeck = deck.gameObject.AddComponent<MeshCollider>();
         sourceDeck.sharedMesh = deck.GetComponent<MeshFilter>().sharedMesh;
 
-        Ribbon(pond, "西桥头", new[] { new Vector2(65,.1f),new(66,3),new(west,bridgeZ) }, width, Ground+.021f, stone);
-        Ribbon(pond, "东岸回路", EastBank, 4.6f, Ground+.021f, stone);
+        Ribbon(pond, "西桥头", new[] { new Vector2(65,.1f),new(66,3),new(west,bridgeZ) }, width, Ground+.021f, storm.Paving);
+        Ribbon(pond, "东岸回路", EastBank, 4.6f, Ground+.021f, storm.Paving);
         var guards = Group(pond, "桥栏碰撞");
         const int spans = 20;
         float step = (east-west) / spans;
@@ -1422,7 +1877,7 @@ public static class TourDistrictAuthoring
             AddDeckSection(x, contact.point.y);
             foreach (int side in new[] { -1, 1 })
             {
-                var rail = Block(guards, "护栏", At(new(x,bridgeZ+side*1.94f),contact.point.y+.58f),
+                var rail = Block(guards, "护栏", At(new(x,bridgeZ+side*width*.36f),contact.point.y+.58f),
                     new(step+.08f,1.43f,.27f),stone,true);
                 rail.GetComponent<Renderer>().enabled = false;
             }
@@ -1470,7 +1925,7 @@ public static class TourDistrictAuthoring
         foreach (float x in new[] { west-1.45f, east+1.5f })
         foreach (int side in new[] { -1, 1 })
         {
-            var p = new Vector2(x,bridgeZ+side*3.05f);
+            var p = new Vector2(x,bridgeZ+side*width*.565f);
             Block(lanterns, "灯笼石座", At(p,Ground+.21f), new(.88f,.42f,.88f),stone);
             PlaceLandmark(lanternModel, lanterns, "桥灯", At(p,Ground+.43f), new(.87f,1.86f,.87f), side*20f);
         }
@@ -1479,8 +1934,8 @@ public static class TourDistrictAuthoring
         void AddDeckSection(float x, float height)
         {
             int start = flight.Count;
-            flight.Add(At(new(x, bridgeZ-2.21f),height));
-            flight.Add(At(new(x, bridgeZ+2.21f),height));
+            flight.Add(At(new(x, bridgeZ-width*.41f),height));
+            flight.Add(At(new(x, bridgeZ+width*.41f),height));
             if (start > 0)
                 flightIndices.AddRange(new[] { start-2,start-1,start,start-1,start+1,start });
         }
@@ -1517,37 +1972,23 @@ public static class TourDistrictAuthoring
     }
 
 
-    private static Transform[] BindInteriors(int groundLayer, float rootHeight, Material stone, Material wood, Material lantern)
+    private static Transform[] BindInteriors(int groundLayer, float rootHeight)
     {
         var manager = UnityEngine.Object.FindFirstObjectByType<TowerTeleportManager>();
         var settings = new SerializedObject(manager);
-        const string firstAsset = "Assets/Prefabs/MainScene/Tower1.prefab";
-        var first = GameObject.FindObjectsByType<Transform>(FindObjectsSortMode.None).Single(item =>
-            item.name == "Tower1" && PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(item.gameObject) == firstAsset);
-        var second = GameObject.Find("Tower2").transform;
         var third = GameObject.Find("Tower3").transform;
         var thirdSpawn = (Transform)settings.FindProperty("tower3SpawnPoint").objectReferenceValue;
         var outside = (Transform)settings.FindProperty("towerExitPoint").objectReferenceValue;
         var thirdExit = third.Find("Trigger_Floor3Exit");
         if (thirdExit == null) throw new InvalidOperationException("三层的既有出口未找到。");
 
-        var existing = GameObject.Find(InteriorName);
-        var interiors = existing != null ? existing.transform : new GameObject(InteriorName).transform;
-        var rooms = new[] { first, second, third };
+        var interiors = GameObject.Find(InteriorName).transform;
+        // 一、二层沿用场景中手工布置的房间、雕花楼梯碰撞及落点，避免重建覆盖。
+        var rooms = new[] { third };
         TourModelOptimization.UseSourceMeshes(rooms, ModelMeshPath);
-        foreach (var room in rooms) room.SetParent(interiors, true);
-        var previous = interiors.Find("生成的落台与楼梯标记");
-        if (previous != null) UnityEngine.Object.DestroyImmediate(previous.gameObject);
-        var routes = Group(interiors, "生成的落台与楼梯标记");
-        PlaceRoom(first, new Vector3(1250,180,1250), 24f);
-        PlaceRoom(second, new Vector3(1450,180,1250), 24f);
-        PlaceRoom(third, new Vector3(1680,180,1250), VisibleBounds(third).size.x);
-
-        var firstSpawn = RoomConnections(first, 1, 0, 2);
-        var secondSpawn = RoomConnections(second, 2, 1, 3);
-        settings.FindProperty("tower1SpawnPoint").objectReferenceValue = firstSpawn;
-        settings.FindProperty("tower2SpawnPoint").objectReferenceValue = secondSpawn;
-        settings.ApplyModifiedPropertiesWithoutUndo();
+        third.SetParent(interiors, true);
+        var bounds = VisibleBounds(third);
+        third.position += new Vector3(1680,180,1250) - new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
         outside.SetPositionAndRotation(At(new(0,27), Ground + rootHeight+.08f), Quaternion.Euler(0,180,0));
         thirdSpawn.name = "三层落点";
         Physics.SyncTransforms();
@@ -1560,68 +2001,6 @@ public static class TourDistrictAuthoring
         if (thirdExit.TryGetComponent<BoxCollider>(out var trigger)) trigger.enabled = false;
         return rooms;
 
-        void PlaceRoom(Transform room, Vector3 position, float width)
-        {
-            room.localScale *= width / VisibleBounds(room).size.x;
-            var bounds = VisibleBounds(room);
-            room.position += position - new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
-        }
-
-        Transform RoomConnections(Transform room, int floor, int down, int up)
-        {
-            var bounds = VisibleBounds(room);
-            var center = new Vector3(bounds.center.x, bounds.min.y + .30f, bounds.center.z);
-            var size = new Vector3(bounds.size.x * .88f, .35f, bounds.size.z * .88f);
-            var deck = Group(routes, $"{floor}层行走面与楼梯标记");
-            Block(deck, "室内地坪", center - Vector3.up * (.5f * size.y), size, stone, true, groundLayer);
-            foreach (int side in new[] { -1, 1 })
-            {
-                var wall = Block(deck, "室内侧界", center + new Vector3(side*size.x*.5f,3f,0f),
-                    new Vector3(.3f,6f,size.z), wood, true);
-                wall.GetComponent<Renderer>().enabled = false;
-                wall = Block(deck, "室内端界", center + new Vector3(0f,3f,side*size.z*.5f),
-                    new Vector3(size.x,6f,.3f), wood, true);
-                wall.GetComponent<Renderer>().enabled = false;
-            }
-            float depth = size.z*.5f - 2.2f;
-            var spawn = Group(deck, $"{floor}层落点");
-            spawn.position = center + new Vector3(0f,rootHeight+.08f,-depth*.37f);
-            StairMark("下楼", -depth, down);
-            StairMark("上楼", depth, up);
-            return spawn;
-
-            void StairMark(string label, float z, int destination)
-            {
-                var marker = Group(deck, $"Trigger_Floor{floor}_{label}");
-                marker.position = center + new Vector3(0f,rootHeight+.08f,z);
-                var bridge = marker.gameObject.AddComponent<TriggerBridge>();
-                var data = new SerializedObject(bridge);
-                data.FindProperty("fromFloor").intValue = floor;
-                data.FindProperty("destinationFloor").intValue = destination;
-                data.FindProperty("checkRadius").floatValue = 1.45f;
-                data.ApplyModifiedPropertiesWithoutUndo();
-                for (int i = 0; i < 3; i++)
-                    Block(deck, "楼梯踏步", center + new Vector3(0f,.06f * (i+1),z+Mathf.Sign(z)*i*.4f),
-                        new Vector3(3.4f,.12f*(i+1),.42f), stone);
-                foreach (int side in new[] { -1, 1 })
-                {
-                    Block(deck, "楼梯灯柱", center + new Vector3(side*1.8f,.72f,z), new(.16f,1.44f,.16f), wood);
-                    Solid(deck, "楼梯灯", PrimitiveType.Cylinder, center + new Vector3(side*1.8f,1.53f,z),
-                        new(.38f,.24f,.38f), lantern);
-                }
-                var labelObject = new GameObject(label, typeof(RectTransform));
-                labelObject.transform.SetParent(deck, false);
-                labelObject.transform.SetPositionAndRotation(marker.position + new Vector3(0, 1.4f, Mathf.Sign(z) * .3f),
-                    Quaternion.Euler(0f,z < 0f ? 180f : 0f,0f));
-                var nameplate = labelObject.AddComponent<TextMeshPro>();
-                nameplate.rectTransform.sizeDelta = new Vector2(4,1);
-                nameplate.alignment = TextAlignmentOptions.Center;
-                nameplate.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Fonts/SIMSUN SDF.asset");
-                nameplate.fontSize = 7f;
-                nameplate.color = new Color32(222,181,106,255);
-                nameplate.text = label;
-            }
-        }
     }
 
     private static void SetTourObjectives()
@@ -1650,8 +2029,10 @@ public static class TourDistrictAuthoring
         }
         image.SetPixels32(pixels);
         image.Apply();
-        File.WriteAllBytes(MapTexturePath, image.EncodeToPNG());
+        byte[] pngBytes = image.EncodeToPNG();
         UnityEngine.Object.DestroyImmediate(image);
+        EditorUtility.UnloadUnusedAssetsImmediate();
+        File.WriteAllBytes(MapTexturePath, pngBytes);
         AssetDatabase.ImportAsset(MapTexturePath, ImportAssetOptions.ForceSynchronousImport);
     }
 
@@ -1679,8 +2060,7 @@ public static class TourDistrictAuthoring
         var art = panel.GetComponent<RawImage>();
         art.texture = AssetDatabase.LoadAssetAtPath<Texture2D>(MapTexturePath);
         art.raycastTarget = false;
-        var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Fonts/SIMSUN SDF.asset");
-        var labelMaterial = AssetDatabase.LoadAssetAtPath<Material>(MapLabelMaterialPath);
+        var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(PlaqueFontPath);
         Text("图名","越王楼舆图",new(0,136),25,new Color32(249,232,190,255),150);
         Text("北","北",new(0,95),16,new Color32(74,54,40,255),32);
         var player = Text("玩家","▲",Vector2.zero,32,new Color32(70,251,240,255),40);
@@ -1711,7 +2091,6 @@ public static class TourDistrictAuthoring
             item.rectTransform.anchoredPosition = position;
             item.rectTransform.sizeDelta = new Vector2(width,34f);
             item.font = font;
-            item.fontSharedMaterial = labelMaterial;
             item.text = content;
             item.fontSize = size;
             item.alignment = TextAlignmentOptions.Center;

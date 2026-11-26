@@ -86,6 +86,50 @@ public class SceneLoadingTests
                 submit.Invoke("阿禾是谁？");
                 Assert.That(history, Has.Count.EqualTo(4));
                 Assert.That(history[3], Is.EqualTo("这部分游戏背景资料暂未开放。"));
+
+                var ai = PlayModeTestUtilities.FindComponent("DeepSeekDialogueManager");
+                var knowledge = PlayModeTestUtilities.GetPrivateField<object>(ai, "knowledge");
+                var lookup = knowledge.GetType().GetMethod("Lookup");
+                (string reply, string background) Ask(string question) =>
+                    ((string, string))lookup.Invoke(knowledge, new object[] { question });
+                var story = StoryProgressionManager.Instance;
+                var snapshot = story.CaptureSnapshot();
+                var saves = PlayModeTestUtilities.FindComponent("NPCGameStateManager");
+                string originalSlot = PlayModeTestUtilities.GetPrivateField<string>(saves, "saveKey");
+                string testSlot = "YuewangTower.KnowledgeTests." + Guid.NewGuid().ToString("N");
+                PlayModeTestUtilities.SetPrivateField(saves, "saveKey", testSlot);
+                try
+                {
+                    story.RestoreSnapshot(new StoryProgressSnapshot());
+                    Assert.That(Ask("故事背景是什么？").background, Does.Contain("架空剧情"));
+                    Assert.That(Ask("故事背景是什么？").background, Does.Not.Contain("往事皆忘"));
+                    Assert.That(Ask("墨魇的来历？").background, Is.Null);
+                    Assert.That(Ask("阿禾是谁？").background, Is.Null);
+                    Assert.That(Ask("灯的状态").background, Is.Null, "尚未选择时不应把默认 false 当作等待分支");
+                    story.SetFlag(StoryFlagKeys.YUEWANG_TRUTH_HEARD, true);
+                    Assert.That(Ask("墨魇的来历？").background, Does.Contain("往事皆忘"));
+                    Assert.That(Ask("墨魇的来历？").background, Does.Not.Contain("墨魇已被击退"));
+                    story.SetFlag(StoryFlagKeys.LETTER_DELIVERED, true);
+                    Assert.That(Ask("旧信的收信人是谁？").background, Does.Contain("陈渡"));
+                    story.SetFlag(StoryFlagKeys.POTTER_MEMORY_HEARD, true);
+                    Assert.That(Ask("阿禾是谁？").background, Does.Contain("晚饭前点陶灯"));
+                    story.SetFlag(StoryFlagKeys.LAMP_RESOLVED, true);
+                    Assert.That(Ask("灯的状态").background, Does.Contain("陶灯仍暗着"));
+                    Assert.That(Ask("灯的状态").background, Does.Not.Contain("选择陪制陶师"));
+                    story.SetFlag(StoryFlagKeys.LAMP_LIT, true);
+                    Assert.That(Ask("灯的状态").background, Does.Contain("选择陪制陶师"));
+                    Assert.That(Ask("灯的状态").background, Does.Not.Contain("陶灯仍暗着"));
+                    story.SetFlag(StoryFlagKeys.MOYAN_DEFEATED, true);
+                    Assert.That(Ask("墨魇消失后的天气？").background, Does.Contain("先在大雨中"));
+                    Assert.That(Ask("墨魇消失后的天气？").background, Does.Contain("恢复晴天"));
+                }
+                finally
+                {
+                    story.RestoreSnapshot(snapshot);
+                    PlayModeTestUtilities.SetPrivateField(saves, "saveKey", originalSlot);
+                    PlayerPrefs.DeleteKey(testSlot);
+                    PlayerPrefs.Save();
+                }
             }
             finally
             {
