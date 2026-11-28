@@ -1,0 +1,64 @@
+{
+  "日期": "2026-11-28",
+  "场景": "Assets/Scenes/MainScene.unity",
+  "资源复用": {
+    "石碑网格": "Assets/Art/Models/Props/MemoryStele.asset",
+    "石材": "Assets/Art/Materials/MemorySteleStone.mat",
+    "碑文材质": "Assets/Art/Materials/MemorySteleInscription.mat"
+  },
+  "位置": [
+    {
+      "对象": "Building/MemoryInscription_Pottery",
+      "区域": "制陶坊前侧",
+      "世界坐标": [
+        489,
+        11.2,
+        454
+      ],
+      "交互": "一闪修复"
+    },
+    {
+      "对象": "Building/MemoryInscription_Horse",
+      "区域": "御马院前侧",
+      "世界坐标": [
+        608,
+        11.2,
+        454
+      ],
+      "交互": "一闪修复"
+    },
+    {
+      "对象": "Building/PrayerPattern_Repair",
+      "区域": "西侧开阔弯道",
+      "世界坐标": [
+        477,
+        11.62,
+        516
+      ],
+      "交互": "复笔连接金色两端，保留BrokenPattern与RestoredPattern切换"
+    },
+    {
+      "对象": "Building/MemoryStele_Witnesses",
+      "区域": "临水桥头步道",
+      "世界坐标": [
+        614,
+        11.2,
+        522
+      ],
+      "交互": "原RememberedNames文字对象迁入独立碑体，完成记名后显示",
+      "朝向": "碑面朝西，面向桥头来路"
+    }
+  ],
+  "说明": [
+    "四处复用同一石碑网格和石材；祈雨碑为容纳金色纹样等比放大1.35倍",
+    "保留原有脚本、剧情条件、Flag、标签引用与地图目标引用；人物名录只调整排版换行",
+    "修复前缺字仍使用空格，修复后显示原有完整碑文",
+    "未调整分辨率、帧率、灯光或渲染管线；未覆盖正式发行包"
+  ],
+  "验证状态": "用户暂停后续测试；最后位置的实机画面尚未人工验收，交由Gemini继续确认",
+  "首轮验证": "Windows运行版5项通过，最终位置调整后另行复测",
+  "最终结果文件": "C:/Users/20586/.codex/cleanup-audit/stele-layout-delivery-results.xml",
+  "修改前备份": "C:/Users/20586/.codex/cleanup-audit/stele-layout-before-20261128",
+  "管理员检查": "C:/Users/20586/.codex/cleanup-audit/stele-layout-preflight-20261128.json",
+  "临时工具清理": "C:/Users/20586/.codex/cleanup-audit/stele-layout-cleanup-20261128.json"
+}

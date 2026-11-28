@@ -27,7 +27,7 @@ public class GameFlowManager : MonoBehaviour
     private static void ConfigureFrameRate()
     {
         QualitySettings.vSyncCount = 0;
-        Application.targetFrameRate = 120;
+        Application.targetFrameRate = 60;
     }
 
     private void Awake()

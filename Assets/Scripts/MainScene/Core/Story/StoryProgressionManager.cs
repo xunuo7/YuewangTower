@@ -26,6 +26,8 @@ public class StoryProgressionManager : MonoBehaviour
     private int currentAct = 1;
 
     public int CurrentAct => currentAct;
+    public IReadOnlyList<StoryConfig.Act> Acts =>
+        storyConfig != null ? storyConfig.acts : Array.Empty<StoryConfig.Act>();
     public IReadOnlyList<StoryObjective> Objectives =>
         storyConfig != null ? storyConfig.objectives : Array.Empty<StoryObjective>();
 

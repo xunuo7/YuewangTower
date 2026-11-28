@@ -4,6 +4,10 @@
     "apiUrl": "https://api.deepseek.com/v1/chat/completions",
     "modelName": "deepseek-chat"
   },
+  "baidu": {
+    "apiKey": "填写百度语音应用的API Key",
+    "secretKey": "填写同一应用的Secret Key"
+  },
   "aliyun": {
     "accessKeyId": "在此填入阿里云AccessKey ID",
     "accessKeySecret": "在此填入阿里云AccessKey Secret",

@@ -33,7 +33,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _HasReflection: 0
+    - _HasReflection: 1
     - _ReflectAmount: 0.86
     - _RippleStrength: 0.014
     - _WaveSpeed: 0.035

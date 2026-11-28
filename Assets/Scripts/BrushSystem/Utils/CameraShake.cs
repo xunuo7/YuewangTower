@@ -13,7 +13,7 @@ public static class CameraShake
     {
         Stop();
 
-        Camera camera = Camera.main;
+        Camera camera = PlayerRigService.Active?.ViewCamera ?? Camera.main;
         if (camera == null || duration <= 0f || strength <= 0f)
             return;
 

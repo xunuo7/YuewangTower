@@ -1,0 +1,26 @@
+[
+  {
+    "name": "PlayerScholarPose",
+    "source": "C:\\Users\\20586\\.codex\\generated_images\\01a21771-4e0c-72f3-b380-8a539e1d8770\\exec-a49700f8-5657-492e-b8b0-7c243498f840.png",
+    "asset": "D:\\project\\越王楼\\Assets\\Art\\Sprites\\UI\\PlayerScholarPose.png",
+    "guid": "e67e804aecca4ecc81daa4a32528f5ed"
+  },
+  {
+    "name": "PotterCraftPose",
+    "source": "C:\\Users\\20586\\.codex\\generated_images\\01a21771-4e0c-72f3-b380-8a539e1d8770\\exec-0732328c-1406-4afc-8181-2086991d2f0f.png",
+    "asset": "D:\\project\\越王楼\\Assets\\Art\\Sprites\\UI\\PotterCraftPose.png",
+    "guid": "b3688a91a25a490d9ba58f9a3a07de90"
+  },
+  {
+    "name": "HorseMasterGuidePose",
+    "source": "C:\\Users\\20586\\.codex\\generated_images\\01a21771-4e0c-72f3-b380-8a539e1d8770\\exec-3413ec09-3c2e-4025-9795-d7f875f06a2f.png",
+    "asset": "D:\\project\\越王楼\\Assets\\Art\\Sprites\\UI\\HorseMasterGuidePose.png",
+    "guid": "0a8fbf95e0744e1b8b47f51bd9aed039"
+  },
+  {
+    "name": "YueWangSpeakPose",
+    "source": "C:\\Users\\20586\\.codex\\generated_images\\01a21771-4e0c-72f3-b380-8a539e1d8770\\exec-3b3d4e03-6d64-4aeb-9333-27d454b62806.png",
+    "asset": "D:\\project\\越王楼\\Assets\\Art\\Sprites\\UI\\YueWangSpeakPose.png",
+    "guid": "3f39685bac3f4a30a9a1591d7c8a4e3c"
+  }
+]

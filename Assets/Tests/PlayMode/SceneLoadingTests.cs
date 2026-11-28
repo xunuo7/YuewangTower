@@ -65,7 +65,7 @@ public class SceneLoadingTests
 
             var chat = PlayModeTestUtilities.FindComponent("ChatManager");
             Assert.That(chat.isActiveAndEnabled, Is.True);
-            PlayModeTestUtilities.SetPrivateField<MonoBehaviour>(chat, "m_AliyunTTS", null);
+            PlayModeTestUtilities.SetPrivateField<MonoBehaviour>(chat, "speech", null);
             var input = chat.GetType().GetField("inputField").GetValue(chat);
             var text = input.GetType().GetProperty("text");
             var sendButton = UnityEngine.Object.FindObjectsByType<Button>(FindObjectsSortMode.None)

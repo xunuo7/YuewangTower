@@ -15,6 +15,7 @@ public sealed class StoryConfig : ScriptableObject
     {
         public int actNumber;
         public string actName;
+        [TextArea] public string mapDescription;
         public List<StoryCondition> entryConditions = new();
     }
 }

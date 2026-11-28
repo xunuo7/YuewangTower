@@ -1,0 +1,38 @@
+{
+  "日期": "2026-11-28",
+  "用户要求": "地图及灵雨ChatScene两项改完即停，实机验证交由Gemini",
+  "地图": {
+    "入口": "GameControls/Desktop/ToggleMap，默认M；再次M、Esc或点击合卷关闭",
+    "实现": "Assets/Scripts/MainScene/UI/TourDistrictMap.cs",
+    "布局入口": "首次打开时BuildAtlas创建WorldMapOverlay，层级920，独立全屏卷轴",
+    "内容": "复用小地图底图、worldCenter/worldRadius与locations；显示玩家朝向、主线方向、可选支线点、五章行程及可滚动的支线列表",
+    "进度来源": "StoryProgressionManager.Acts、Objectives、CurrentAct，章节摘要存于Assets/Settings/StoryProgression.asset",
+    "暂停": "复用GameFlowManager.PauseGame/ResumeGame及PlayerControlSource.Map；GameSettingsMenu在地图打开时让Esc优先合卷"
+  },
+  "灵雨": {
+    "实现": "Assets/Scripts/ChatScene/Core/ChatManager.cs",
+    "布局入口": "Awake调用BuildJournal，布局在运行初始化时应用；编辑态场景和原预制体未重排",
+    "外观": "左侧卷轴问答、右侧等比裁取的既有角色RenderTexture；返回、卷宗、常问典故、输入、发送及语音按钮统一排版",
+    "绑定": "沿用原返回、发送、卷宗和语音事件；常问典故调用现有SendData；原识别、朗读及模型服务配置未更改",
+    "问答": "保留前面的问答文字，新增问答继续累积；打字速度调整并随内容滚动；卷宗消息统一字体与配色"
+  },
+  "共同资源": "复用TraditionalUI的ScrollBrocadeFrame、ScrollRoller、InkBrushSweep、SealBadge、BronzeCompassRing和现有字体",
+  "知识库": "GameGuideKnowledge.json新增M地图键位说明；祈雨石碑的位置说明同步为西侧弯道",
+  "验证": {
+    "编译": "Unity 6000.3.17f1编译检查通过，正常退出返回码0；没有进入播放或执行测试",
+    "日志": "C:/Users/20586/.codex/cleanup-audit/map-chat-compile-20261128.log",
+    "实机": "未验证，按用户要求不启动游戏、不做功能测试、不打包",
+    "待Gemini确认": [
+      "M开关、Esc优先合卷、关闭后时间/鼠标/移动恢复",
+      "地图标记与当前剧情进度一致，支线列表可滚动",
+      "ChatScene卷轴、人物裁取比例及不同长度消息排版",
+      "发送、常问典故、问答卷宗、返回、语音识别与朗读的实际交互"
+    ]
+  },
+  "此前石碑任务": "最新位置已保存；用户暂停了后续测试，最后一轮画面尚未人工验收，记录在20261128_支线石碑验收目录",
+  "备份": "C:/Users/20586/.codex/cleanup-audit/map-chat-before-20261128",
+  "管理员检查": "C:/Users/20586/.codex/cleanup-audit/map-chat-preflight-20261128.json",
+  "临时工具清理": "C:/Users/20586/.codex/cleanup-audit/stele-layout-cleanup-20261128.json",
+  "临时运行版备份": "D:/CodexBuildAuditBackup/SteleCapture-20261128",
+  "临时工具清理状态": "本轮临时编辑器脚本、临时测试脚本及其meta、候选截图和验证运行包已备份校验后清理，审计complete=true"
+}

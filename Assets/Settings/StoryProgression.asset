@@ -17,9 +17,11 @@ MonoBehaviour:
   acts:
   - actNumber: 1
     actName: "\u76DB\u4E16\u6709\u7F3A"
+    mapDescription: "\u5fa1\u9a6c\u8bd5\u70bc\uff0c\u6267\u7b14\u4fee\u590d\u6cbf\u9014\u892a\u5b57\u77f3\u7891\u3002"
     entryConditions: []
   - actNumber: 2
     actName: "\u88AB\u62B9\u53BB\u7684\u540D\u5B57"
+    mapDescription: "\u643a\u65e7\u4fe1\u5bfb\u8bbf\u5236\u9676\u5e08\uff0c\u8ffd\u95ee\u88ab\u62b9\u53bb\u7684\u540d\u5b57\u3002"
     entryConditions:
     - mode: 0
       key: memory_firstInscription
@@ -28,6 +30,7 @@ MonoBehaviour:
       description: 
   - actNumber: 3
     actName: "\u65E7\u76CF\u6709\u75D5"
+    mapDescription: "\u4e8e\u5236\u9676\u574a\u5236\u4f5c\u3001\u65bd\u91c9\u5e76\u5165\u7a91\u70e7\u76cf\u3002"
     entryConditions:
     - mode: 0
       key: yuScene_completed
@@ -36,6 +39,7 @@ MonoBehaviour:
       description: 
   - actNumber: 4
     actName: "\u8D8A\u738B\u7684\u9519\u613F"
+    mapDescription: "\u767b\u8d8a\u738b\u697c\u4e09\u5c42\u89c1\u8d8a\u738b\uff0c\u4ea4\u4ed8\u7948\u96e8\u9676\u76cf\u3002"
     entryConditions:
     - mode: 0
       key: chinaScene_completed
@@ -44,6 +48,7 @@ MonoBehaviour:
       description: 
   - actNumber: 5
     actName: "\u58A8\u96E8\u5C06\u81F3"
+    mapDescription: "\u89c1\u8bc1\u7948\u4e30\u53d8\u5929\uff0c\u6267\u7b14\u9a71\u6563\u697c\u524d\u58a8\u9b47\u3002"
     entryConditions:
     - mode: 0
       key: towerStory_completed
@@ -139,7 +144,7 @@ MonoBehaviour:
       description: 
   - id: repair_prayer_pattern
     title: "\u8865\u5168\u7948\u96E8\u7EB9\u6837"
-    instruction: "\u5236\u9676\u574A\u53F3\u4FA7\u7684\u7EB9\u6837\u677F\uFF1A\u6CBF\u91D1\u8272\u7F3A\u53E3\u8FDE\u6210\u4E00\u7B14\uFF0C\u518D\u677E\u5F00\u7B14\u4E1A\u952E\u5B8C\u6210\u4FEE\u590D\u3002"
+    instruction: "\u897f\u4fa7\u5f2f\u9053\u65c1\u7684\u7948\u96e8\u77f3\u7891\uff1a\u6cbf\u91d1\u8272\u7f3a\u53e3\u8fde\u6210\u4e00\u7b14\uff0c\u518d\u677e\u5f00\u7b14\u4e1a\u952e\u5b8c\u6210\u4fee\u590d\u3002"
     optional: 1
     prerequisites: []
     completion:

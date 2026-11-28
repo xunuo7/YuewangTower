@@ -768,6 +768,8 @@ public class OptimizedSceneManager : MonoBehaviour
 
     private void ClearSubSceneLighting(string sceneName)
     {
+        // 御马场景使用自身的旧版光照，由相机上的 YuSceneRendering 隔离主场景灯光。
+        if (sceneName == SceneNames.YU) return;
         Scene scene = SceneManager.GetSceneByName(sceneName);
         if (!scene.IsValid())
             return;

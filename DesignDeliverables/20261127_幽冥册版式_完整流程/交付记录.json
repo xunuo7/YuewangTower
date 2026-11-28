@@ -1,0 +1,9 @@
+{
+  "pages": 13,
+  "selectedScreenshots": 40,
+  "artifactIntegrity": "passed",
+  "portraitRuntimeValidation": "passed",
+  "steleRuntimeValidation": "passed",
+  "cleanupAudit": "C:/Users/20586/.codex/cleanup-audit/design-final-cleanup-20261128.json",
+  "productionBuild": "本轮未重新打包发行版"
+}

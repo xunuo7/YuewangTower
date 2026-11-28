@@ -594,7 +594,7 @@ GameObject:
   - component: {fileID: 300384429}
   - component: {fileID: 300384430}
   m_Layer: 0
-  m_Name: AliyunSTT
+  m_Name: BaiduSpeechService
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -624,10 +624,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 300384428}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 19daf4fdd07bb5c4c9c0ce776cf7f6f8, type: 3}
+  m_Script: {fileID: 11500000, guid: 71d213d5f114403aa4d33c58fc51ecb9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_AliyunSettings: {fileID: 2027452109}
 --- !u!1 &436353244
 GameObject:
   m_ObjectHideFlags: 0
@@ -1190,8 +1189,7 @@ MonoBehaviour:
   m_VoiceBottonText: {fileID: 1422362938}
   m_RecordTips: {fileID: 1422362937}
   m_VoiceInputs: {fileID: 722575848}
-  m_AliyunSTT: {fileID: 300384430}
-  m_AliyunTTS: {fileID: 2027452111}
+  speech: {fileID: 300384430}
   m_WordWaitTime: 0.2
   m_ChatHistory: []
   m_TempChatBox: []
@@ -2642,7 +2640,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &2027452109
 MonoBehaviour:
   m_ObjectHideFlags: 0

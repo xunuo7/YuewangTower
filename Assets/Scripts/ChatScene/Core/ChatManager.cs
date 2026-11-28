@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
@@ -24,8 +25,9 @@ public class ChatManager : MonoBehaviour
     [SerializeField] private TMP_Text m_VoiceBottonText;
     [SerializeField] private TMP_Text m_RecordTips;
     [SerializeField] private VoiceInputs m_VoiceInputs;
-    [SerializeField] private AliyunSTT m_AliyunSTT;
-    [SerializeField] private AliyunTTS m_AliyunTTS;
+    [SerializeField] private BaiduSpeechService speech;
+    private bool recordingVoice, recognizingVoice;
+    private AudioClip pendingVoiceClip;
     #endregion
 
     #region 打字效果
@@ -35,9 +37,13 @@ public class ChatManager : MonoBehaviour
     #endregion
 
     #region 消息显示
-    private const string COLOR_VISITOR = "blue";
-    private const string COLOR_LINGYU = "green";
-    private const string COLOR_THINKING = "#808080";
+    private const string COLOR_VISITOR = "#9B4134";
+    private const string COLOR_LINGYU = "#2E6F65";
+    private const string COLOR_THINKING = "#8A806F";
+    private const string VoicePrompt = "按住说话 · 语音";
+    private const string InputHint = "Enter 发送 · 滚动查看问答 · 点击「问答卷宗」回看此前的交谈";
+    private TMP_FontAsset journalFont;
+    private ScrollRect conversationScroll;
     private string m_PendingAiPrefix = "";
     #endregion
 
@@ -55,9 +61,163 @@ public class ChatManager : MonoBehaviour
 
     private void Awake()
     {
+        BuildJournal();
         if (inputField != null)
             inputField.onSubmit.AddListener(delegate { SendData(); });
         RegistButtonEvent();
+    }
+
+    private void BuildJournal()
+    {
+        var canvas = m_HistoryPanel.GetComponentInParent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 200;
+        var scaler = canvas.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1600, 900);
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+        journalFont = GameplayOverlay.CreateFont(GameplayOverlay.Theme.textFont);
+        foreach (var label in canvas.GetComponentsInChildren<TMP_Text>(true))
+        {
+            label.font = journalFont;
+            label.fontSharedMaterial = journalFont.material;
+            label.color = GameplayOverlay.Ink;
+            label.rectTransform.localScale = Vector3.one;
+        }
+        void Place(RectTransform rect, Transform parent, float x, float y, float w, float h)
+        {
+            rect.SetParent(parent, false);
+            rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.up;
+            rect.localScale = Vector3.one;
+            rect.anchoredPosition = new Vector2(x, -y);
+            rect.sizeDelta = new Vector2(w, h);
+        }
+        void SkinButton(Button button, Transform parent, float x, float y, float w, float h, string title, Color color)
+        {
+            Place((RectTransform)button.transform, parent, x, y, w, h);
+            var image = button.GetComponent<Image>();
+            image.sprite = GameplayOverlay.Ornate("InkBrushSweep");
+            image.type = Image.Type.Simple;
+            image.color = color;
+            var label = button.GetComponentInChildren<TMP_Text>(true);
+            GameplayOverlay.Stretch(label.rectTransform);
+            label.fontSize = 22;
+            label.color = GameplayOverlay.Paper;
+            label.alignment = TextAlignmentOptions.Center;
+            label.text = title;
+        }
+        var backdrop = GameplayOverlay.Rect(canvas.transform, "LingyuBackdrop", 0, 0, 0, 0);
+        GameplayOverlay.Stretch(backdrop);
+        GameplayOverlay.Fill(backdrop, new Color32(80, 111, 109, 255)).raycastTarget = false;
+        backdrop.SetAsFirstSibling();
+        var portrait = canvas.GetComponentsInChildren<RawImage>(true).Single(p => p.texture is RenderTexture);
+        Place(portrait.rectTransform, canvas.transform, 1110, 92, 450, 808);
+        float cropWidth = (450f / 808f) / ((float)portrait.texture.width / portrait.texture.height);
+        portrait.uvRect = new Rect((1 - cropWidth) * .5f, 0, cropWidth, 1);
+        portrait.raycastTarget = false;
+        portrait.rectTransform.SetSiblingIndex(1);
+        var panel = (RectTransform)m_ChatPanel.transform;
+        var history = (RectTransform)m_HistoryPanel.transform;
+        Place(panel, canvas.transform, 50, 112, 1040, 650);
+        Place(history, canvas.transform, 50, 112, 1040, 650);
+        foreach (var paper in new[] { panel, history })
+        {
+            var image = paper.GetComponent<Image>();
+            image.sprite = GameplayOverlay.Ornate("ScrollBrocadeFrame");
+            image.type = Image.Type.Sliced;
+            image.color = Color.white;
+            GameplayOverlay.AddSlimRollers(paper, 20);
+            GameplayOverlay.AddGoldTrim(paper, 56, 100, paper == panel ? 154 : 50);
+        }
+        panel.Find("BackGround").gameObject.SetActive(false);
+        var returnButton = canvas.GetComponentsInChildren<Button>(true).Single(b => b.name == "ReturnButton");
+        var historyButton = panel.Find("HistoryButton").GetComponent<Button>();
+        var sendButton = panel.Find("EnterButton").GetComponent<Button>();
+        SkinButton(returnButton, canvas.transform, 58, 30, 230, 42, "← 返回越王楼", GameplayOverlay.InkDark);
+        SkinButton(historyButton, canvas.transform, 310, 30, 170, 42, "问答卷宗", GameplayOverlay.InkDark);
+        SkinButton(sendButton, panel, 846, 523, 138, 49, "发送", GameplayOverlay.Cinnabar);
+        SkinButton(m_VoiceInputBotton, canvas.transform, 58, 805, 230, 48, VoicePrompt, GameplayOverlay.Cinnabar);
+        SkinButton(history.GetComponentInChildren<Button>(true), history, 820, 48, 162, 40, "返回问答", GameplayOverlay.InkDark);
+        Place(m_RecordTips.rectTransform, canvas.transform, 312, 806, 760, 45);
+        m_RecordTips.color = GameplayOverlay.Paper;
+        m_RecordTips.fontSize = 17;
+        m_RecordTips.alignment = TextAlignmentOptions.Left;
+        m_RecordTips.text = "松开发送 · 灵雨将为你朗读";
+        var seal = GameplayOverlay.OrnateImage(panel, "LingyuSeal", Vector2.up, Vector2.up, 57, -51, 29, 29, "SealBadge", Color.white);
+        GameplayOverlay.Label(GameplayOverlay.Rect(seal.transform, "Glyph", 0, 0, 29, 29), journalFont, 18,
+            GameplayOverlay.Paper, TextAlignmentOptions.Center, "灵");
+        GameplayOverlay.Label(GameplayOverlay.Rect(panel, "Title", 100, 45, 570, 44), journalFont, 29,
+            GameplayOverlay.Ink, TextAlignmentOptions.Left, "灵雨书阁 · 游历问答");
+        GameplayOverlay.Label(GameplayOverlay.Rect(panel, "Subtitle", 680, 54, 300, 28), journalFont, 15,
+            GameplayOverlay.Muted, TextAlignmentOptions.Right, "典籍与旅途见闻 · 随行解锁");
+        GameplayOverlay.Label(GameplayOverlay.Rect(history, "Title", 56, 45, 700, 44), journalFont, 29,
+            GameplayOverlay.Ink, TextAlignmentOptions.Left, "灵雨书阁 · 问答卷宗");
+        conversationScroll = panel.GetComponentInChildren<ScrollRect>(true);
+        Place((RectTransform)conversationScroll.transform, panel, 56, 120, 928, 307);
+        conversationScroll.GetComponent<Image>().color = Color.clear;
+        conversationScroll.horizontal = false;
+        conversationScroll.scrollSensitivity = 28;
+        conversationScroll.horizontalScrollbar.gameObject.SetActive(false);
+        GameplayOverlay.Stretch(conversationScroll.viewport);
+        conversationScroll.viewport.offsetMax = new Vector2(-14, 0);
+        conversationScroll.viewport.GetComponent<Mask>().showMaskGraphic = false;
+        var content = conversationScroll.content;
+        content.anchorMin = new Vector2(0, 1);
+        content.anchorMax = Vector2.one;
+        content.pivot = new Vector2(.5f, 1);
+        content.anchoredPosition = Vector2.zero;
+        content.sizeDelta = Vector2.zero;
+        var layout = content.gameObject.AddComponent<VerticalLayoutGroup>();
+        layout.childControlWidth = layout.childControlHeight = true;
+        layout.childForceExpandWidth = true;
+        layout.childForceExpandHeight = false;
+        var fit = content.gameObject.AddComponent<ContentSizeFitter>();
+        fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        displayText.fontSize = 21;
+        displayText.lineSpacing = 7;
+        displayText.paragraphSpacing = 10;
+        displayText.alignment = TextAlignmentOptions.TopLeft;
+        displayText.textWrappingMode = TextWrappingModes.Normal;
+        displayText.text = "<color=" + COLOR_LINGYU + "><b>灵雨</b></color>　欢迎来到灵雨书阁。\n\n你可以询问旅途中的操作、人物与见闻。未曾听过的往事，会随探索逐步展开。";
+        GameplayOverlay.Label(GameplayOverlay.Rect(panel, "TopicsTitle", 56, 445, 105, 30), journalFont, 18,
+            GameplayOverlay.Cinnabar, TextAlignmentOptions.Left, "常问典故：");
+        var topics = new[] { (Title: "全部操作键位", Question: "全部键位"), (Title: "阿禾与陶灯", Question: "阿禾与陶灯"),
+            (Title: "马鞍里的旧信", Question: "马鞍里的旧信"), (Title: "祈雨陶盏裂纹", Question: "祈雨陶盏裂纹") };
+        for (int i = 0; i < topics.Length; i++)
+        {
+            var rect = GameplayOverlay.Rect(panel, "Topic_" + i, 163 + i * 201, 442, 195, 35);
+            var image = GameplayOverlay.Fill(rect, new Color(.55f, .3f, .2f, .06f));
+            var button = rect.gameObject.AddComponent<Button>();
+            button.targetGraphic = image;
+            string question = topics[i].Question;
+            button.onClick.AddListener(() => SendData(question));
+            GameplayOverlay.Label(GameplayOverlay.Rect(rect, "Title", 0, 0, 195, 35), journalFont, 17,
+                GameplayOverlay.Muted, TextAlignmentOptions.Center, topics[i].Title);
+        }
+        Place((RectTransform)inputField.transform, panel, 56, 514, 760, 72);
+        inputField.GetComponent<Image>().color = new Color(1, 1, 1, .07f);
+        GameplayOverlay.Stretch(inputField.textViewport);
+        inputField.textViewport.offsetMin = new Vector2(8, 8);
+        inputField.textViewport.offsetMax = new Vector2(-8, -8);
+        inputField.textComponent.fontSize = 21;
+        var placeholder = (TMP_Text)inputField.placeholder;
+        placeholder.fontSize = 20;
+        placeholder.fontStyle = FontStyles.Normal;
+        placeholder.color = GameplayOverlay.Muted;
+        placeholder.text = "请在此书写所问……";
+        GameplayOverlay.Fill(GameplayOverlay.Rect(panel, "InputRule", 56, 593, 928, 1), new Color(.4f, .33f, .23f, .5f)).raycastTarget = false;
+        GameplayOverlay.Label(GameplayOverlay.Rect(panel, "InputHint", 56, 608, 928, 24), journalFont, 14,
+            GameplayOverlay.Muted, TextAlignmentOptions.Left, InputHint);
+        Place((RectTransform)m_ScroTectObject.transform, history, 56, 120, 928, 450);
+        m_ScroTectObject.GetComponent<Image>().color = Color.clear;
+        m_ScroTectObject.horizontal = false;
+        m_rootTrans.GetComponent<VerticalLayoutGroup>().childForceExpandWidth = true;
+        foreach (var bar in canvas.GetComponentsInChildren<Scrollbar>(true))
+        {
+            bar.GetComponent<Image>().color = new Color(.3f, .32f, .25f, .08f);
+            bar.handleRect.GetComponent<Image>().color = new Color(.45f, .35f, .22f, .42f);
+        }
+        m_HistoryPanel.SetActive(false);
     }
 
     public void SendData() => SendData(inputField.text);
@@ -65,8 +225,10 @@ public class ChatManager : MonoBehaviour
     public void SendData(string question)
     {
         if (waitingForReply || string.IsNullOrWhiteSpace(question)) return;
+        if (!m_ChatPanel.activeSelf) BackChatMode();
         if (typing != null)
         {
+            displayText.text = m_PendingAiPrefix + m_ChatHistory[m_ChatHistory.Count - 1];
             StopCoroutine(typing);
             typing = null;
         }
@@ -81,9 +243,9 @@ public class ChatManager : MonoBehaviour
         }
 
         m_ChatHistory.Add(question);
-        displayText.text += $"\n<color={COLOR_VISITOR}>访客:</color> {question}\n";
-        m_PendingAiPrefix = $"<color={COLOR_LINGYU}>灵雨:</color> ";
-        displayText.text += $"<color={COLOR_THINKING}>灵雨: 思考中...</color>";
+        displayText.text += $"\n\n<color={COLOR_VISITOR}><b>访客</b></color>　{question}\n\n";
+        m_PendingAiPrefix = displayText.text + $"<color={COLOR_LINGYU}><b>灵雨</b></color>　";
+        displayText.text = m_PendingAiPrefix + $"<color={COLOR_THINKING}>正在翻阅典籍……</color>";
         waitingForReply = true;
         DeepSeekDialogueManager.GetInstance().SendMessage(question, CallBack);
     }
@@ -95,14 +257,14 @@ public class ChatManager : MonoBehaviour
         if (string.IsNullOrEmpty(_response))
         {
             const string failure = "背景问答服务暂时未返回结果。";
-            displayText.text = displayText.text.Replace($"<color={COLOR_THINKING}>灵雨: 思考中...</color>", m_PendingAiPrefix + failure);
+            displayText.text = m_PendingAiPrefix + failure;
             m_ChatHistory.Add(failure);
             SetAnimator("state", 0);
             return;
         }
 
         _response = _response.Trim();
-        displayText.text = displayText.text.Replace($"<color={COLOR_THINKING}>灵雨: 思考中...</color>", m_PendingAiPrefix);
+        displayText.text = m_PendingAiPrefix;
         SetAnimator("state", 2);
 
         UnityEngine.Debug.Log("收到AI回复：" + _response);
@@ -116,10 +278,11 @@ public class ChatManager : MonoBehaviour
 
     private void RegistButtonEvent()
     {
-        if (m_VoiceInputBotton == null || m_VoiceInputBotton.GetComponent<EventTrigger>())
+        if (m_VoiceInputBotton == null)
             return;
 
-        EventTrigger _trigger = m_VoiceInputBotton.gameObject.AddComponent<EventTrigger>();
+        EventTrigger _trigger = m_VoiceInputBotton.GetComponent<EventTrigger>();
+        if (_trigger == null) _trigger = m_VoiceInputBotton.gameObject.AddComponent<EventTrigger>();
 
         EventTrigger.Entry _pointDown_entry = new EventTrigger.Entry();
         _pointDown_entry.eventID = EventTriggerType.PointerDown;
@@ -143,53 +306,62 @@ public class ChatManager : MonoBehaviour
 
     private void OnVoiceButtonDown()
     {
+        if (recordingVoice || recognizingVoice || waitingForReply) return;
+        recordingVoice = m_VoiceInputs != null && m_VoiceInputs.StartRecordAudio();
+        if (!recordingVoice)
+        {
+            if (m_RecordTips != null) m_RecordTips.text = m_VoiceInputs != null ? m_VoiceInputs.LastError : "录音组件未绑定。";
+            return;
+        }
         if (m_VoiceBottonText != null)
             m_VoiceBottonText.text = "录音中...";
         if (m_RecordTips != null)
             m_RecordTips.text = "请说话...";
-        if (m_VoiceInputs != null)
-            m_VoiceInputs.StartRecordAudio();
     }
 
     private void OnVoiceButtonUp()
     {
+        if (!recordingVoice) return;
+        recordingVoice = false;
         if (m_VoiceBottonText != null)
-            m_VoiceBottonText.text = "按住说话";
+            m_VoiceBottonText.text = VoicePrompt;
         if (m_RecordTips != null)
             m_RecordTips.text = "";
 
-        if (m_VoiceInputs != null)
+        m_VoiceInputs.StopRecordAudio(clip =>
         {
-            m_VoiceInputs.StopRecordAudio((clip) =>
+            if (clip == null)
             {
-                if (m_AutoSend && clip != null)
+                if (m_RecordTips != null) m_RecordTips.text = m_VoiceInputs.LastError;
+                return;
+            }
+            if (speech == null)
+            {
+                Destroy(clip);
+                if (m_RecordTips != null) m_RecordTips.text = "语音识别组件未绑定。";
+                return;
+            }
+            recognizingVoice = true;
+            pendingVoiceClip = clip;
+            m_VoiceInputBotton.interactable = false;
+            if (m_RecordTips != null) m_RecordTips.text = "识别中...";
+            speech.RecognizeAudio(clip, recognizedText =>
+            {
+                Destroy(clip);
+                pendingVoiceClip = null;
+                if (this == null) return;
+                recognizingVoice = false;
+                m_VoiceInputBotton.interactable = true;
+                if (!string.IsNullOrEmpty(recognizedText))
                 {
-                    if (m_RecordTips != null)
-                        m_RecordTips.text = "识别中...";
-
-                    if (m_AliyunSTT != null)
-                    {
-                        m_AliyunSTT.RecognizeAudio(clip, (recognizedText) =>
-                        {
-                            if (!string.IsNullOrEmpty(recognizedText))
-                            {
-                                if (m_RecordTips != null)
-                                    m_RecordTips.text = "";
-                                inputField.text = recognizedText;
-                                SendData(recognizedText);
-                            }
-                            else
-                            {
-                                if (m_RecordTips != null)
-                                    m_RecordTips.text = "识别失败，请重试";
-                            }
-                        });
-                    }
+                    if (m_RecordTips != null) m_RecordTips.text = "";
+                    inputField.text = recognizedText;
+                    if (m_AutoSend) SendData(recognizedText);
                 }
+                else if (m_RecordTips != null) m_RecordTips.text = speech.LastError ?? "没有听清，请重试。";
             });
-        }
+        });
     }
-
     private void StartTypeWords(string _msg)
     {
         if (_msg == "")
@@ -204,8 +376,9 @@ public class ChatManager : MonoBehaviour
 
         for (int currentPos = 1; currentPos <= _msg.Length; currentPos++)
         {
-            yield return new WaitForSeconds(m_WordWaitTime);
+            yield return new WaitForSecondsRealtime(Mathf.Min(m_WordWaitTime, .035f));
             displayText.text = m_PendingAiPrefix + _msg.Substring(0, currentPos);
+            conversationScroll.verticalNormalizedPosition = 0;
         }
 
         typing = null;
@@ -260,6 +433,7 @@ public class ChatManager : MonoBehaviour
                 int robotIndex = i + 1;
 
                 ChatPrefab _sendChat = Instantiate(m_PostChatPrefab, m_rootTrans.transform);
+                StyleHistoryEntry(_sendChat, true);
                 _sendChat.SetText(m_ChatHistory[userIndex]);
                 _sendChat.SetUserIndex(userIndex);
                 _sendChat.SetOnClickAction(OnPostChatClicked);
@@ -274,6 +448,7 @@ public class ChatManager : MonoBehaviour
                 if (robotIndex < m_ChatHistory.Count)
                 {
                     ChatPrefab _reChat = Instantiate(m_RobotChatPrefab, m_rootTrans.transform);
+                    StyleHistoryEntry(_reChat, false);
                     _reChat.SetText(m_ChatHistory[robotIndex]);
                     _reChat.SetUserIndex(robotIndex);
                     _reChat.gameObject.SetActive(false);
@@ -284,6 +459,20 @@ public class ChatManager : MonoBehaviour
 
         LayoutRebuilder.ForceRebuildLayoutImmediate(m_rootTrans);
         StartCoroutine(TurnToLastLine());
+    }
+
+    private void StyleHistoryEntry(ChatPrefab entry, bool visitor)
+    {
+        entry.transform.localScale = Vector3.one;
+        foreach (var label in entry.GetComponentsInChildren<TMP_Text>(true))
+        {
+            label.font = journalFont;
+            label.fontSharedMaterial = journalFont.material;
+            label.fontSize = 20;
+            label.color = visitor ? GameplayOverlay.Cinnabar : GameplayOverlay.Ink;
+        }
+        foreach (var image in entry.GetComponentsInChildren<Image>(true))
+            image.color = visitor ? new Color(.58f, .24f, .18f, .08f) : new Color(.18f, .42f, .37f, .08f);
     }
 
     private void OnPostChatClicked(int userIndex)
@@ -349,22 +538,24 @@ public class ChatManager : MonoBehaviour
         if (string.IsNullOrEmpty(text)) return;
         StopSpeaking();
 
-        if (m_AliyunTTS != null)
+        if (speech != null)
         {
-            m_AliyunTTS.Speak(text);
+            speech.Speak(text);
         }
     }
 
     public void StopSpeaking()
     {
-        if (m_AliyunTTS != null)
+        if (speech != null)
         {
-            m_AliyunTTS.Stop();
+            speech.StopSpeaking();
         }
     }
 
     void OnDestroy()
     {
         StopSpeaking();
+        GameplayOverlay.ReleaseFont(journalFont);
+        if (pendingVoiceClip != null) Destroy(pendingVoiceClip);
     }
 }

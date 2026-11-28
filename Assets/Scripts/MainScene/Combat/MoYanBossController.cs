@@ -422,6 +422,7 @@ public sealed class MoYanBossController : MonoBehaviour
     private void DamageBoss(int amount, float stagger)
     {
         Health = Mathf.Max(0, Health - amount);
+        CameraShake.Shake(.18f, .18f);
         if (Health == 0) { WinBattle(); return; }
         repairTarget.gameObject.SetActive(false);
         SetStage(Stage.Hit, stagger, HitState);
@@ -433,7 +434,7 @@ public sealed class MoYanBossController : MonoBehaviour
         flashRemaining = .2f;
         hud.ShowDamage();
         playerAnimator.CrossFadeInFixedTime(PlayerHitState, .05f, 0);
-        CameraShake.Shake(.18f, .12f);
+        CameraShake.Shake(.26f, .24f);
     }
 
     private void OnPlayerDied()

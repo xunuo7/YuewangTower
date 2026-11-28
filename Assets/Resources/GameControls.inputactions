@@ -7,6 +7,24 @@
             "id": "ee995930-7115-4598-8625-2655b0e56c2b",
             "actions": [
                 {
+                    "name": "ToggleMap",
+                    "type": "Button",
+                    "id": "b6ba4fa2-9676-4dbf-86a0-d208f599a507",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "ToggleSettings",
+                    "type": "Button",
+                    "id": "d9063a14-268d-42a2-b5e0-28e9c6b93da2",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
                     "name": "ToggleInventory",
                     "type": "Button",
                     "id": "12b4173c-60d7-4135-a559-899a412ebc30",
@@ -215,6 +233,28 @@
                 }
             ],
             "bindings": [
+                {
+                    "name": "",
+                    "id": "8dfaa60c-0bec-4fd0-afbc-bee465a668ed",
+                    "path": "<Keyboard>/m",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "KeyboardMouse",
+                    "action": "ToggleMap",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "60221628-ce0d-4859-8b5a-bce61f6ec58c",
+                    "path": "<Keyboard>/escape",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "KeyboardMouse",
+                    "action": "ToggleSettings",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
                 {
                     "name": "",
                     "id": "6f4fc20c-609e-4005-9cfa-d3d041441eb1",

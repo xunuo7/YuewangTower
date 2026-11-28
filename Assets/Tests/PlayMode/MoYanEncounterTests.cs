@@ -58,6 +58,13 @@ public class MoYanEncounterTests
         Assert.That(player.Current, Is.EqualTo(100));
         Assert.That(PlayerControlGate.IsBlocked(PlayerControlChannel.Draw), Is.False);
         var body = Field<BrushCombatTarget>("bodyTarget");
+        var shakeType = Type.GetType("CameraShake, Assembly-CSharp", true);
+        bool damageShook = false, hitShook = false;
+        Action damaged = () => damageShook = (bool)shakeType.GetMethod("IsShaking").Invoke(null, new object[] { PlayerRigService.Active.ViewCamera });
+        UnityEngine.Events.UnityAction<BrushTechnique, Vector3> hitFeedback = (technique, point) =>
+            hitShook = (bool)shakeType.GetMethod("IsShaking").Invoke(null, new object[] { PlayerRigService.Active.ViewCamera });
+        player.Damaged += damaged;
+        body.onHit.AddListener(hitFeedback);
         Assert.That(body.ReceiveHit(BrushTechnique.Slash, Field<Transform>("actorRoot").position), Is.False, "闭壳阶段应免疫");
         yield return Wait(() => Field<Transform>("attacksRoot").childCount > 0, "墨弹未生成");
 
@@ -97,10 +104,14 @@ public class MoYanEncounterTests
         yield return new WaitForSeconds(.25f);
         Assert.That(projectile.position, Is.Not.EqualTo(projectilePosition));
         yield return Wait(() => player.Current == 85, "墨弹应实际命中并造成 15 点伤害", 5);
+        player.Damaged -= damaged;
+        Assert.That(damageShook, Is.True, "受伤时没有对主场景相机震屏");
 
         yield return Wait(() => body.vulnerable, "反击窗口未打开");
         yield return DrawBody(false);
         Assert.That(Value<int>("Health"), Is.EqualTo(285), "实际线条经识别派发应造成一次一闪伤害");
+        body.onHit.RemoveListener(hitFeedback);
+        Assert.That(hitShook, Is.True, "一闪命中时没有震屏反馈");
         var follow = PlayModeTestUtilities.FindComponent("PlayerCameraController");
         follow.GetType().GetProperty("IsFirstPerson").SetValue(follow, true);
         PlayModeTestUtilities.InvokePublicMethod(follow, "RestoreGameplayView");

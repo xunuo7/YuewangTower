@@ -3,6 +3,14 @@ public class AIConfig
 {
     public DeepSeekConfig deepseek;
     public AliyunConfig aliyun;
+    public BaiduSpeechConfig baidu;
+}
+
+[System.Serializable]
+public class BaiduSpeechConfig
+{
+    public string apiKey;
+    public string secretKey;
 }
 
 [System.Serializable]

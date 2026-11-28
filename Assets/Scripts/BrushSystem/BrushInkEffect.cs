@@ -187,13 +187,13 @@ public sealed class BrushInkEffect : MonoBehaviour
             main.startSizeX = new ParticleSystem.MinMaxCurve(radius * .12f, radius * .32f);
             main.startSizeY = new ParticleSystem.MinMaxCurve(radius * .05f, radius * .14f);
         }
-        Color accent = technique == BrushTechnique.Repair ? Gold : Cinnabar;
+        Color accent = technique == BrushTechnique.Repair ? Gold : technique == BrushTechnique.Slash ? new Color(.96f, .97f, .95f) : Cinnabar;
         Color washColor = technique == BrushTechnique.Repair ? Gold : Ink;
         washColor.a = technique == BrushTechnique.Repair ? .2f : inkBurst ? (arcBurst ? .65f : .88f) : .78f;
         var colors = new Gradient
         {
             mode = GradientMode.Fixed,
-            colorKeys = new[] { new GradientColorKey(Ink, 0), new GradientColorKey(Ink, .9f), new GradientColorKey(accent, 1) },
+            colorKeys = new[] { new GradientColorKey(Ink, 0), new GradientColorKey(Ink, technique == BrushTechnique.Slash ? .55f : .9f), new GradientColorKey(accent, 1) },
             alphaKeys = new[] { new GradientAlphaKey(1, 0), new GradientAlphaKey(1, 1) }
         };
         main.startColor = mist ? new ParticleSystem.MinMaxGradient(washColor) :

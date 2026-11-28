@@ -155,10 +155,17 @@ public sealed class InventoryMenu : MonoBehaviour
         GameplayOverlay.Fill(backdrop, new Color(.03f, .06f, .05f, .72f));
         var reward = GameplayOverlay.Rect(backdrop, "ItemReward", -340, -205, 680, 410);
         reward.anchorMin = reward.anchorMax = new Vector2(.5f, .5f);
-        GameplayOverlay.Fill(reward, Color.white, GameplayOverlay.Theme.paper);
+        GameplayOverlay.Fill(reward, Color.white, GameplayOverlay.Ornate("ScrollBrocadeFrame") ?? GameplayOverlay.Theme.paper);
+        GameplayOverlay.AddSlimRollers(reward, 14f);
+        var rewardSeal = GameplayOverlay.OrnateImage(reward, "RewardSeal", Vector2.up, Vector2.up,
+            30, -24, 38, 38, "SealBadge", Color.white);
+        GameplayOverlay.Label(GameplayOverlay.Rect(rewardSeal.transform, "Glyph", 0, 0, 38, 38), copy, 22,
+            Cream, TextAlignmentOptions.Center, "得");
+        GameplayOverlay.OrnateImage(reward, "RewardTassel", Vector2.one, Vector2.up,
+            -24, -334, 22, 86, "RedTassel", Color.white);
         var paper = GameplayOverlay.Rect(reward, "Paper", 3, 3, 674, 404);
         GameplayOverlay.Fill(paper, Color.clear).raycastTarget = false;
-        GameplayOverlay.Label(GameplayOverlay.Rect(paper, "Title", 32, 20, 580, 48), headings, 28,
+        GameplayOverlay.Label(GameplayOverlay.Rect(paper, "Title", 84, 20, 510, 48), headings, 28,
             InkLight, TextAlignmentOptions.Left, "收入行囊");
         var rewardClose = GameplayOverlay.Rect(paper, "Close", 618, 21, 38, 38);
         var closeImage = GameplayOverlay.Fill(rewardClose, Color.clear);
@@ -168,6 +175,9 @@ public sealed class InventoryMenu : MonoBehaviour
         GameplayOverlay.Label(GameplayOverlay.Rect(rewardClose, "Glyph", 0, 0, 38, 38), copy, 28,
             Ink, TextAlignmentOptions.Center, "×");
 
+        GameplayOverlay.AddGoldTrim(paper, 29, 77, 84);
+        GameplayOverlay.OrnateImage(paper, "RewardMedallion", Vector2.up, Vector2.up,
+            29, -89, 178, 178, "BronzeCompassRing", new Color(1f, 1f, 1f, .7f));
         rewardIcon = GameplayOverlay.Fill(GameplayOverlay.Rect(paper, "Icon", 39, 99, 158, 158), Color.white);
         rewardIcon.preserveAspect = true;
         rewardIcon.raycastTarget = false;

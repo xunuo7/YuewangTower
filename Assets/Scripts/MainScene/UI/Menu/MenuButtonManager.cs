@@ -27,6 +27,9 @@ public class MenuButtonManager : MonoBehaviour
 
     private void Start()
     {
+        var settings = new GameObject("GameSettingsMenu").AddComponent<GameSettingsMenu>();
+        settings.transform.SetParent(GameFlowManager.Instance.transform, false);
+        settings.Initialize(leaveButton, settingBackButton, OnLeaveButtonClick);
         startButton.onClick.AddListener(OnStartButtonClick);
         newGameButton.onClick.AddListener(OnNewGameButtonClick);
         confirmNewGameButton.onClick.AddListener(OnConfirmNewGame);
@@ -118,7 +121,14 @@ public class MenuButtonManager : MonoBehaviour
         startPanel.SetActive(true);
     }
 
-    public void OnLeaveButtonClick() => Application.Quit();
+    public void OnLeaveButtonClick()
+    {
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
+    }
 
     public void ReturnToMenu()
     {

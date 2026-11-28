@@ -89,10 +89,11 @@ public class BrushInkEffectTests
                 RenderTexture.active = previous;
                 if (frame == 6)
                 {
-                    int darkPixels = 0, pinkPixels = 0, visiblePixels = 0;
+                    int darkPixels = 0, pinkPixels = 0, visiblePixels = 0, lightInkPixels = 0;
                     foreach (Color32 pixel in image.GetPixels32())
                     {
                         if (pixel.r < 130 && pixel.g < 130 && pixel.b < 130) darkPixels++;
+                        if (pixel.r > 235 && pixel.g > 235 && pixel.b > 230) lightInkPixels++;
                         if (pixel.r > 220 && pixel.b > 220 && pixel.g < 40) pinkPixels++;
                         if (Math.Abs(pixel.r - 219) + Math.Abs(pixel.g - 209) + Math.Abs(pixel.b - 186) > 45)
                             visiblePixels++;
@@ -100,6 +101,8 @@ public class BrushInkEffectTests
                     Assert.That(visiblePixels, Is.GreaterThan(30), technique + " must render visible feedback.");
                     if (technique != BrushTechnique.Repair)
                         Assert.That(darkPixels, Is.GreaterThan(30), technique + " must render visible ink.");
+                    if (technique == BrushTechnique.Slash)
+                        Assert.That(lightInkPixels, Is.GreaterThan(30), "一闪必须有明亮的白墨，保证暗场可见。");
                     Assert.That(pinkPixels, Is.Zero, technique + " must not render missing-shader magenta.");
                 }
                 if (!string.IsNullOrEmpty(directory))

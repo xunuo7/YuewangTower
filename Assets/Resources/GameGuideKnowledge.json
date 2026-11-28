@@ -1,6 +1,8 @@
 {
   "overviewKeywords": ["游戏键位", "全部键位", "按键列表", "操作指南", "怎么操作", "按键说明", "键位表", "所有按键"],
   "controls": [
+    {"action": "ToggleMap", "keywords": ["地图", "舆图", "全区地图", "M键"], "instruction": "在主场景自由探索时按 {key} 打开全区舆图，查看玩家位置、主线目标和可选支线；再次按同一键或Esc合卷。"},
+    {"action":"ToggleSettings","keywords":["设置","退出游戏","退出程序","暂停菜单"],"instruction":"游戏中按 {key} 打开设置，再按一次或点击“返回游戏”关闭。设置中的“退出游戏”按钮会结束游戏。对话、行囊和过场打开时，此键优先处理当前界面。"},
     {"action":"TogglePerspective","keywords":["切换视角","切换人称","第一人称","第三人称","相机跟随"],"instruction":"按 {key} 在近身跟随的第三人称和第一人称之间切换。"},
     {"action":"ToggleInventory","keywords":["背包","行囊","打开背包","查看物品"],"instruction":"在主场景自由探索时按 {key} 打开或关闭行囊，可按分类查看已经获得的物品；战斗和演出期间暂不可打开。"},
     {"action":"Move","keywords":["移动","走路","前进","后退","左右走"],"instruction":"主场景移动：{key}。"},

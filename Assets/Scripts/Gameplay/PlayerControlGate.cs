@@ -31,7 +31,9 @@ public enum PlayerControlSource
     Cutscene,
     Inventory,
     ItemReward,
-    BossEncounter
+    BossEncounter,
+    Settings,
+    Map
 }
 
 /// <summary>
@@ -48,6 +50,8 @@ public static class PlayerControlGate
 
     private static readonly Dictionary<PlayerControlSource, Entry> blockers =
         new Dictionary<PlayerControlSource, Entry>();
+
+    public static bool IsHeld(PlayerControlSource source) => blockers.ContainsKey(source);
 
     public static bool IsBlocked(PlayerControlChannel channel, PlayerControlSource? exceptSource = null)
     {

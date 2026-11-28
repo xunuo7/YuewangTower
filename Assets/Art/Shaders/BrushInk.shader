@@ -5,6 +5,7 @@ Shader "YuewangTower/Brush Ink"
         _BaseColor ("Tint", Color) = (1,1,1,1)
         _Particle ("Particle shape", Float) = 0
         _Opacity ("Ink opacity", Range(1,3)) = 1
+        _WhiteInk ("Mixed white ink", Range(0,1)) = 0
         _SplatTex ("Ink splatter", 2D) = "white" {}
     }
     SubShader
@@ -24,6 +25,7 @@ Shader "YuewangTower/Brush Ink"
                 half4 _BaseColor;
                 float _Particle;
                 float _Opacity;
+                float _WhiteInk;
             CBUFFER_END
             TEXTURE2D(_SplatTex);
             SAMPLER(sampler_SplatTex);
@@ -60,7 +62,9 @@ Shader "YuewangTower/Brush Ink"
                 if (_Particle > 2.5)
                     alpha = saturate(SAMPLE_TEXTURE2D(_SplatTex, sampler_SplatTex, input.uv).r * 2.8)
                         * lerp(.8, 1, grain);
-                return half4(input.color.rgb, saturate(input.color.a * alpha * _Opacity));
+                float lightInk = smoothstep(.38, .58, wash * .75 + grain * .25);
+                half3 mixedInk = lerp(half3(.012, .014, .016), half3(.96, .97, .95), lightInk);
+                return half4(lerp(input.color.rgb, mixedInk, _WhiteInk), saturate(input.color.a * alpha * _Opacity));
             }
             ENDHLSL
         }

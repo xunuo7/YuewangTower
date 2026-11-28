@@ -31,6 +31,7 @@ Material:
     m_Floats:
     - _Particle: 3
     - _Opacity: 2
+    - _WhiteInk: 1
     m_Colors:
     - _BaseColor: {r: 0.003, g: 0.003, b: 0.004, a: 1}
   m_BuildTextureStacks: []

@@ -54,4 +54,5 @@ public static class SceneNames
 {
     /// <summary>主场景</summary>
     public const string MAIN = "MainScene";
+    public const string YU = "YuScene";
 }
