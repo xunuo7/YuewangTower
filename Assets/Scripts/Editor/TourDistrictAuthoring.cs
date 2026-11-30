@@ -2080,7 +2080,8 @@ public static class TourDistrictAuthoring
                 Destination("repair_prayer_pattern", buildings.Find("PrayerPattern_Repair")),
                 Destination("deliver_old_letter", potter),
                 Destination("resolve_memory_lamp", buildings.Find("MemoryLamp")),
-                Destination("record_witness_names", horse)
+                Destination("record_witness_names", horse),
+                Destination(MoYanBossController.ObjectiveId, GameObject.Find("MoYanEncounter/ArenaCenter")?.transform)
             });
         canvas.enabled = false;
 

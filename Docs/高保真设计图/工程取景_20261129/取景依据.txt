@@ -1,0 +1,5 @@
+Current MainScene editor renders; no gameplay or persistence validation.
+MemoryInscription_Pottery | (489.000, 11.198, 454.000) | camera=(488.993, 11.677, 446.895) | size=1.933012
+MemoryInscription_Horse | (608.000, 11.198, 454.000) | camera=(607.993, 11.677, 446.895) | size=1.933012
+PrayerPattern_Repair | (473.000, 11.618, 516.000) | camera=(472.992, 11.989, 507.474) | size=2.319615
+MemoryStele_Witnesses | (614.000, 11.198, 522.000) | camera=(606.895, 11.677, 522.007) | size=1.933012

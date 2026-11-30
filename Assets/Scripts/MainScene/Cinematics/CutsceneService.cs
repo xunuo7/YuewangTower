@@ -42,11 +42,14 @@ public sealed class CutsceneService : MonoBehaviour
         var black = GameplayOverlay.Rect(overlay, "Letterbox", 0, 0, 0, 0);
         GameplayOverlay.Stretch(black);
         GameplayOverlay.Fill(black, Color.black);
+        black.gameObject.AddComponent<RectMask2D>();
         var picture = GameplayOverlay.Rect(black, "Video", 0, 0, 0, 0);
+        GameplayOverlay.Stretch(picture);
+        picture.pivot = new Vector2(0.5f, 0.5f);
         screen = picture.gameObject.AddComponent<RawImage>();
         screen.raycastTarget = false;
         aspect = picture.gameObject.AddComponent<AspectRatioFitter>();
-        aspect.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+        aspect.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
         var bottom = GameplayOverlay.Rect(black, "SkipHint", -209, -57, 180, 36);
         bottom.anchorMin = bottom.anchorMax = Vector2.right;
         GameplayOverlay.Fill(bottom, new Color(.07f, .08f, .08f, .80f));
@@ -122,6 +125,7 @@ public sealed class CutsceneService : MonoBehaviour
         aspect.aspectRatio = clip.width / (float)clip.height;
         skipHint.text = GameInput.DialogueCancel.GetBindingDisplayString() + "  跳过";
         overlay.gameObject.SetActive(true);
+        Canvas.ForceUpdateCanvases();
 
         player.clip = clip;
         player.targetTexture = target;

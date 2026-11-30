@@ -32,8 +32,10 @@ public class ChatManager : MonoBehaviour
 
     #region 打字效果
     [SerializeField] private float m_WordWaitTime = 0.2f;
+    private const float MinThinkDuration = 0.85f;
     private Coroutine typing;
     private bool waitingForReply;
+    private int replySequence;
     #endregion
 
     #region 消息显示
@@ -62,6 +64,7 @@ public class ChatManager : MonoBehaviour
     private void Awake()
     {
         BuildJournal();
+        if (m_Animator != null) m_Animator.updateMode = AnimatorUpdateMode.UnscaledTime;
         if (inputField != null)
             inputField.onSubmit.AddListener(delegate { SendData(); });
         RegistButtonEvent();
@@ -135,7 +138,7 @@ public class ChatManager : MonoBehaviour
         var sendButton = panel.Find("EnterButton").GetComponent<Button>();
         SkinButton(returnButton, canvas.transform, 58, 30, 230, 42, "← 返回越王楼", GameplayOverlay.InkDark);
         SkinButton(historyButton, canvas.transform, 310, 30, 170, 42, "问答卷宗", GameplayOverlay.InkDark);
-        SkinButton(sendButton, panel, 846, 523, 138, 49, "发送", GameplayOverlay.Cinnabar);
+        SkinButton(sendButton, panel, 846, 517, 138, 49, "发送", GameplayOverlay.Cinnabar);
         SkinButton(m_VoiceInputBotton, canvas.transform, 58, 805, 230, 48, VoicePrompt, GameplayOverlay.Cinnabar);
         SkinButton(history.GetComponentInChildren<Button>(true), history, 820, 48, 162, 40, "返回问答", GameplayOverlay.InkDark);
         Place(m_RecordTips.rectTransform, canvas.transform, 312, 806, 760, 45);
@@ -194,7 +197,7 @@ public class ChatManager : MonoBehaviour
             GameplayOverlay.Label(GameplayOverlay.Rect(rect, "Title", 0, 0, 195, 35), journalFont, 17,
                 GameplayOverlay.Muted, TextAlignmentOptions.Center, topics[i].Title);
         }
-        Place((RectTransform)inputField.transform, panel, 56, 514, 760, 72);
+        Place((RectTransform)inputField.transform, panel, 56, 508, 760, 68);
         inputField.GetComponent<Image>().color = new Color(1, 1, 1, .07f);
         GameplayOverlay.Stretch(inputField.textViewport);
         inputField.textViewport.offsetMin = new Vector2(8, 8);
@@ -205,13 +208,37 @@ public class ChatManager : MonoBehaviour
         placeholder.fontStyle = FontStyles.Normal;
         placeholder.color = GameplayOverlay.Muted;
         placeholder.text = "请在此书写所问……";
-        GameplayOverlay.Fill(GameplayOverlay.Rect(panel, "InputRule", 56, 593, 928, 1), new Color(.4f, .33f, .23f, .5f)).raycastTarget = false;
-        GameplayOverlay.Label(GameplayOverlay.Rect(panel, "InputHint", 56, 608, 928, 24), journalFont, 14,
+        GameplayOverlay.Fill(GameplayOverlay.Rect(panel, "InputRule", 76, 586, 888, 1), new Color(.4f, .33f, .23f, .5f)).raycastTarget = false;
+        GameplayOverlay.Label(GameplayOverlay.Rect(panel, "InputHint", 76, 596, 888, 24), journalFont, 14,
             GameplayOverlay.Muted, TextAlignmentOptions.Left, InputHint);
         Place((RectTransform)m_ScroTectObject.transform, history, 56, 120, 928, 450);
         m_ScroTectObject.GetComponent<Image>().color = Color.clear;
         m_ScroTectObject.horizontal = false;
-        m_rootTrans.GetComponent<VerticalLayoutGroup>().childForceExpandWidth = true;
+        m_ScroTectObject.scrollSensitivity = 28;
+        if (m_ScroTectObject.horizontalScrollbar != null)
+            m_ScroTectObject.horizontalScrollbar.gameObject.SetActive(false);
+        GameplayOverlay.Stretch(m_ScroTectObject.viewport);
+        m_ScroTectObject.viewport.offsetMax = new Vector2(-14, 0);
+        var historyMask = m_ScroTectObject.viewport.GetComponent<Mask>();
+        if (historyMask != null) historyMask.showMaskGraphic = false;
+        m_rootTrans.anchorMin = new Vector2(0, 1);
+        m_rootTrans.anchorMax = Vector2.one;
+        m_rootTrans.pivot = new Vector2(.5f, 1);
+        m_rootTrans.anchoredPosition = Vector2.zero;
+        m_rootTrans.sizeDelta = Vector2.zero;
+        var historyLayout = m_rootTrans.GetComponent<VerticalLayoutGroup>();
+        historyLayout.padding = new RectOffset(0, 4, 4, 8);
+        historyLayout.spacing = 10;
+        historyLayout.childControlWidth = historyLayout.childControlHeight = true;
+        historyLayout.childForceExpandWidth = true;
+        historyLayout.childForceExpandHeight = false;
+        historyLayout.childScaleWidth = historyLayout.childScaleHeight = false;
+        var historyFitter = m_rootTrans.GetComponent<ContentSizeFitter>();
+        if (historyFitter != null)
+        {
+            historyFitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+            historyFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        }
         foreach (var bar in canvas.GetComponentsInChildren<Scrollbar>(true))
         {
             bar.GetComponent<Image>().color = new Color(.3f, .32f, .25f, .08f);
@@ -224,21 +251,27 @@ public class ChatManager : MonoBehaviour
 
     public void SendData(string question)
     {
-        if (waitingForReply || string.IsNullOrWhiteSpace(question)) return;
+        if (waitingForReply || recognizingVoice || string.IsNullOrWhiteSpace(question)) return;
         if (!m_ChatPanel.activeSelf) BackChatMode();
         if (typing != null)
         {
-            displayText.text = m_PendingAiPrefix + m_ChatHistory[m_ChatHistory.Count - 1];
+            if (m_ChatHistory.Count > 0)
+                displayText.text = m_PendingAiPrefix + m_ChatHistory[m_ChatHistory.Count - 1];
             StopCoroutine(typing);
             typing = null;
         }
+        StopSpeaking();
         question = question.Trim();
         inputField.text = "";
+
+        int seq = ++replySequence;
+        float thinkStart = Time.realtimeSinceStartup;
+        waitingForReply = true;
         SetAnimator("state", 1);
 
         if (m_CreateVoiceMode)
         {
-            CallBack(question);
+            HandleReply(seq, thinkStart, question);
             return;
         }
 
@@ -246,34 +279,40 @@ public class ChatManager : MonoBehaviour
         displayText.text += $"\n\n<color={COLOR_VISITOR}><b>访客</b></color>　{question}\n\n";
         m_PendingAiPrefix = displayText.text + $"<color={COLOR_LINGYU}><b>灵雨</b></color>　";
         displayText.text = m_PendingAiPrefix + $"<color={COLOR_THINKING}>正在翻阅典籍……</color>";
-        waitingForReply = true;
-        DeepSeekDialogueManager.GetInstance().SendMessage(question, CallBack);
+        DeepSeekDialogueManager.GetInstance().SendMessage(question, response => HandleReply(seq, thinkStart, response));
     }
 
-    private void CallBack(string _response)
+    private void HandleReply(int seq, float thinkStart, string _response)
     {
-        if (this == null) return;
+        if (this == null || seq != replySequence) return;
         waitingForReply = false;
-        if (string.IsNullOrEmpty(_response))
+        bool isError = string.IsNullOrEmpty(_response);
+        string finalText = isError ? "背景问答服务暂时未返回结果。" : _response.Trim();
+        m_ChatHistory.Add(finalText);
+        if (!isError) UnityEngine.Debug.Log("收到AI回复：" + finalText);
+        typing = StartCoroutine(ThinkThenReplyRoutine(finalText, thinkStart, isError));
+    }
+
+    private IEnumerator ThinkThenReplyRoutine(string _response, float thinkStart, bool isError)
+    {
+        SetAnimator("state", 1);
+        while (Time.realtimeSinceStartup - thinkStart < MinThinkDuration)
+            yield return null;
+
+        if (isError)
         {
-            const string failure = "背景问答服务暂时未返回结果。";
-            displayText.text = m_PendingAiPrefix + failure;
-            m_ChatHistory.Add(failure);
+            displayText.text = m_PendingAiPrefix + _response;
+            m_PendingAiPrefix = "";
+            typing = null;
             SetAnimator("state", 0);
-            return;
+            yield break;
         }
 
-        _response = _response.Trim();
+        // 先切到回答动作再逐字输出，并持续到全部文字输出结束后才恢复待机。
         displayText.text = m_PendingAiPrefix;
         SetAnimator("state", 2);
-
-        UnityEngine.Debug.Log("收到AI回复：" + _response);
-
-        m_ChatHistory.Add(_response);
-
         SpeakText(_response);
-
-        StartTypeWords(_response);
+        yield return SetTextPerWord(_response);
     }
 
     private void RegistButtonEvent()
@@ -345,6 +384,7 @@ public class ChatManager : MonoBehaviour
             pendingVoiceClip = clip;
             m_VoiceInputBotton.interactable = false;
             if (m_RecordTips != null) m_RecordTips.text = "识别中...";
+            SetAnimator("state", 1);
             speech.RecognizeAudio(clip, recognizedText =>
             {
                 Destroy(clip);
@@ -357,22 +397,27 @@ public class ChatManager : MonoBehaviour
                     if (m_RecordTips != null) m_RecordTips.text = "";
                     inputField.text = recognizedText;
                     if (m_AutoSend) SendData(recognizedText);
+                    else SetAnimator("state", 0);
                 }
-                else if (m_RecordTips != null) m_RecordTips.text = speech.LastError ?? "没有听清，请重试。";
+                else
+                {
+                    SetAnimator("state", 0);
+                    if (m_RecordTips != null) m_RecordTips.text = speech.LastError ?? "没有听清，请重试。";
+                }
             });
         });
-    }
-    private void StartTypeWords(string _msg)
-    {
-        if (_msg == "")
-            return;
-
-        typing = StartCoroutine(SetTextPerWord(_msg));
     }
 
     private IEnumerator SetTextPerWord(string _msg)
     {
         displayText.text = m_PendingAiPrefix;
+        if (string.IsNullOrEmpty(_msg))
+        {
+            typing = null;
+            m_PendingAiPrefix = "";
+            SetAnimator("state", 0);
+            yield break;
+        }
 
         for (int currentPos = 1; currentPos <= _msg.Length; currentPos++)
         {
@@ -388,77 +433,48 @@ public class ChatManager : MonoBehaviour
 
     public void OpenAndGetHistory()
     {
-        if (m_ChatPanel != null)
-            m_ChatPanel.SetActive(false);
-        if (m_HistoryPanel != null)
-            m_HistoryPanel.SetActive(true);
-
+        if (m_ChatPanel != null) m_ChatPanel.SetActive(false);
+        if (m_HistoryPanel != null) m_HistoryPanel.SetActive(true);
         ClearChatBox();
-        StartCoroutine(GetHistoryChatInfo());
+        PopulateHistory();
     }
 
     public void BackChatMode()
     {
-        if (m_ChatPanel != null)
-            m_ChatPanel.SetActive(true);
-        if (m_HistoryPanel != null)
-            m_HistoryPanel.SetActive(false);
+        if (m_ChatPanel != null) m_ChatPanel.SetActive(true);
+        if (m_HistoryPanel != null) m_HistoryPanel.SetActive(false);
     }
 
     private void ClearChatBox()
     {
-        while (m_TempChatBox.Count != 0)
-        {
-            if (m_TempChatBox[0])
-            {
-                Destroy(m_TempChatBox[0].gameObject);
-                m_TempChatBox.RemoveAt(0);
-            }
-        }
+        foreach (var box in m_TempChatBox) if (box != null) Destroy(box);
         m_TempChatBox.Clear();
     }
 
-    private IEnumerator GetHistoryChatInfo()
+    private void PopulateHistory()
     {
-        yield return new WaitForEndOfFrame();
-
         m_UserIndexToRobotIndex.Clear();
         m_CurrentExpandedIndex = -1;
-
-        for (int i = 0; i < m_ChatHistory.Count; i++)
+        for (int i = 0; i < m_ChatHistory.Count; i += 2)
         {
-            if (i % 2 == 0)
-            {
-                int userIndex = i;
-                int robotIndex = i + 1;
-
-                ChatPrefab _sendChat = Instantiate(m_PostChatPrefab, m_rootTrans.transform);
-                StyleHistoryEntry(_sendChat, true);
-                _sendChat.SetText(m_ChatHistory[userIndex]);
-                _sendChat.SetUserIndex(userIndex);
-                _sendChat.SetOnClickAction(OnPostChatClicked);
-                _sendChat.gameObject.SetActive(true);
-                m_TempChatBox.Add(_sendChat.gameObject);
-
-                if (robotIndex < m_ChatHistory.Count)
-                {
-                    m_UserIndexToRobotIndex[userIndex] = robotIndex;
-                }
-
-                if (robotIndex < m_ChatHistory.Count)
-                {
-                    ChatPrefab _reChat = Instantiate(m_RobotChatPrefab, m_rootTrans.transform);
-                    StyleHistoryEntry(_reChat, false);
-                    _reChat.SetText(m_ChatHistory[robotIndex]);
-                    _reChat.SetUserIndex(robotIndex);
-                    _reChat.gameObject.SetActive(false);
-                    m_TempChatBox.Add(_reChat.gameObject);
-                }
-            }
+            int userIndex = i, robotIndex = i + 1;
+            var sendChat = Instantiate(m_PostChatPrefab, m_rootTrans);
+            StyleHistoryEntry(sendChat, true);
+            sendChat.SetText(m_ChatHistory[userIndex]);
+            sendChat.SetUserIndex(userIndex);
+            sendChat.SetOnClickAction(OnPostChatClicked);
+            sendChat.gameObject.SetActive(true);
+            m_TempChatBox.Add(sendChat.gameObject);
+            if (robotIndex >= m_ChatHistory.Count) continue;
+            m_UserIndexToRobotIndex[userIndex] = robotIndex;
+            var reChat = Instantiate(m_RobotChatPrefab, m_rootTrans);
+            StyleHistoryEntry(reChat, false);
+            reChat.SetText(m_ChatHistory[robotIndex]);
+            reChat.SetUserIndex(robotIndex);
+            reChat.gameObject.SetActive(false);
+            m_TempChatBox.Add(reChat.gameObject);
         }
-
-        LayoutRebuilder.ForceRebuildLayoutImmediate(m_rootTrans);
-        StartCoroutine(TurnToLastLine());
+        RefreshHistoryLayout(true);
     }
 
     private void StyleHistoryEntry(ChatPrefab entry, bool visitor)
@@ -469,6 +485,10 @@ public class ChatManager : MonoBehaviour
             label.font = journalFont;
             label.fontSharedMaterial = journalFont.material;
             label.fontSize = 20;
+            label.lineSpacing = 5;
+            label.alignment = TextAlignmentOptions.TopLeft;
+            label.textWrappingMode = TextWrappingModes.Normal;
+            label.margin = Vector4.zero;
             label.color = visitor ? GameplayOverlay.Cinnabar : GameplayOverlay.Ink;
         }
         foreach (var image in entry.GetComponentsInChildren<Image>(true))
@@ -477,53 +497,32 @@ public class ChatManager : MonoBehaviour
 
     private void OnPostChatClicked(int userIndex)
     {
-        if (m_CurrentExpandedIndex == userIndex)
-        {
-            int robotIndex;
-            if (m_UserIndexToRobotIndex.TryGetValue(userIndex, out robotIndex))
-            {
-                SetRobotChatVisible(robotIndex, false);
-            }
-            m_CurrentExpandedIndex = -1;
-            return;
-        }
-
-        if (m_CurrentExpandedIndex != -1)
-        {
-            int prevRobotIndex;
-            if (m_UserIndexToRobotIndex.TryGetValue(m_CurrentExpandedIndex, out prevRobotIndex))
-            {
-                SetRobotChatVisible(prevRobotIndex, false);
-            }
-        }
-
-        int newRobotIndex;
-        if (m_UserIndexToRobotIndex.TryGetValue(userIndex, out newRobotIndex))
-        {
-            SetRobotChatVisible(newRobotIndex, true);
-        }
-
-        m_CurrentExpandedIndex = userIndex;
+        bool collapse = m_CurrentExpandedIndex == userIndex;
+        if (m_CurrentExpandedIndex != -1 && m_UserIndexToRobotIndex.TryGetValue(m_CurrentExpandedIndex, out int prev))
+            SetRobotChatVisible(prev, false);
+        m_CurrentExpandedIndex = !collapse && m_UserIndexToRobotIndex.TryGetValue(userIndex, out int next) ? userIndex : -1;
+        if (m_CurrentExpandedIndex != -1) SetRobotChatVisible(m_UserIndexToRobotIndex[m_CurrentExpandedIndex], true);
+        RefreshHistoryLayout(false);
     }
 
     private void SetRobotChatVisible(int robotIndex, bool visible)
     {
-        foreach (GameObject obj in m_TempChatBox)
+        foreach (var obj in m_TempChatBox)
         {
-            ChatPrefab prefab = obj.GetComponent<ChatPrefab>();
-            if (prefab != null && prefab.GetUserIndex() == robotIndex)
-            {
-                obj.SetActive(visible);
-                break;
-            }
+            var prefab = obj.GetComponent<ChatPrefab>();
+            if (prefab != null && prefab.GetUserIndex() == robotIndex) { obj.SetActive(visible); break; }
         }
     }
 
-    private IEnumerator TurnToLastLine()
+    private void RefreshHistoryLayout(bool scrollToBottom)
     {
-        yield return new WaitForEndOfFrame();
-        if (m_ScroTectObject != null)
-            m_ScroTectObject.verticalNormalizedPosition = 0;
+        if (m_rootTrans == null) return;
+        // First rebuild sets horizontal width; second pass recalculates TMP wrapped height.
+        Canvas.ForceUpdateCanvases();
+        LayoutRebuilder.ForceRebuildLayoutImmediate(m_rootTrans);
+        Canvas.ForceUpdateCanvases();
+        LayoutRebuilder.ForceRebuildLayoutImmediate(m_rootTrans);
+        if (scrollToBottom && m_ScroTectObject != null) m_ScroTectObject.verticalNormalizedPosition = 0;
     }
 
     private void SetAnimator(string _para, int _value)

@@ -34,15 +34,28 @@ public sealed class TourDistrictMap : MonoBehaviour
     private TMP_FontAsset plaqueFont;
     private TMP_FontAsset sealFont;
     private RectTransform atlasOverlay;
+    private RectTransform atlasMap;
     private RectTransform atlasPlayer;
     private RectTransform atlasMain;
+    private RectTransform atlasMainBanner;
     private RectTransform atlasRoute;
     private TMP_Text atlasMainTitle;
     private TMP_Text atlasSummary;
     private bool previousCursorMode;
     private readonly List<(StoryConfig.Act Act, Image Background, TMP_Text Title, TMP_Text Description, TMP_Text State)> chapterRows = new();
     private readonly List<(StoryObjective Objective, TMP_Text Title, TMP_Text State)> sideRows = new();
-    private readonly List<(StoryObjective Objective, Transform Point, RectTransform Marker)> atlasSideMarkers = new();
+    private readonly List<(StoryObjective Objective, Transform Point, RectTransform Marker, RectTransform Banner)> atlasSideMarkers = new();
+    private readonly List<(StoryObjective Objective, Transform Point, RectTransform Marker, RectTransform Banner)> activeSideMarkers = new();
+    private readonly List<Rect> placedBannerRects = new();
+    private readonly List<Rect> markerCoreRects = new();
+    private static readonly Vector2[] SideBannerOffsets =
+    {
+        new(0f, -22f), new(0f, 22f),
+        new(88f, 0f), new(-88f, 0f),
+        new(64f, 22f), new(-64f, 22f),
+        new(64f, -22f), new(-64f, -22f),
+        new(0f, -48f), new(0f, 48f)
+    };
     private bool IsAtlasOpen => atlasOverlay != null && atlasOverlay.gameObject.activeSelf;
 
     private void Awake()
@@ -202,35 +215,35 @@ public sealed class TourDistrictMap : MonoBehaviour
             GameplayOverlay.Muted, TextAlignmentOptions.Right, "北 · 越王楼中轴线");
         GameplayOverlay.OrnateImage(panel, "CompassRing", Vector2.up, Vector2.up, 70, -115, 610, 610,
             "BronzeCompassRing", Color.white);
-        var map = GameplayOverlay.Rect(panel, "AtlasMap", 96, 141, 558, 558);
-        var image = map.gameObject.AddComponent<RawImage>();
+        atlasMap = GameplayOverlay.Rect(panel, "AtlasMap", 96, 141, 558, 558);
+        var image = atlasMap.gameObject.AddComponent<RawImage>();
         image.texture = playerMarker.parent.GetComponent<RawImage>().texture;
         image.raycastTarget = false;
-        atlasRoute = GameplayOverlay.Rect(map, "ObjectiveDirection", 0, 0, 0, 2);
+        atlasRoute = GameplayOverlay.Rect(atlasMap, "ObjectiveDirection", 0, 0, 0, 2);
         atlasRoute.anchorMin = atlasRoute.anchorMax = Vector2.one * .5f;
         atlasRoute.pivot = new Vector2(0, .5f);
         GameplayOverlay.Fill(atlasRoute, new Color(.66f, .20f, .15f, .55f)).raycastTarget = false;
-        atlasMain = GameplayOverlay.AnchoredRect(map, "MainObjective", Vector2.one * .5f, Vector2.one * .5f,
+        atlasMain = GameplayOverlay.AnchoredRect(atlasMap, "MainObjective", Vector2.one * .5f, Vector2.one * .5f,
             Vector2.one * .5f, 0, 0, 36, 36);
         GameplayOverlay.Label(atlasMain, plaqueFont, 32, GameplayOverlay.Cinnabar, TextAlignmentOptions.Center, "●");
-        var mainBanner = GameplayOverlay.OrnateImage(atlasMain, "Banner", new Vector2(.5f, 1), Vector2.one * .5f,
-            0, 26, 238, 36, "InkBrushSweep", GameplayOverlay.Cinnabar);
-        atlasMainTitle = GameplayOverlay.Label(GameplayOverlay.Rect(mainBanner.transform, "Title", 8, 0, 222, 36),
+        atlasMainBanner = GameplayOverlay.OrnateImage(atlasMain, "Banner", Vector2.one * .5f, Vector2.one * .5f,
+            0, 34, 238, 36, "InkBrushSweep", GameplayOverlay.Cinnabar).rectTransform;
+        atlasMainTitle = GameplayOverlay.Label(GameplayOverlay.Rect(atlasMainBanner, "Title", 8, 0, 222, 36),
             plaqueFont, 16, GameplayOverlay.Paper, TextAlignmentOptions.Center, "");
         foreach (var location in locations)
         {
             var objective = story.Objectives.FirstOrDefault(o => o.id == location.objectiveId);
             if (objective == null || !objective.optional || location.point == null) continue;
-            var marker = GameplayOverlay.AnchoredRect(map, "SideObjective_" + objective.id, Vector2.one * .5f,
+            var marker = GameplayOverlay.AnchoredRect(atlasMap, "SideObjective_" + objective.id, Vector2.one * .5f,
                 Vector2.one * .5f, Vector2.one * .5f, 0, 0, 28, 28);
             GameplayOverlay.Label(marker, plaqueFont, 24, new Color32(45, 111, 101, 255), TextAlignmentOptions.Center, "◆");
-            var banner = GameplayOverlay.OrnateImage(marker, "Banner", new Vector2(.5f, 0), Vector2.one * .5f,
-                0, -18, 184, 30, "InkBrushSweep", GameplayOverlay.InkDark);
-            GameplayOverlay.Label(GameplayOverlay.Rect(banner.transform, "Title", 5, 0, 174, 30), plaqueFont,
+            var banner = GameplayOverlay.OrnateImage(marker, "Banner", Vector2.one * .5f, Vector2.one * .5f,
+                0, -22, 146, 26, "InkBrushSweep", GameplayOverlay.InkDark).rectTransform;
+            GameplayOverlay.Label(GameplayOverlay.Rect(banner, "Title", 6, 0, 134, 26), plaqueFont,
                 14, GameplayOverlay.Paper, TextAlignmentOptions.Center, objective.title);
-            atlasSideMarkers.Add((objective, location.point, marker));
+            atlasSideMarkers.Add((objective, location.point, marker, banner));
         }
-        atlasPlayer = GameplayOverlay.AnchoredRect(map, "Player", Vector2.one * .5f, Vector2.one * .5f,
+        atlasPlayer = GameplayOverlay.AnchoredRect(atlasMap, "Player", Vector2.one * .5f, Vector2.one * .5f,
             Vector2.one * .5f, 0, 0, 38, 38);
         var player = GameplayOverlay.Label(atlasPlayer, plaqueFont, 34, GameplayOverlay.Jade, TextAlignmentOptions.Center, "▲");
         player.outlineColor = GameplayOverlay.InkDark;
@@ -242,18 +255,19 @@ public sealed class TourDistrictMap : MonoBehaviour
         atlasSummary = GameplayOverlay.Label(GameplayOverlay.Rect(panel, "Summary", 1176, 55, 235, 30), plaqueFont,
             16, GameplayOverlay.Cinnabar, TextAlignmentOptions.Right, "");
         GameplayOverlay.Fill(GameplayOverlay.Rect(panel, "JourneyRule", 786, 96, 625, 1), ruleColor).raycastTarget = false;
-        float chapterHeight = 330f / story.Acts.Count;
+        float chapterHeight = 336f / story.Acts.Count;
         int row = 0;
         foreach (var act in story.Acts)
         {
-            var rect = GameplayOverlay.Rect(panel, "Chapter_" + act.actNumber, 778, 110 + row++ * chapterHeight, 645, chapterHeight - 3);
-            var background = GameplayOverlay.Fill(rect, Color.clear, GameplayOverlay.Ornate("InkBrushSweep"));
+            var rect = GameplayOverlay.Rect(panel, "Chapter_" + act.actNumber, 778, 108 + row++ * chapterHeight, 645, chapterHeight - 2);
+            var background = GameplayOverlay.Fill(GameplayOverlay.Rect(rect, "BrushWash", -12, -12, 682, 82), Color.clear, GameplayOverlay.Ornate("InkBrushSweep"));
+            background.type = Image.Type.Simple;
             background.raycastTarget = false;
-            var title = GameplayOverlay.Label(GameplayOverlay.Rect(rect, "Title", 12, 5, 460, 28), sealFont, 23,
+            var title = GameplayOverlay.Label(GameplayOverlay.Rect(rect, "Title", 12, 7, 468, 25), sealFont, 22,
                 GameplayOverlay.Ink, TextAlignmentOptions.Left, act.actNumber.ToString("D2") + " · " + act.actName);
-            var description = GameplayOverlay.Label(GameplayOverlay.Rect(rect, "Description", 12, 35, 605, 26), plaqueFont, 15,
+            var description = GameplayOverlay.Label(GameplayOverlay.Rect(rect, "Description", 12, 33, 594, 22), plaqueFont, 15,
                 GameplayOverlay.Muted, TextAlignmentOptions.Left, act.mapDescription);
-            var state = GameplayOverlay.Label(GameplayOverlay.Rect(rect, "State", 518, 5, 110, 28), plaqueFont, 16,
+            var state = GameplayOverlay.Label(GameplayOverlay.Rect(rect, "State", 494, 7, 110, 25), plaqueFont, 16,
                 GameplayOverlay.Muted, TextAlignmentOptions.Right, "");
             chapterRows.Add((act, background, title, description, state));
         }
@@ -342,6 +356,7 @@ public sealed class TourDistrictMap : MonoBehaviour
                 atlasRoute.sizeDelta = new Vector2(direction.magnitude, 2);
                 atlasRoute.localEulerAngles = new Vector3(0, 0, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg);
             }
+            ArrangeSideBanners();
         }
         mapCanvas.enabled = rig != null && GameplayOverlay.IsMainSceneVisible && !(MoYanBossController.Instance?.IsEncounterRunning ?? false) &&
             !PlayerControlGate.IsBlocked(PlayerControlChannel.UI) &&
@@ -364,6 +379,63 @@ public sealed class TourDistrictMap : MonoBehaviour
             float pulse = 1f + Mathf.PingPong(Time.unscaledTime * 1.4f, 0.65f);
             mainPulse.localScale = new Vector3(pulse, pulse, 1f);
         }
+    }
+
+    private void ArrangeSideBanners()
+    {
+        if (atlasMap == null) return;
+        activeSideMarkers.Clear();
+        placedBannerRects.Clear();
+        markerCoreRects.Clear();
+        if (mainPoint != null && atlasMainBanner != null)
+            placedBannerRects.Add(CenteredRect(atlasMain.anchoredPosition + atlasMainBanner.anchoredPosition, atlasMainBanner.sizeDelta, 2f));
+        if (atlasPlayer != null) markerCoreRects.Add(CenteredRect(atlasPlayer.anchoredPosition, new Vector2(20f, 20f)));
+        if (mainPoint != null) markerCoreRects.Add(CenteredRect(atlasMain.anchoredPosition, new Vector2(20f, 20f)));
+        foreach (var marker in atlasSideMarkers)
+        {
+            if (!marker.Marker.gameObject.activeSelf) continue;
+            activeSideMarkers.Add(marker);
+            markerCoreRects.Add(CenteredRect(marker.Marker.anchoredPosition, new Vector2(18f, 18f)));
+        }
+        activeSideMarkers.Sort((a, b) =>
+        {
+            int yCmp = b.Marker.anchoredPosition.y.CompareTo(a.Marker.anchoredPosition.y);
+            return yCmp != 0 ? yCmp : a.Marker.anchoredPosition.x.CompareTo(b.Marker.anchoredPosition.x);
+        });
+        float mapHalf = atlasMap.rect.width * .5f - 8f;
+        foreach (var marker in activeSideMarkers)
+        {
+            var size = marker.Banner.sizeDelta;
+            Vector2 bestOffset = SideBannerOffsets[0];
+            Rect bestRect = default;
+            float bestCost = float.MaxValue;
+            for (int i = 0; i < SideBannerOffsets.Length; i++)
+            {
+                var center = marker.Marker.anchoredPosition + SideBannerOffsets[i];
+                center.x = Mathf.Clamp(center.x, -mapHalf + size.x * .5f, mapHalf - size.x * .5f);
+                center.y = Mathf.Clamp(center.y, -mapHalf + size.y * .5f, mapHalf - size.y * .5f);
+                var candidate = CenteredRect(center, size, 2f);
+                float cost = i * .01f;
+                for (int j = 0; j < placedBannerRects.Count; j++) cost += OverlapArea(candidate, placedBannerRects[j]) * 100f;
+                for (int j = 0; j < markerCoreRects.Count; j++) cost += OverlapArea(candidate, markerCoreRects[j]) * 25f;
+                if (cost >= bestCost) continue;
+                bestCost = cost;
+                bestOffset = center - marker.Marker.anchoredPosition;
+                bestRect = candidate;
+            }
+            marker.Banner.anchoredPosition = bestOffset;
+            placedBannerRects.Add(bestRect);
+        }
+    }
+
+    private static Rect CenteredRect(Vector2 center, Vector2 size, float padding = 0f) =>
+        new(center.x - size.x * .5f - padding, center.y - size.y * .5f - padding, size.x + padding * 2f, size.y + padding * 2f);
+
+    private static float OverlapArea(Rect a, Rect b)
+    {
+        float x = Mathf.Min(a.xMax, b.xMax) - Mathf.Max(a.xMin, b.xMin);
+        float y = Mathf.Min(a.yMax, b.yMax) - Mathf.Max(a.yMin, b.yMin);
+        return x > 0f && y > 0f ? x * y : 0f;
     }
 
     private void UpdateMarker(RectTransform marker, Transform point)

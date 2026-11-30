@@ -1,0 +1,27 @@
+[
+  {
+    "id": "06",
+    "prompt": "Edit target: image 1, existing Chinese game design sheet. Images 2-5 are authoritative CURRENT UNITY EDITOR renders: image2 pottery stele after repair, image3 horse stele after repair, image4 prayer stele BEFORE repair, image5 witness names stele AFTER quest. Replace the obsolete steles in all eight photographic panels using these actual current models. All four models have an ornate BEAST-HEAD crown, rectangular dark gray cracked stone face and carved pedestal. Old rounded black granite gravestones and flat brown wooden prayer panels are obsolete. Prayer pattern is a DIAGONAL from upper left to lower right, two separate gold segments BEFORE, one continuous diagonal AFTER. Before witness must show same actual 3D beast-head stone with EMPTY FACE, never a black placeholder. Before pottery: 丰年常在 / 家家无　. After: 丰年常在 / 家家无忧 / 墨中低语：字补回来了，那个人就回来了吗？ Before horse: 驿路平安 / 归人　　. After: 驿路平安 / 归人有名 / 墨中低语：别替他们忘记。 Witness after: 阿禾 · 守窑的人 / 小七 · 送信的人 / 陈渡 · 守堤的人 / 以及尚未归来的人. Prayer before: 祈雨纹样 · 复笔 / 沿金色两端连成一笔. Prayer after: 祈雨纹样 · 已修复 / 缺口已连通. Preserve original parchment, 4-part grid, calligraphic headers, explanatory Chinese text, captions, palette, margins. Change only the obsolete photographic content, ensure beast-head crown, complete face and pedestal readable, without rocks/player occluding the stone. Do not add invented geometry, blue glow or decorative lettering. Footer exact: 最新工程资源对照设计稿 · 非运行验收. Original positions and independent quest conditions stay unchanged. 2560x1440, 16:9, sharp Chinese text, no new claims of gameplay tested.",
+    "mode": "Built-in ImageGen; visual comparison draft, not final screenshot source"
+  },
+  {
+    "id": "07",
+    "prompt": "Precise local image edit. Image1 is existing 16:9 game high-fidelity UI design, images2 and3 are authoritative CURRENT Unity editor renders. Replace ONLY the obsolete rounded black stele in the large central scene with image2's exact beast-head crowned rectangular carved stone stele, and replace the flat brown wooden prayer board in the top-right inset with image3's same ornate stone, preserving its DIAGONAL broken gold pattern. Frame stone complete crown, face and pedestal; no huge brush tip covering text. Keep the original game environment, parchment panels, layout, action cards, Chinese typography, all explanatory text and colors unchanged as faithfully as possible. Preserve the instructions: 按住 C 定格, 按住鼠标左键绘制, 松开 C 提交. Do not change the boss screenshot or add new features. The prayer pattern is upper-left to lower-right diagonal, not horizontal. Add small footer 最新工程资源对照设计稿 · 非运行验收. Crisp 2560x1440 landscape.",
+    "mode": "Built-in ImageGen; visual comparison draft, not final screenshot source"
+  },
+  {
+    "id": "14",
+    "prompt": "Precise local replacement in existing Chinese 16:9 parchment game design sheet. Image1 is edit target; image2 is the actual CURRENT project stone. Preserve the FIVE-COLUMN entire layout, every Chinese heading, text paragraph, sky/lighting spectrum and 4 other environment photos exactly. ONLY replace the outdated rounded black tombstone photo in COLUMN TWO with a clear image of image2's current beast-head crowned rectangular stone, correct original text, carved pedestal and actual environment. Keep its title and captions. Do not make the other four scenes look different, do not invent a new map. Existing scene progression and independent conditions stay unchanged. The real current model has an ornate animal head at the top, not a curved granite slab. Footer change to 最新碑文资源已同步 · 场景演进设计稿 · 非本轮玩法验收. 2560x1440, crisp Chinese, same parchment styling.",
+    "mode": "Built-in ImageGen; visual comparison draft, not final screenshot source"
+  },
+  {
+    "id": "board02",
+    "prompt": "Precise image panel update for existing portrait A3 competition poster. First image is edit target. The other four images are CURRENT actual Unity editor renders of: pottery before, pottery after, prayer after, witness names after. Preserve all typography, Chinese prose, title 器以载道 文以化墨, paper textures, pottery bowl, mountain panoramas, dimensions, generous spacing, and the four-column stele strip. Replace only the FOUR OLD stele photos in the lower strip with the supplied current models. Every new stele has a beast-head crown, rectangular cracked gray stone face and carved pedestal. Prayer gold line is diagonal upper-left to lower-right, not a horizontal line on a brown board. Witness names come from reference. Keep original captions and independent quest conditions. Replace small claim 全实机三维石碑序列 with 最新工程碑文资源对照. Add small footer 基于当前工程取景的设计稿 · 非运行验收. Output portrait 2800x3960 with legible accurate Chinese; preserve original layout.",
+    "mode": "Built-in ImageGen; visual comparison draft, not final screenshot source"
+  },
+  {
+    "id": "flow",
+    "prompt": "Precise image replacement only. Image1 is existing Chinese landscape player flow infographic, image2 is authoritative latest project stone render. Keep every text, connector, box, spacing, title, screenshot and palette unchanged except the little obsolete rounded black gravestone thumbnail in main step 05 拜访与祈丰. Replace that one thumbnail with image2's actual beast-head crowned rectangular carved stele. Do not redraw or reinterpret flow or statuses. Maintain exact existing Chinese wording and original aspect ratio. Crisp native sized infographic.",
+    "mode": "Built-in ImageGen; visual comparison draft, not final screenshot source"
+  }
+]
