@@ -194,8 +194,8 @@ Copy-Item Assets/Resources/AIConfig.example.json Assets/Resources/AIConfig.json
 | `M` | 打开全区舆图 |
 | `B` | 打开随身行囊 |
 | `A` / `D` | 御马试炼中控制左右闪避 |
-| `Space` | 御马试炼中暂停 |
-| `Esc` | 返回、退出或关闭当前界面 |
+| `Space` | 主场景跳跃；御马试炼中暂停 |
+| `Esc` | 游戏中打开 / 关闭设置面板；返回、退出或关闭当前界面 |
 
 ---
 
