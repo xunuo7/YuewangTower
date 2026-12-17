@@ -199,12 +199,6 @@ Copy-Item Assets/Resources/AIConfig.example.json Assets/Resources/AIConfig.json
 
 ---
 
-## 高保真设计总览
-
-<img src="./Docs/ReadmeAssets/design-overview.jpg" alt="15 屏桌面端高保真界面设计总览" width="100%">
-
-
----
 
 ## 项目结构
 
